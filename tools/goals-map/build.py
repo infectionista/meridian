@@ -161,6 +161,10 @@ for r in rows:
 #
 # They are not goals. They carry strand 'S', which the template draws as a
 # dashed amber circle with its own panel, and they are counted separately.
+#
+# Each sheet is also built into a trainer, exactly as written (tools/stations):
+# the `trainer` field in the JSON is that page's name, and the node links to it
+# as soon as the page exists. Run tools/stations/build.py before this script.
 # No names: each author recognises the station by the title they gave it.
 # ---------------------------------------------------------------------------
 STUDENT = json.loads((HERE / 'student-stations.json').read_text(encoding='utf-8'))
@@ -184,6 +188,15 @@ def student_sheet(st):
         'modulesShown': keep,
     }
 
+SITE = 'https://meridian-one-jet.vercel.app/'
+
+def station_links(st):
+    """The trainer built from this sheet (tools/stations), once its page exists."""
+    slug = st.get('trainer')
+    if not slug or not (ROOT / f'{slug}.html').exists():
+        return []
+    return [L('Play the trainer built from this sheet, exactly as written', SITE + slug + '.html', 'trainer')]
+
 for st in STUDENT:
     sid = st['id']
     FORMAL[sid] = 'Student station'
@@ -192,7 +205,7 @@ for st in STUDENT:
     nodes.append({
         'id': sid, 'unit': 6, 'strand': 'S',
         'label': KID[sid], 'formal': FORMAL[sid], 'emoji': EMOJI[sid],
-        'text': '', 'evidence': '', 'links': [],
+        'text': '', 'evidence': '', 'links': station_links(st),
         'sheet': student_sheet(st),
     })
 

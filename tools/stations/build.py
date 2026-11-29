@@ -141,6 +141,7 @@ __STYLE__
 const STATION_ID = __ID__;
 const SLUG = __SLUG__;
 const SHEET = __SHEET__;
+const NAMES = __NAMES__;
 __ENGINE__
 __STATION__
 </script>
@@ -176,6 +177,7 @@ def build():
                 .replace('__ID__', js(sid))
                 .replace('__SLUG__', js(slug))
                 .replace('__SHEET__', js(sheet))
+                .replace('__NAMES__', js({o['id']: o['A']['name'] for o in SHEETS}))
                 .replace('__ENGINE__', ENGINE)
                 .replace('__STATION__', src.read_text(encoding='utf-8')))
 

@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lichen &middot; student station &middot; Meridian Learning World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+/* Layout: a lab bench. Six stations share one engine: unzip, pair, bond,
+   proofread, clock, quiz. Scene on the left, the chemistry card on the
+   right, a reaction log that fills up along the bottom. Stacks to one
+   column on a phone. Light white-and-lilac theme after the Meridian
+   Learning calendar poster — same family as Build a Tree. */
+:root {
+  color-scheme: light;
+
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --pink:        #D499B9;
+  --pink-soft:   #FBEFF5;
+  --pink-deep:   #B05684;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --orange:      #FF9C61;
+  --orange-soft: #FFEFE3;
+  --orange-deep: #D95B12;
+  --gray-letter: #C2C6D1;
+
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(26px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- header ---------- */
+
+.eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--violet);
+}
+h1 {
+  font-size: clamp(27px, 5.4vw, 42px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 0;
+  text-wrap: balance; color: var(--fg);
+}
+h1 .hi { color: var(--violet); }
+.lede { margin: 9px 0 0; color: var(--fg-dim); max-width: 66ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 0; padding: 10px 14px; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--violet); color: #fff; }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel-2); color: var(--fg); }
+.seg .tick { color: var(--mint-deep); font-weight: 700; }
+.seg button[aria-pressed="true"] .tick { color: #fff; }
+
+.ghost {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px 14px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+
+:is(button, [tabindex], input, summary, a):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.stagenote {
+  margin: 16px 0 0; padding: 12px 16px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel); border-radius: 0 10px 10px 0;
+  border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--fg-dim); font-size: 14px; max-width: 78ch;
+}
+.stagenote b { color: var(--fg); font-weight: 600; }
+
+/* ---------- panels ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card > h2 {
+  font-size: 12px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--violet);
+  margin: 0 0 12px;
+}
+.card > h2 .count { color: var(--fg-dim); letter-spacing: .04em; font-weight: 500; }
+
+.stagegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .stagegrid { grid-template-columns: 1fr; }
+}
+
+.scene svg { width: 100%; height: auto; display: block; }
+
+.scenebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+.act {
+  font: 600 14px/1.2 var(--ui); color: #fff;
+  background: var(--violet); border: 0; border-radius: 9px;
+  padding: 11px 16px; cursor: pointer;
+}
+.act:hover { background: #6526e8; }
+.act:disabled { background: var(--gray-letter); cursor: default; }
+.act.alt { background: var(--panel); color: var(--violet); border: 1px solid var(--violet); }
+.act.alt:hover { background: var(--violet-soft); }
+
+.meter {
+  font: 500 13px/1.3 var(--ui); color: var(--fg-dim);
+  background: var(--panel-2); border-radius: 8px; padding: 9px 12px;
+}
+.meter b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.toast { margin-top: 12px; font-size: 13.5px; color: var(--pink-deep); min-height: 1.3em; }
+
+.donebar {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--mint); color: var(--mint-deep);
+  font-size: 14px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.donebar .act { background: var(--mint-deep); }
+.donebar .act:hover { background: #097a68; }
+
+/* ---------- reaction card ---------- */
+
+.rx h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.rx .eq {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6;
+  background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
+  margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.rx p { margin: 8px 0; font-size: 14px; }
+.rx .sub { color: var(--fg-dim); font-size: 13.5px; }
+.rx hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+.chip.hyd { background: var(--mint); color: var(--mint-deep); }
+.chip.con { background: var(--violet-soft); color: var(--violet); }
+.chip.non { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.en  { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.plain { background: var(--panel-2); color: var(--fg-dim); }
+
+details.fine {
+  margin-top: 12px; font-size: 13.5px; color: var(--fg-dim);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px;
+}
+details.fine summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+details.fine p { margin: 8px 0 2px; }
+
+/* ---------- reaction log ---------- */
+
+.logtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.logtable td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.logtable tr:first-child td { border-top: 0; }
+.logtable .nm { font-weight: 600; white-space: nowrap; }
+.logtable .eqc { font-family: var(--mono); font-size: 12.5px; color: var(--fg-dim); }
+.logtable tr.off { opacity: .38; }
+.logtable tr.fresh .nm { color: var(--violet); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-letter); margin-right: 8px; }
+tr.on .dot { background: var(--mint-deep); }
+.logdone { margin: 12px 0 0; font-weight: 600; color: var(--violet); }
+@media (max-width: 820px) {
+  .logtable .eqc { display: none; }
+  .logtable .nm { white-space: normal; }
+  .logtable .chip { font-size: 10px; padding: 3px 7px; }
+}
+
+/* ---------- quiz ---------- */
+
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 600; margin: 0 0 8px; }
+.q label { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.q input[type="radio"] { accent-color: var(--violet); }
+.q .why { font-size: 13.5px; margin: 6px 0 0 24px; }
+.q.right .why { color: var(--mint-deep); }
+.q.wrong .why { color: var(--pink-deep); }
+.scoreband {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--violet-soft); color: var(--violet); font-weight: 700;
+}
+
+/* ---------- error ladder ---------- */
+
+.ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ladder .rung { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.ladder .bar { height: 14px; border-radius: 7px; background: var(--violet); opacity: .85; }
+.ladder .lb b { display: block; font-variant-numeric: tabular-nums; }
+.ladder .lb { color: var(--fg-dim); }
+
+/* ---------- stage 5 ---------- */
+
+.seqrows { font-family: var(--mono); font-size: 13px; line-height: 2; overflow-x: auto; white-space: nowrap; }
+.seqrows .tag { display: inline-block; width: 86px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--fg-dim); }
+.seqrows .mut { color: var(--violet); background: var(--violet-soft); border-radius: 3px; }
+.slider-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--violet); }
+.bignum { font-size: 26px; font-weight: 800; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.punch {
+  margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+  background: var(--violet-soft); border: 1px solid var(--violet);
+  font-size: 14px;
+}
+.punch b { color: var(--violet); }
+.punch a { color: var(--violet); font-weight: 700; }
+
+/* ---------- footer ---------- */
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; }
+.foot .cur { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- svg bits ---------- */
+
+.bl { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.bl.dim { fill: var(--gray-letter); }
+.bl.new { fill: var(--violet); }
+.bl.bad { fill: var(--pink-deep); }
+.rail { stroke: var(--gray-letter); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.rail.new { stroke: var(--violet); }
+.hb { stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: 2.5 3.5; opacity: .75; }
+.hb.bad { stroke: var(--pink-deep); opacity: .9; }
+.lab { font-family: var(--ui); font-size: 11px; fill: var(--fg-dim); font-weight: 600; }
+.lab.mono { font-family: var(--mono); }
+.heli { fill: var(--violet); opacity: .92; }
+.helieye { fill: #fff; }
+.pickable { cursor: pointer; }
+.pickable:hover .bl { fill: var(--violet); }
+
+.floater {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--orange-deep);
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-26px); }
+}
+.pop { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out; }
+.floater { transform-box: fill-box; }
+@keyframes pop {
+  0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ==========================================================================
+   Student-station trainers: additions to the shared trainer stylesheet.
+   Amber is the colour of student work on the Science Map, so it is the colour
+   of the places where the sheet did not fit together.
+   ========================================================================== */
+
+:root { --amber: #B8860B; --amber-soft: #FFF8E1; --amber-ink: #7A5B00; --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
+
+.madeby {
+  display: inline-block; margin-top: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; background: #FFF3C4; color: var(--amber-ink); border-radius: 999px; padding: 5px 12px;
+}
+.lede a { color: var(--violet); font-weight: 600; }
+.lede b { color: var(--fg); }
+.lead { margin: 12px 0 8px; max-width: 78ch; }
+h3.sub { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-dim); margin: 20px 0 8px; }
+h3.sub:first-child { margin-top: 4px; }
+h3.sub.ok { color: var(--mint-deep); }
+h3.sub.warn { color: var(--amber-ink); }
+
+/* ---------- words taken from the sheet: always in the typewriter face ---------- */
+
+.vt { font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; color: var(--fg); }
+h1 .vt { font: inherit; white-space: normal; color: var(--violet); }
+.sq { margin: 8px 0; padding: 9px 12px 10px; background: var(--panel-2); border-left: 3px solid var(--gray-letter); border-radius: 0 8px 8px 0; }
+.sq .src { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 3px; }
+.sq .vt { display: block; }
+q.iq { quotes: '\00ab' '\00bb'; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; white-space: normal; }
+.card.stage > .sq { border-left-color: var(--violet); background: var(--violet-soft); }
+
+/* ---------- the builder's voice ---------- */
+
+.seam { margin: 18px 0 6px; padding: 14px 16px 16px; background: var(--amber-soft); border: 2px dashed var(--amber); border-radius: 12px; }
+.seamhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seamtag { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--amber-ink); }
+.seam h3 { margin: 8px 0 6px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+.seam .sq { background: #fff; border-left-color: var(--amber); }
+.seam q.iq { background: #fff; }
+.seambody p { margin: 7px 0; max-width: 76ch; }
+.seamask { font-weight: 700; margin: 12px 0 10px; max-width: 76ch; }
+.seamlab { display: block; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); margin-bottom: 5px; }
+.chip.k-disagree { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.k-hole { background: #E7EFFD; color: #2563EB; }
+.chip.k-nobuild { background: #EEF2F6; color: #55627A; }
+.chip.k-fact { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.v-yes { background: var(--mint); color: var(--mint-deep); }
+.chip.v-half { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.v-no { background: var(--pink-soft); color: var(--pink-deep); }
+
+.guess { margin: 12px 0 4px; padding: 9px 12px; border: 1px dotted var(--violet); border-radius: 8px; background: var(--violet-soft); font-size: 13.5px; max-width: 80ch; }
+.guess b { color: var(--violet); }
+.guess q.iq { background: #fff; }
+
+.fld {
+  width: 100%; display: block; font: 400 15px/1.5 var(--ui); color: var(--fg);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; resize: vertical;
+}
+.fld:focus { outline: 2px solid var(--violet); outline-offset: 1px; border-color: var(--violet); }
+.fld::placeholder { color: var(--gray-letter); }
+.fld.sheetout { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); }
+
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ghost.sm { padding: 5px 9px; font-size: 12px; }
+ul.seamlist .ghost.sm { margin-top: 7px; }
+ul.seamlist li.unseen .ghost.sm { margin-left: 6px; }
+.toast { margin-top: 0; }
+
+/* ---------- the sheet ---------- */
+
+.sheetgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 26px; }
+ol.pcs { margin: 0; padding-left: 22px; }
+ol.pcs li { margin: 8px 0; }
+ol.pcs li.chosen { background: #FFF3C4; border-radius: 8px; padding: 6px 8px; margin-left: -8px; }
+.tick { color: var(--amber-ink); font-size: 12.5px; white-space: nowrap; }
+.ptag { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--pink-deep); background: var(--pink-soft); border-radius: 6px; padding: 1px 7px; }
+.pnote { display: block; font-size: 13px; color: var(--fg-dim); margin-top: 3px; }
+ol.pcs.rep .chip { font-size: 10px; padding: 3px 8px; vertical-align: 1px; }
+
+/* ---------- the sentence, part by part ---------- */
+
+.covtable { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+.covtable td { padding: 10px 10px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.covtable tr:first-child td { border-top: 0; }
+.covtable .cpart { width: 38%; }
+.covtable .cbtn { white-space: nowrap; }
+.covtable tr.clash .cver { background: var(--amber-soft); border-radius: 8px; padding-left: 10px; }
+.cwhy { font-size: 13px; color: var(--fg-dim); display: block; margin-top: 4px; }
+.opt {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+}
+.opt:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+.opt.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+.opt:disabled { cursor: default; opacity: .8; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+
+/* ---------- the report ---------- */
+
+ul.fits, ul.seamlist, ul.leftover { list-style: none; padding: 0; margin: 0; }
+ul.fits li { padding: 5px 0 5px 26px; position: relative; max-width: 80ch; }
+ul.fits li::before { content: '✓'; position: absolute; left: 4px; color: var(--mint-deep); font-weight: 800; }
+ul.seamlist li { padding: 11px 0; border-top: 1px solid var(--line); }
+ul.seamlist li:first-child { border-top: 0; }
+ul.seamlist li.unseen { color: var(--fg-dim); }
+.mymove { margin-top: 6px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mymove.empty { color: var(--fg-dim); font-style: italic; }
+ul.leftover li { margin: 12px 0; }
+.lwhy { margin: 4px 0 0; font-size: 13.5px; color: var(--fg-dim); max-width: 80ch; }
+
+/* ---------- pictures ---------- */
+
+.scene { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; margin-top: 12px; max-width: 760px; }
+.scene svg { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.em { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; pointer-events: none; }
+.hot { cursor: pointer; outline: none; }
+.hot:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.hot:hover { filter: brightness(1.08) drop-shadow(0 0 3px rgba(119, 51, 255, .55)); }
+.lab { font: 700 12px var(--ui); fill: #5B6B85; letter-spacing: .04em; }
+.lab.light { fill: #fff; }
+.cap { margin-top: 10px; padding: 10px 13px; border-radius: 10px; background: var(--panel-2); font-size: 14px; max-width: 760px; }
+.cap.bad { background: var(--pink-soft); }
+.cap.good { background: var(--mint); color: #064F43; }
+.cap q.iq { background: rgba(255, 255, 255, .7); }
+.key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--fg-dim); margin-top: 8px; }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+@keyframes drift { 50% { transform: translate(7px, 5px); } }
+@keyframes popin { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes travel { from { transform: translate(0, 0); opacity: 1; } 85% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes nbounce {
+  0% { transform: translate(0, -92px); opacity: 1; }
+  45% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(78px, -84px); opacity: 0; }
+}
+.popin { transform-box: fill-box; transform-origin: center; animation: popin .45s ease-out both; }
+.fadein { animation: fadein .7s ease-out both; }
+.fadeout { animation: fadeout .7s ease-in both; }
+
+/* nitrogen and plant food (clover) */
+.ndot circle { fill: #8FA9CC; stroke: #5F7FA8; stroke-width: 1.5; }
+.ndot text { font: 800 10px var(--ui); fill: #fff; text-anchor: middle; pointer-events: none; }
+.ndot.drift { animation: drift 6s ease-in-out infinite; }
+.ndot.drift:nth-of-type(2n) { animation-duration: 7.5s; animation-delay: -2s; }
+.ndot.drift:nth-of-type(3n) { animation-duration: 9s; animation-delay: -4s; }
+.ndot.bounce { animation: nbounce 1.2s ease-out both; }
+.ndot.send, .food.rise { animation: travel 1s ease-in both; }
+.food circle { fill: #7BC96F; stroke: #3F8F3A; stroke-width: 1.5; }
+.nod { fill: #E9A6A0; stroke: #B86A63; stroke-width: 2; }
+.nod.full { fill: #7BC96F; stroke: #3F8F3A; }
+@keyframes fillin { from { fill: #E9A6A0; stroke: #B86A63; } to { fill: #7BC96F; stroke: #3F8F3A; } }
+.nod.fresh { animation: fillin .4s ease-out .85s both; }
+.qmark circle { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2; stroke-dasharray: 4 3; }
+.qmark text { font: 800 17px var(--ui); fill: var(--amber-ink); text-anchor: middle; }
+
+/* ants (orange trees) */
+@keyframes patrol { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(9px, -4px); } 50% { transform: translate(2px, 6px); } 75% { transform: translate(-8px, -2px); } }
+@keyframes walk { from { transform: translate(var(--fx), var(--fy)); } to { transform: translate(0, 0); } }
+@keyframes leave { to { transform: translate(250px, 96px); opacity: 0; } }
+.patrol { animation: patrol 2.2s ease-in-out infinite; }
+.patrol.slow { animation-duration: 9s; opacity: .5; }
+.walkin { animation: walk 1.5s ease-in-out both; }
+.leave { animation: leave 1.7s ease-in both; }
+#pole { cursor: grab; touch-action: none; }
+#pole:active { cursor: grabbing; }
+
+/* lichen */
+.smoke { fill: #5B5B66; opacity: .7; }
+.smoke.in { animation: travel .9s ease-in both; }
+
+/* reading card and the quiz that could not be built */
+.reading { max-width: 780px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 10px; background: #fff; margin-top: 12px; }
+.emptyquiz { border: 1px dashed var(--gray-letter); border-radius: 10px; padding: 4px 14px 10px; background: #fff; margin: 10px 0; max-width: 620px; }
+.emptyquiz .blank { display: inline-block; width: min(320px, 55%); border-bottom: 2px solid var(--gray-letter); height: 1em; }
+.opt.ghosty { color: var(--gray-letter); cursor: default; min-width: 104px; text-align: left; }
+
+@media (max-width: 820px) {
+  .sheetgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .covtable, .covtable tbody, .covtable tr, .covtable td { display: block; width: auto; }
+  .covtable tr { padding: 10px 0; border-top: 1px solid var(--line); }
+  .covtable tr:first-child { border-top: 0; }
+  .covtable td { padding: 4px 0; border-top: 0; }
+  .covtable .cpart { width: auto; }
+  .covtable .cbtn { white-space: normal; }
+  .navrow { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .patrol, .ndot.drift { animation: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Meridian Life Sciences &middot; Ecosystems &amp; biodiversity</div>
+    <h1><span class="vt">Lichen</span></h1>
+    <span class="madeby">✏️ Student station &middot; built exactly as written</span>
+    <p class="lede">A student in the class wrote the instructions for this trainer in
+      <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
+      nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
+      builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>
+    <div class="controls">
+      <div class="seg" id="segStages" role="tablist" aria-label="Stages"></div>
+      <button class="ghost" id="btnReset" type="button">Start over</button>
+    </div>
+    <p class="stagenote" id="stageNote"></p>
+  </header>
+
+  <main id="stageHost"></main>
+
+  <section class="card" id="logCard">
+    <h2>Where the builder got stuck <span class="count" id="logCount"></span></h2>
+    <table class="logtable" id="logTable"></table>
+    <p class="logdone" id="logDone" hidden></p>
+  </section>
+
+  <footer class="foot">
+    <div class="cur">
+      <span class="chip con">U6 &middot; ecosystems &amp; biodiversity</span>
+      <span class="chip plain">student station</span>
+    </div>
+    Part of the Meridian map:
+    <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
+    <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
+    The other student stations: <a href="https://meridian-one-jet.vercel.app/station-clover-roots.html">The Secret of Clover Roots</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rice.html">How rice grow in water ?</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+const STATION_ID = "U6.S2";
+const SLUG = "station-lichen";
+const SHEET = {"id": "U6.S2", "invention": "Lichen on a wall, to measure the air", "purpose": "Lichen on a wall.It measures air pollution", "pieces": [{"text": "4. this exact climate and place to leave is very important to leave in that place. if they would not have some of that things thay would not be leaving", "chosen": false}, {"text": "3. by accident lichen produces oxygen and cleans the air beacause it is breathing and it works like a filter you breath the bad oxygen and you breath out good oxygen", "chosen": false}, {"text": "2. its getting out of carbon dioxide,sunlight and water important things to leave in that place", "chosen": true}], "A": {"name": "Lichen", "what": "its a living thing that lives on a wall or some hard vertical object", "borrowed": "to clean air also the suck poison substances and keep it is side of lichen. in the north, when its winter lichen is food for animals for examples deers and oxes,in the forests it is food for deera nd  moose", "know": "in the forest and in north winter it was food for animals so they know about it.", "away": "lichen will be gone"}, "B": {"actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air", "wrong": "learning about lichen and how it helps", "sentence": "lichen helps us at cleaning the air"}, "lines": ["1.lichen build from fungui and plants", "2.look at it", "3. how it cleans the air"]};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees"};
+/* ==========================================================================
+   Student-station trainers: shared runtime.
+
+   A trainer here is built from one sheet handed in from Build a Station, and
+   it is built from that sheet EXACTLY AS WRITTEN. Nothing a student wrote is
+   corrected, completed or reworded. Where the sheet does not fit together,
+   the page does not paper over the join: it shows an amber "seam" card at the
+   spot, quoting the lines involved and asking the author to change them or to
+   defend them.
+
+   Rules this file keeps:
+   - Every word shown as coming from the sheet is taken from SHEET itself, by
+     sq() / iq() / cut(). Nothing is retyped, so a typo cannot be "fixed" by
+     accident. The test suite checks every .vt element against the sheet.
+   - Anything the builder had to invent because the sheet was silent is
+     marked with guess(), so it is never mistaken for the student's idea.
+   - No names. The author recognises the station by its title.
+
+   SHEET, STATION_ID, LINKS are injected by build.py. A station file calls
+   boot({...}) with its stages, seams, sentence parts and report notes.
+   ========================================================================== */
+'use strict';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/* ---------------- words from the sheet ---------------- */
+
+/* a block quote: one whole field, or a stretch cut out of one */
+function sq(text, src) {
+  return `<blockquote class="sq"><span class="src">${esc(src)}</span><span class="vt">${esc(text)}</span></blockquote>`;
+}
+/* a few words quoted inside a sentence */
+function iq(text) { return `<q class="vt iq">${esc(text)}</q>`; }
+/* the stretch of a sheet field from one marker to another, cut out of the sheet
+   itself. Throws if the markers are not there, so a misquote cannot ship. */
+function cut(full, from, to) {
+  const a = full.indexOf(from);
+  if (a < 0) throw new Error('not on the sheet: ' + from);
+  if (!to) return full.slice(a);
+  const b = full.indexOf(to, a);
+  if (b < 0) throw new Error('not on the sheet: ' + to);
+  return full.slice(a, b + to.length);
+}
+/* a few words that must stand on the sheet exactly like this */
+function exact(full, s) {
+  if (!full.includes(s)) throw new Error('not on the sheet: ' + s);
+  return s;
+}
+const PIECE = i => SHEET.pieces[i].text;
+const TICKED = () => SHEET.pieces.find(p => p.chosen).text;
+
+/* ---------------- the builder's own voice ---------------- */
+
+const KIND = {
+  disagree: 'Two lines disagree',
+  hole: 'The sheet does not say',
+  nobuild: 'Could not be built',
+  fact: 'Check this fact',
+};
+
+function guess(html) {
+  return `<p class="guess"><b>🔧 Builder&rsquo;s guess.</b> ${html}</p>`;
+}
+
+/* ---------------- state ---------------- */
+
+const SAVE_KEY = 'meridian-station-' + STATION_ID;
+let DEF = null, STAGES = [], S = null, FX = null;
+
+function freshState() {
+  return { stage: 0, seen: {}, notes: {}, cover: {}, compared: false, visited: { 0: true }, x: DEF.fresh() };
+}
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (raw && typeof raw === 'object' && raw.x) {
+      const f = freshState();
+      return Object.assign(f, raw, { x: Object.assign(f.x, raw.x) });
+    }
+  } catch (e) { /* a broken or blocked store just means a fresh start */ }
+  return freshState();
+}
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* private mode: keep going unsaved */ }
+}
+
+/* ---------------- seams ---------------- */
+
+function seam(id) {
+  const m = DEF.seams[id];
+  if (!m) throw new Error('unknown seam ' + id);
+  S.seen[id] = true;
+  return `<section class="seam" data-seam="${id}">
+    <div class="seamhead"><span class="seamtag">🧩 The builder got stuck</span><span class="chip k-${m.kind}">${KIND[m.kind]}</span></div>
+    <h3>${m.title}</h3>
+    <div class="seambody">${m.body()}</div>
+    <p class="seamask">${m.ask}</p>
+    <label class="seamlab" for="note-${id}">Your move — change it, or say why it is right as it is:</label>
+    <textarea class="fld" id="note-${id}" data-note="${id}" rows="2" placeholder="I would change … / It is right, because …">${esc(S.notes[id] || '')}</textarea>
+  </section>`;
+}
+const seamIds = () => Object.keys(DEF.seams);
+const answered = id => (S.notes[id] || '').trim().length > 0;
+
+/* ---------------- the three stages every station has ---------------- */
+
+function sheetStage() {
+  return {
+    key: 'sheet', label: 'The sheet', title: 'The sheet this trainer was built from',
+    note: 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
+    done: () => true,
+    html() {
+      const tags = DEF.pieceTags || {};
+      const pieces = SHEET.pieces.map((p, i) =>
+        `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+        (p.chosen ? ' <b class="tick">★ chosen as the station</b>' : '') +
+        (tags[i] ? ` <span class="ptag">${tags[i]}</span>` : '') + '</li>').join('');
+      return `<div class="sheetgrid">
+        <div>
+          <h3 class="sub">The invention</h3>
+          ${sq(SHEET.invention, 'Invention')}
+          ${sq(SHEET.purpose, 'What it is for')}
+          <h3 class="sub">Pieces found</h3>
+          <ol class="pcs">${pieces}</ol>
+        </div>
+        <div>
+          <h3 class="sub">Table A — the station</h3>
+          ${sq(SHEET.A.name, 'Station name')}
+          ${sq(SHEET.A.what, 'What it is')}
+          ${sq(SHEET.A.borrowed, 'Borrowed from')}
+          ${sq(SHEET.A.know, 'Did they know?')}
+          ${sq(SHEET.A.away, 'Take it away')}
+          <h3 class="sub">Table B — the trainer instruction</h3>
+          ${sq(SHEET.B.actions, 'What the player does, in order')}
+          ${sq(SHEET.B.wrong, 'What they should get wrong')}
+          ${sq(SHEET.B.sentence, 'The one sentence afterwards')}
+        </div>
+      </div>
+      ${(DEF.sheetSeams || []).map(seam).join('')}`;
+    },
+    on() {},
+  };
+}
+
+const VERDICT = { yes: ['shown', 'v-yes'], half: ['half shown', 'v-half'], no: ['not shown', 'v-no'] };
+
+function sentenceStage() {
+  return {
+    key: 'sentence', label: 'The sentence', title: 'Did the trainer earn its sentence?',
+    note: 'A trainer is finished when the player can say its one sentence <b>because of what they did</b>, not because they were told. Check this one, part by part.',
+    done: () => S.compared,
+    html() {
+      const parts = DEF.cover;
+      const all = parts.every((p, i) => S.cover[i]);
+      const rows = parts.map((p, i) => {
+        const mine = S.cover[i];
+        const v = VERDICT[p.shown];
+        const clash = S.compared && ((mine === 'y') !== (p.shown === 'yes'));
+        return `<tr class="${clash ? 'clash' : ''}">
+          <td class="cpart">${iq(p.t)}</td>
+          <td class="cbtn">
+            <button type="button" class="opt ${mine === 'y' ? 'on' : ''}" data-act="cov" data-i="${i}" data-v="y" ${S.compared ? 'disabled' : ''}>I saw it</button>
+            <button type="button" class="opt ${mine === 'n' ? 'on' : ''}" data-act="cov" data-i="${i}" data-v="n" ${S.compared ? 'disabled' : ''}>I did not</button>
+          </td>
+          <td class="cver">${S.compared ? `<span class="chip ${v[1]}">${v[0]}</span> <span class="cwhy">${p.why}</span>` : ''}</td>
+        </tr>`;
+      }).join('');
+      const nYes = parts.filter(p => p.shown === 'yes').length;
+      const after = !S.compared ? '' : `
+        <div class="${nYes === parts.length ? 'donebar' : 'scoreband'}">${
+          nYes === parts.length
+            ? `The trainer showed every part of the sentence: ${nYes} of ${parts.length}.`
+            : `The trainer showed ${nYes} of the ${parts.length} parts of its own sentence.`}</div>
+        ${DEF.coverNote ? `<p class="lead">${DEF.coverNote}</p>` : ''}
+        ${(DEF.coverSeams || []).map(seam).join('')}`;
+      return `<p class="lead">The sheet says that after this trainer you should be able to say:</p>
+        ${sq(SHEET.B.sentence, 'Table B · the one sentence afterwards')}
+        <p class="lead">Here it is in parts. For each part: did the trainer <b>show</b> it to you? Mark every part, then compare with the builder&rsquo;s notes.</p>
+        <table class="covtable">${rows}</table>
+        <div class="scenebtns">
+          <button type="button" class="act" data-act="compare" ${all && !S.compared ? '' : 'disabled'}>Compare with the builder</button>
+          ${S.compared ? '<button type="button" class="ghost" data-act="uncompare">Mark them again</button>' : ''}
+        </div>
+        ${after}`;
+    },
+    on(act, el) {
+      if (act === 'cov') S.cover[el.dataset.i] = el.dataset.v;
+      if (act === 'compare') S.compared = true;
+      if (act === 'uncompare') { S.compared = false; S.cover = {}; }
+    },
+  };
+}
+
+function exportText() {
+  const L = [];
+  L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
+  L.push('The trainer was built from the Build a Station sheet exactly as written.');
+  L.push('');
+  L.push('WHERE THE BUILDER GOT STUCK');
+  seamIds().forEach((id, i) => {
+    const m = DEF.seams[id];
+    L.push(`${i + 1}. [${KIND[m.kind]}] ${m.plain || m.title}`);
+    L.push(S.seen[id] ? `   My move: ${(S.notes[id] || '').trim() || '(no answer yet)'}` : '   (not found yet)');
+  });
+  L.push('');
+  L.push('THE SENTENCE, PART BY PART');
+  DEF.cover.forEach((p, i) => {
+    const mine = S.cover[i] === 'y' ? 'I saw it' : S.cover[i] === 'n' ? 'I did not see it' : 'not marked';
+    L.push(` - "${p.t}" — me: ${mine}; builder: ${VERDICT[p.shown][0]}`);
+  });
+  (DEF.exportExtra ? DEF.exportExtra() : []).forEach(x => L.push(x));
+  return L.join('\n');
+}
+
+const USE = { yes: ['in the trainer', 'v-yes'], pic: ['in the picture only', 'v-half'], no: ['not in the trainer', 'v-no'] };
+
+function reportStage() {
+  return {
+    key: 'report', label: 'Report', title: 'The builder&rsquo;s report',
+    note: 'Everything in one place: what holds together, where the builder got stuck, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>',
+    done: () => true,
+    html() {
+      const fits = (DEF.fits || []).map(f => `<li>${f}</li>`).join('');
+      const use = DEF.pieceUse || [];
+      const pieces = SHEET.pieces.map((p, i) => {
+        const u = use[i] || { use: 'no', note: '' };
+        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+          (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
+          ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
+          (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
+      }).join('');
+      const seams = seamIds().map(id => {
+        const m = DEF.seams[id];
+        const at = STAGES.findIndex(s => s.key === m.stage);
+        if (!S.seen[id]) {
+          return `<li class="unseen"><span class="chip plain">not found yet</span> It is waiting in stage ${at} · ${STAGES[at].label}.
+            <button type="button" class="ghost sm" data-act="go" data-n="${at}">Go there</button></li>`;
+        }
+        return `<li><span class="chip k-${m.kind}">${KIND[m.kind]}</span> <b>${m.title}</b>` +
+          `<div class="mymove ${answered(id) ? '' : 'empty'}">${answered(id) ? esc(S.notes[id]) : 'No answer yet.'}</div>` +
+          `<button type="button" class="ghost sm" data-act="go" data-n="${at}">${answered(id) ? 'Change my answer' : 'Answer it'}</button></li>`;
+      }).join('');
+      const left = (DEF.leftover || []).map(l => `<li>${sq(l.text, l.src)}<p class="lwhy">${l.why}</p></li>`).join('');
+      return `
+        <h3 class="sub ok">What holds together</h3>
+        <ul class="fits">${fits}</ul>
+        <h3 class="sub">The pieces, and whether the trainer needed them</h3>
+        <ol class="pcs rep">${pieces}</ol>
+        <h3 class="sub warn">Where the builder got stuck</h3>
+        <ul class="seamlist">${seams}</ul>
+        ${left ? `<h3 class="sub">On the sheet, never used by the trainer</h3><ul class="leftover">${left}</ul>` : ''}
+        <h3 class="sub">Hand it in</h3>
+        <p class="lead">Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.</p>
+        <textarea class="fld sheetout" id="sheetOut" rows="10" readonly>${esc(exportText())}</textarea>
+        <div class="scenebtns">
+          <button type="button" class="act" data-act="copy">Copy my moves</button>
+          <button type="button" class="act alt" data-act="download">Download as a file</button>
+          <span class="toast" id="copyMsg" aria-live="polite"></span>
+        </div>`;
+    },
+    on(act, el) {
+      if (act === 'copy') {
+        const t = exportText(), msg = $('#copyMsg');
+        const ok = () => { msg.textContent = 'Copied.'; };
+        const fallback = () => {
+          const ta = $('#sheetOut'); ta.focus(); ta.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { msg.textContent = 'Select the text above and copy it.'; }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(fallback);
+        else fallback();
+        return false;
+      }
+      if (act === 'download') {
+        const url = URL.createObjectURL(new Blob([exportText()], { type: 'text/plain;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'station-check-' + SLUG + '.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        return false;
+      }
+    },
+  };
+}
+
+/* ---------------- shell ---------------- */
+
+function stageDone(i) { return !!S.visited[i] && STAGES[i].done(); }
+
+function renderSeg() {
+  $('#segStages').innerHTML = STAGES.map((st, i) =>
+    `<button type="button" data-go="${i}" aria-pressed="${i === S.stage}">${i} · ${st.label} ` +
+    `<span class="tick">${stageDone(i) && i !== S.stage ? '✓' : ''}</span></button>`).join('');
+}
+
+function renderLog() {
+  const ids = seamIds();
+  const seen = ids.filter(id => S.seen[id]).length;
+  $('#logCount').textContent = `${seen} / ${ids.length}`;
+  $('#logTable').innerHTML = ids.map(id => {
+    const m = DEF.seams[id];
+    if (!S.seen[id]) return `<tr class="off"><td><span class="dot"></span><span class="nm">Not found yet</span></td><td></td></tr>`;
+    return `<tr class="on"><td><span class="dot"></span><span class="nm">${m.title}</span></td>
+      <td><span class="chip ${answered(id) ? 'v-yes' : 'plain'}">${answered(id) ? 'answered' : 'no answer yet'}</span></td></tr>`;
+  }).join('');
+  const all = seen === ids.length;
+  const done = ids.every(id => S.seen[id] && answered(id));
+  const ld = $('#logDone');
+  ld.hidden = !all;
+  ld.textContent = done
+    ? 'Every stuck point is found and answered. Copy your moves from the Report stage and hand them in.'
+    : 'You have found every place where the builder got stuck. Answer them, then open the Report stage.';
+}
+
+function render() {
+  const st = STAGES[S.stage];
+  S.visited[S.stage] = true;
+  const last = S.stage === STAGES.length - 1;
+  $('#stageNote').innerHTML = st.note || '';
+  $('#stageHost').innerHTML = `<section class="card stage" data-stage="${st.key}">
+      <h2>${S.stage} · ${st.title}</h2>
+      ${st.line ? sq(st.line, st.src) : ''}
+      <div id="stageBody">${st.html()}</div>
+      <div class="navrow">
+        ${S.stage > 0 ? '<button type="button" class="ghost" data-go="' + (S.stage - 1) + '">← Back</button>' : '<span></span>'}
+        ${last ? '' : `<button type="button" class="act" id="btnNext" data-go="${S.stage + 1}" ${st.done() ? '' : 'disabled'}>${S.stage === 0 ? 'Start the trainer →' : 'Next →'}</button>`}
+      </div>
+    </section>`;
+  FX = null;
+  renderSeg();
+  renderLog();
+  saveState();
+  if (st.after) st.after($('#stageBody'));
+}
+
+function go(n) {
+  n = Math.max(0, Math.min(STAGES.length - 1, +n));
+  S.stage = n;
+  render();
+  const top = $('#stageNote').getBoundingClientRect().top + window.scrollY - 12;
+  if (window.scrollY > top) window.scrollTo(0, top);
+}
+
+function boot(def) {
+  DEF = def;
+  STAGES = [sheetStage(), ...def.stages, sentenceStage(), reportStage()];
+  STAGES.forEach(st => { if (!st.done) st.done = () => true; if (!st.on) st.on = () => {}; });
+  seamIds().forEach(id => {
+    if (!STAGES.some(s => s.key === DEF.seams[id].stage)) throw new Error(`seam ${id}: no stage "${DEF.seams[id].stage}"`);
+  });
+  DEF.cover.forEach(p => { if (!SHEET.B.sentence.includes(p.t)) throw new Error('sentence part is not in the sentence: ' + p.t); });
+  S = loadState();
+  if (S.stage >= STAGES.length) S.stage = 0;
+
+  document.addEventListener('click', ev => {
+    const g = ev.target.closest('[data-go]');
+    if (g) { if (!g.disabled) go(g.dataset.go); return; }
+    const a = ev.target.closest('[data-act]');
+    if (!a || a.disabled || a.getAttribute('aria-disabled') === 'true') return;
+    if (a.dataset.act === 'go') { go(a.dataset.n); return; }
+    const res = STAGES[S.stage].on(a.dataset.act, a, ev);
+    if (res !== false) render();
+  });
+  /* keyboard access to the tappable parts of a picture */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const a = ev.target.closest('svg [data-act]');
+    if (a) { ev.preventDefault(); a.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
+  /* typing never redraws the stage: the caret would jump */
+  document.addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.dataset && t.dataset.note) { S.notes[t.dataset.note] = t.value; saveState(); renderLog(); }
+    else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
+  });
+  $('#btnReset').addEventListener('click', () => {
+    if (!window.confirm('Clear everything you did and wrote on this page and start again?')) return;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing stored */ }
+    S = freshState();
+    go(0);
+  });
+  render();
+}
+function syncNext() {
+  const b = $('#btnNext');
+  if (b) b.disabled = !STAGES[S.stage].done();
+}
+
+window.__S = () => JSON.parse(JSON.stringify(S));
+window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds() };
+
+/* ---------------- drawing helpers shared by the stations ---------------- */
+
+function svgWrap(w, h, inner, label) {
+  return `<div class="scene"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg></div>`;
+}
+/* an emoji drawn inside a picture */
+function em(ch, x, y, size, extra) {
+  return `<text class="em" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" ${extra || ''}>${ch}</text>`;
+}
+/* a tappable group */
+function hot(act, inner, attrs, label) {
+  return `<g class="hot" data-act="${act}" tabindex="0" role="button" aria-label="${esc(label || act)}" ${attrs || ''}>${inner}</g>`;
+}
+
+/* ==========================================================================
+   U6.S2 — Lichen
+
+   Table B: "1.lichen build from fungui and plants 2.look at it 3. how it
+   cleans the air". Line 1 is a fact and line 3 is a topic; only "look at it"
+   is something a player does. The builder turned each into a stage and says
+   so on the page.
+
+   Where the sheet does not hold together:
+   - it begins "It measures air pollution" and ends "lichen helps us at
+     cleaning the air". Stage 3 runs the sheet's own mechanism (the lichen
+     sucks the poison in and keeps it) and shows what that does: the lichen
+     dies, the air stays as dirty. That is measuring, not cleaning;
+   - "bad oxygen in, good oxygen out" cannot be built. The piece that was
+     ticked (carbon dioxide, sunlight, water) is right, and is in neither
+     table;
+   - the green partner in a lichen is an alga, not a plant;
+   - the planned mistake ("learning about lichen and how it helps") is an
+     aim, not a mistake.
+   ========================================================================== */
+(() => {
+const A = SHEET.A, B = SHEET.B, LN = SHEET.lines;
+
+function wall(w, h) {
+  let g = `<rect width="${w}" height="${h}" fill="#DAD6CD"/>`;
+  for (let y = 68, r = 0; y < h; y += 68, r++) {
+    g += `<path d="M0 ${y} H${w}" stroke="#C4BFB4" stroke-width="2"/>`;
+  }
+  for (let y = 0, r = 0; y < h; y += 68, r++) {
+    for (let x = (r % 2 ? 60 : 130); x < w; x += 140) g += `<path d="M${x} ${y} v68" stroke="#C4BFB4" stroke-width="2"/>`;
+  }
+  return g;
+}
+/* three kinds of lichen. st: 'ok' | 'sick' | 'dead' */
+function crusty(cx, cy, st) {
+  const fill = st === 'ok' ? '#E3B341' : '#C4B48A', line = st === 'ok' ? '#B8862B' : '#9C8F6A';
+  let g = `<path d="M${cx - 52} ${cy + 4} q 6 -34 34 -36 q 22 -14 44 4 q 26 6 24 32 q 6 26 -22 34 q -24 16 -48 2 q -30 -6 -32 -36 z" fill="${fill}" stroke="${line}" stroke-width="2"/>`;
+  [[-20, -8], [8, -16], [24, 6], [-6, 14], [-30, 12], [14, 24]].forEach(([dx, dy]) => { g += `<circle cx="${cx + dx}" cy="${cy + dy}" r="4" fill="${line}" opacity=".55"/>`; });
+  return g;
+}
+function leafy(cx, cy, st) {
+  if (st === 'dead') return `<circle cx="${cx}" cy="${cy}" r="50" fill="none" stroke="#BDB7AB" stroke-width="2" stroke-dasharray="4 6"/>`;
+  const fill = st === 'ok' ? '#A9C4A0' : '#B49A6A', line = st === 'ok' ? '#7D9E78' : '#8A7448';
+  let g = '';
+  for (let i = 0; i < 8; i++) {
+    const a = i * 45, r = a * Math.PI / 180;
+    g += `<ellipse cx="${(cx + 36 * Math.cos(r)).toFixed(1)}" cy="${(cy + 36 * Math.sin(r)).toFixed(1)}" rx="24" ry="15" fill="${fill}" stroke="${line}" stroke-width="2" transform="rotate(${a} ${(cx + 36 * Math.cos(r)).toFixed(1)} ${(cy + 36 * Math.sin(r)).toFixed(1)})"/>`;
+  }
+  return g + `<circle cx="${cx}" cy="${cy}" r="24" fill="${fill}" stroke="${line}" stroke-width="2"/>`;
+}
+function bushy(cx, cy, st) {
+  const base = cy + 46;
+  if (st === 'dead') return `<path d="M${cx} ${base} l -8 -14 M${cx} ${base} l 2 -18 M${cx} ${base} l 10 -12" stroke="#A9A39A" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+  const col = st === 'ok' ? '#86B870' : '#A88958';
+  let d = '';
+  [[-48, -30], [-30, -52], [-10, -62], [12, -60], [32, -50], [50, -28]].forEach(([dx, dy]) => {
+    const ex = cx + dx, ey = cy + dy;
+    d += `M${cx} ${base} Q ${cx + dx * .2} ${cy + 10} ${ex} ${ey} `;
+    d += `M${cx + dx * .55} ${cy + dy * .35 + 14} l ${dx > 0 ? 14 : -14} -12 M${cx + dx * .8} ${cy + dy * .75 + 6} l ${dx > 0 ? -8 : 8} -16 `;
+  });
+  return `<path d="${d}" stroke="${col}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+}
+const KINDS = [
+  { k: 'crusty', name: 'crusty', at: [130, 204], draw: crusty, say: 'Flat, like a splash of paint. You could not peel it off the stone.' },
+  { k: 'leafy', name: 'leafy', at: [322, 150], draw: leafy, say: 'Flat lobes like tiny leaves, loose at the edges.' },
+  { k: 'bushy', name: 'bushy', at: [514, 196], draw: bushy, say: 'A little bush, standing free in the air.' },
+];
+/* what each kind looks like after r runs of dirty air */
+const AFTER = {
+  bushy: ['ok', 'sick', 'dead', 'dead', 'dead'],
+  leafy: ['ok', 'ok', 'sick', 'dead', 'dead'],
+  crusty: ['ok', 'ok', 'ok', 'ok', 'sick'],
+};
+
+/* stage 1: one lichen, and what it is built from */
+function closeScene() {
+  const x = S.x;
+  let g = wall(640, 340);
+  g += hot('open', `<circle cx="210" cy="176" r="74" fill="transparent"/>` + leafy(210, 176, 'ok'), '', 'the lichen');
+  if (x.inside) {
+    g += `<line x1="262" y1="150" x2="398" y2="150" stroke="#7D9E78" stroke-width="2" stroke-dasharray="4 4"/>
+      <g class="popin"><circle cx="492" cy="170" r="104" fill="#FBF7EC" stroke="#7D9E78" stroke-width="3"/>
+      <clipPath id="lens"><circle cx="492" cy="170" r="101"/></clipPath><g clip-path="url(#lens)">`;
+    [96, 128, 162, 196, 228, 256].forEach((y, i) => {
+      g += `<path d="M380 ${y} q 28 ${i % 2 ? 14 : -14} 56 0 t 56 0 t 56 0 t 56 0" fill="none" stroke="#D2BE93" stroke-width="5" stroke-linecap="round"/>`;
+    });
+    [[430, 112], [462, 142], [494, 112], [526, 144], [556, 114], [446, 176], [512, 178], [478, 148]].forEach(([a, b]) => {
+      g += `<circle cx="${a}" cy="${b}" r="11" fill="#5FAE3C" stroke="#3F8F3A" stroke-width="2"/>`;
+    });
+    g += `</g></g>
+      <text class="lab" x="492" y="50" text-anchor="middle">INSIDE THE LICHEN</text>
+      <text class="lab" x="492" y="300" text-anchor="middle">threads = the fungus · green = ?</text>`;
+  }
+  return svgWrap(640, 340, g, 'A lichen growing on a stone wall.');
+}
+
+/* stages 2 and 3: the wall with three kinds of lichen on it. r = runs of dirty air so far */
+function wallScene(r, looking) {
+  const x = S.x;
+  let g = wall(640, 340);
+  KINDS.forEach(q => {
+    const st = AFTER[q.k][r];
+    const body = q.draw(q.at[0], q.at[1], st);
+    g += looking ? hot('lichen', `<circle cx="${q.at[0]}" cy="${q.at[1]}" r="72" fill="transparent"/>` + body, `data-k="${q.k}"`, 'a lichen')
+                 : `<g class="${FX && FX.t === 'run' && AFTER[q.k][r] !== AFTER[q.k][r - 1] ? 'fadein' : ''}">${body}</g>`;
+    if (looking ? x.looked[q.k] : true) g += `<text class="lab" x="${q.at[0]}" y="${q.at[1] + 92}" text-anchor="middle">${q.name.toUpperCase()}${st === 'dead' ? ' · DEAD' : st === 'sick' ? ' · SICK' : ''}</text>`;
+  });
+  if (!looking) {
+    [[40, 34], [120, 62], [230, 30], [330, 58], [440, 28], [540, 60], [610, 36]].forEach(([a, b]) => {
+      g += `<circle class="smoke" cx="${a}" cy="${b}" r="6"/>`;
+    });
+    if (FX && FX.t === 'run') {
+      KINDS.forEach((q, i) => {
+        if (AFTER[q.k][r - 1] === 'dead') return;
+        [[-40, 0], [36, 12]].forEach(([ox, oy], j) => {
+          const sx = q.at[0] + ox, sy = 40 + oy;
+          g += `<circle class="smoke in" cx="${sx}" cy="${sy}" r="6" style="--dx:${q.at[0] - sx}px;--dy:${q.at[1] - sy}px;animation-delay:${(i * 2 + j) * .08}s"/>`;
+        });
+      });
+    }
+    g += `<text class="lab" x="16" y="96">DIRTY AIR →</text>`;
+  }
+  return svgWrap(640, 340, g, 'A stone wall with three kinds of lichen: crusty, leafy and bushy.');
+}
+
+/* two walls to compare */
+function twoWalls() {
+  const mini = (ox, set) => {
+    let g = `<g transform="translate(${ox} 0)">${wall(300, 230)}`;
+    [['crusty', 62, 150], ['leafy', 150, 96], ['bushy', 238, 146]].forEach(([k, a, b]) => {
+      if (!set.includes(k)) return;
+      const q = KINDS.find(z => z.k === k);
+      g += `<g transform="translate(${a} ${b}) scale(.56)">${q.draw(0, 0, 'ok')}</g>`;
+    });
+    return g + `</g>`;
+  };
+  return svgWrap(640, 230,
+    mini(10, ['crusty', 'leafy', 'bushy']) + mini(330, ['crusty']) +
+    `<rect x="10" y="0" width="300" height="230" fill="none" stroke="#fff" stroke-width="4"/><rect x="330" y="0" width="300" height="230" fill="none" stroke="#fff" stroke-width="4"/>
+     <text class="lab" x="24" y="24">WALL A</text><text class="lab" x="344" y="24">WALL B</text>`,
+    'Two walls. Wall A carries crusty, leafy and bushy lichen. Wall B carries only crusty lichen.');
+}
+
+const RUN_SAY = [
+  'Clean air so far. All three lichens are alive.',
+  'The lichen takes the dirt in. A lichen has no roots and no waxy skin: it drinks rain and air with its whole body, so whatever is in the air gets in. The bushy one is turning brown.',
+  'The bushy lichen is dead. The leafy one is turning brown.',
+  'The leafy lichen is dead as well. Only the crust is left.',
+  'The crust hangs on, sick. And the air? As dirty as before.',
+];
+
+boot({
+  fresh: () => ({ inside: false, looked: {}, last: null, runs: 0, cmp: null }),
+  sheetSeams: [],
+
+  stages: [
+    {
+      key: 'built', label: 'What it is', title: 'What a lichen is built from',
+      src: 'Table B · what the player does · line 1', line: LN[0],
+      note: 'Line 1 is not something to do — it is a fact. Look at what the builder made of it.',
+      done: () => S.x.inside,
+      html() {
+        const x = S.x;
+        return guess(`Line 1 is a fact, not a move. The builder turned it into something to do: tap the lichen and look inside.`) +
+          closeScene() + (x.inside
+            ? `<div class="cap good">Pale threads, and round green cells caught between them. The threads are the fungus.</div>` + seam('plants')
+            : `<div class="cap">Tap the lichen on the wall.</div>`);
+      },
+      on(act) { if (act === 'open' && !S.x.inside) S.x.inside = true; else return false; },
+    },
+    {
+      key: 'look', label: 'Look at it', title: 'Look at it',
+      src: 'Table B · what the player does · line 2', line: LN[1],
+      note: 'The one line on this sheet that is a real move. Do what it says: look at <b>all three</b>.',
+      done: () => KINDS.every(q => S.x.looked[q.k]),
+      html() {
+        const x = S.x, q = KINDS.find(z => z.k === x.last);
+        const n = KINDS.filter(z => x.looked[z.k]).length;
+        return wallScene(0, true) +
+          `<div class="scenebtns"><span class="meter">Looked at: <b>${n} / 3</b></span></div>` +
+          (q ? `<div class="cap good"><b>${q.name[0].toUpperCase() + q.name.slice(1)} lichen.</b> ${q.say}</div>` : `<div class="cap">Three lichens grow on this wall. Tap each one to look at it.</div>`) +
+          guess(`The line says ${iq(exact(B.actions, 'look at it'))}, but the sheet does not say what there is to see.
+            The builder put three kinds of lichen on the wall. You will need to tell them apart in the next stage.`) +
+          (n === 3 ? seam('wrong') : '');
+      },
+      on(act, el) {
+        if (act !== 'lichen') return false;
+        S.x.looked[el.dataset.k] = true; S.x.last = el.dataset.k;
+      },
+    },
+    {
+      key: 'clean', label: 'How it cleans', title: 'How it cleans the air',
+      src: 'Table B · what the player does · line 3', line: LN[2],
+      note: 'Line 3 is a topic, not a move. To build it, the builder went looking for the lines on the sheet that say <b>how</b>.',
+      done: () => S.x.runs >= 4,
+      html() {
+        const x = S.x, r = x.runs;
+        let out = `<p class="lead">Only two lines on the sheet say <i>how</i> a lichen would clean the air:</p>
+          ${sq(PIECE(1), 'Pieces found')}
+          ${sq(cut(A.borrowed, 'to clean air', 'side of lichen'), 'Table A · borrowed from')}
+          ${seam('gas')}
+          <p class="lead">The second line <b>can</b> be built. Send dirty air past the wall and watch what the lichen does with it.</p>
+          ${wallScene(r, false)}
+          <div class="scenebtns">
+            <button type="button" class="act" data-act="run" ${r >= 4 ? 'disabled' : ''}>Send dirty air past the wall</button>
+            <span class="meter">Sent: <b>${r} / 4</b></span>
+            <span class="meter">Dirt in the air: <b>${r ? 'as much as before' : '—'}</b></span>
+          </div>
+          <div class="cap ${r >= 2 ? 'bad' : ''}">${RUN_SAY[r]}</div>`;
+        if (r >= 1) {
+          out += guess(`The sheet says the lichen keeps the poison inside. It does not say what the poison does in there.
+            The builder drew what happens to real lichen in dirty air: the bushy kinds die first, the crusty ones last.`);
+        }
+        if (r >= 4) {
+          out += seam('clean') +
+            `<p class="lead">One more look. These are two walls in two different places.</p>
+             ${twoWalls()}
+             <div class="opts"><span class="lead" style="margin:0 6px 0 0">Which wall stands in dirty air?</span>
+               <button type="button" class="opt ${x.cmp === 'A' ? 'on' : ''}" data-act="cmp" data-k="A">Wall A</button>
+               <button type="button" class="opt ${x.cmp === 'B' ? 'on' : ''}" data-act="cmp" data-k="B">Wall B</button></div>` +
+            (x.cmp === 'B' ? `<div class="cap good">Yes. Nobody told you anything about the air — you read it off the wall. You have just measured the air with a lichen.</div>`
+              : x.cmp === 'A' ? `<div class="cap bad">Look again. On which wall have the bushy and the leafy lichen gone missing?</div>` : '');
+        }
+        return out;
+      },
+      on(act, el) {
+        const x = S.x;
+        if (act === 'run' && x.runs < 4) { x.runs++; FX = { t: 'run' }; }
+        else if (act === 'cmp') x.cmp = el.dataset.k;
+        else return false;
+      },
+    },
+  ],
+
+  seams: {
+    plants: {
+      kind: 'fact', stage: 'built', title: 'A fungus and … plants?',
+      body: () => `<p>Line 1 says:</p>
+        ${sq(LN[0], 'Table B · what the player does · line 1')}
+        <p>The fungus is right. Now look at the green part in the picture again. It is not a plant with roots and leaves:
+        it is an <b>alga</b> — tiny green cells living between the fungus threads. (In some lichens the green partner is a kind of bacteria.)</p>`,
+      ask: 'What can the green cells do that the fungus cannot? And where do algae sit on the tree of life?',
+    },
+    wrong: {
+      kind: 'nobuild', stage: 'look', title: 'Nothing can go wrong in this trainer',
+      body: () => `<p>Every trainer needs a mistake that a player might really make. This is the one the sheet planned:</p>
+        ${sq(B.wrong, 'Table B · what they should get wrong')}
+        <p>That is the aim of a trainer, not a mistake. The builder had nothing to build, so in this stage — the only one where
+        the player does something the sheet asked for — nothing can go wrong.</p>`,
+      ask: 'What might a player really get wrong about lichen? Name one wrong idea, and what the trainer should show when someone has it.',
+    },
+    gas: {
+      kind: 'fact', stage: 'clean', title: 'Bad oxygen in, good oxygen out?',
+      body: () => `<p>The first of the two lines says a lichen works ${iq(exact(PIECE(1), 'like a filter'))}:
+        ${iq(cut(PIECE(1), 'you breath the bad oxygen', 'good oxygen'))}. Oxygen is just oxygen: the air holds no bad kind that a lichen could turn into a good kind.
+        So this could not be built.</p>
+        <p>But the piece that was <b>chosen as the station</b> names three real things a lichen takes in — and it is in neither table:</p>
+        ${sq(TICKED(), 'Pieces found · chosen')}`,
+      ask: 'Use the chosen piece: which gas do the green cells take in, and which gas do they give out? And with no roots — where does a lichen get its water?',
+    },
+    clean: {
+      kind: 'disagree', stage: 'clean', title: 'Cleaning the air — or measuring it?',
+      body: () => `<p>The trainer did what the sheet says: the lichen sucked the poison in and kept it inside.
+        Look at what that did to the lichen. And look at the air: it is as dirty as before, because a wall of lichen is very small and the air is very big.</p>
+        <p>Now read the first line of the sheet, and the last one:</p>
+        ${sq(SHEET.purpose, 'What it is for')}
+        ${sq(B.sentence, 'Table B · the one sentence afterwards')}`,
+      ask: 'Which of the two did the trainer just show — measuring or cleaning? How could a person use a wall like this to find out about the air?',
+    },
+  },
+
+  cover: [
+    { t: 'lichen helps us', shown: 'yes', why: 'Stage 3: by looking at the lichen you could tell which wall stands in dirty air.' },
+    { t: 'at cleaning the air', shown: 'no', why: 'Stage 3: the lichen took the poison in, and the air stayed as dirty as before.' },
+  ],
+  coverNote: 'Half of the sentence holds: lichen does help us, and the trainer showed how. It is the other half the trainer could not show.',
+
+  fits: [
+    `${iq(exact(B.actions, 'look at it'))} is a real move, and the right one: the whole invention is about looking at a wall.`,
+    `${iq(cut(A.borrowed, 'suck poison substances', 'side of lichen'))} — true, and it is the key to the invention.`,
+    `The chosen piece names what the green cells really use: ${iq(exact(TICKED(), 'carbon dioxide,sunlight and water'))}.`,
+    'Lichen as winter food for animals is true as well.',
+  ],
+  pieceUse: [
+    { use: 'no', note: 'It does not say which climate or which place, so the builder could not use it.' },
+    { use: 'yes', note: 'Stage 3 was built from it — as far as it could be built.' },
+    { use: 'no', note: 'Chosen as the station, in neither table — and the truest line on the sheet.' },
+  ],
+  leftover: [
+    {
+      text: cut(A.borrowed, 'in the north', 'moose'), src: 'Table A · borrowed from',
+      why: 'True — and nothing in a trainer about air needs it. It belongs to another station: who eats lichen.',
+    },
+    {
+      text: A.know, src: 'Table A · did they know?',
+      why: 'This answers a different question. People knew lichen as food for animals. Did they know it could tell them about the air?',
+    },
+    {
+      text: A.away, src: 'Table A · take it away',
+      why: 'This says what is gone, not what is lost. With no lichen on the wall, what could a person no longer find out?',
+    },
+  ],
+});
+})();
+
+</script>
+</body>
+</html>

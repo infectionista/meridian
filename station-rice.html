@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How rice grow in water ? &middot; student station &middot; Meridian Learning World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+/* Layout: a lab bench. Six stations share one engine: unzip, pair, bond,
+   proofread, clock, quiz. Scene on the left, the chemistry card on the
+   right, a reaction log that fills up along the bottom. Stacks to one
+   column on a phone. Light white-and-lilac theme after the Meridian
+   Learning calendar poster — same family as Build a Tree. */
+:root {
+  color-scheme: light;
+
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --pink:        #D499B9;
+  --pink-soft:   #FBEFF5;
+  --pink-deep:   #B05684;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --orange:      #FF9C61;
+  --orange-soft: #FFEFE3;
+  --orange-deep: #D95B12;
+  --gray-letter: #C2C6D1;
+
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(26px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- header ---------- */
+
+.eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--violet);
+}
+h1 {
+  font-size: clamp(27px, 5.4vw, 42px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 0;
+  text-wrap: balance; color: var(--fg);
+}
+h1 .hi { color: var(--violet); }
+.lede { margin: 9px 0 0; color: var(--fg-dim); max-width: 66ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 0; padding: 10px 14px; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--violet); color: #fff; }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel-2); color: var(--fg); }
+.seg .tick { color: var(--mint-deep); font-weight: 700; }
+.seg button[aria-pressed="true"] .tick { color: #fff; }
+
+.ghost {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px 14px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+
+:is(button, [tabindex], input, summary, a):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.stagenote {
+  margin: 16px 0 0; padding: 12px 16px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel); border-radius: 0 10px 10px 0;
+  border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--fg-dim); font-size: 14px; max-width: 78ch;
+}
+.stagenote b { color: var(--fg); font-weight: 600; }
+
+/* ---------- panels ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card > h2 {
+  font-size: 12px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--violet);
+  margin: 0 0 12px;
+}
+.card > h2 .count { color: var(--fg-dim); letter-spacing: .04em; font-weight: 500; }
+
+.stagegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .stagegrid { grid-template-columns: 1fr; }
+}
+
+.scene svg { width: 100%; height: auto; display: block; }
+
+.scenebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+.act {
+  font: 600 14px/1.2 var(--ui); color: #fff;
+  background: var(--violet); border: 0; border-radius: 9px;
+  padding: 11px 16px; cursor: pointer;
+}
+.act:hover { background: #6526e8; }
+.act:disabled { background: var(--gray-letter); cursor: default; }
+.act.alt { background: var(--panel); color: var(--violet); border: 1px solid var(--violet); }
+.act.alt:hover { background: var(--violet-soft); }
+
+.meter {
+  font: 500 13px/1.3 var(--ui); color: var(--fg-dim);
+  background: var(--panel-2); border-radius: 8px; padding: 9px 12px;
+}
+.meter b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.toast { margin-top: 12px; font-size: 13.5px; color: var(--pink-deep); min-height: 1.3em; }
+
+.donebar {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--mint); color: var(--mint-deep);
+  font-size: 14px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.donebar .act { background: var(--mint-deep); }
+.donebar .act:hover { background: #097a68; }
+
+/* ---------- reaction card ---------- */
+
+.rx h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.rx .eq {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6;
+  background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
+  margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.rx p { margin: 8px 0; font-size: 14px; }
+.rx .sub { color: var(--fg-dim); font-size: 13.5px; }
+.rx hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+.chip.hyd { background: var(--mint); color: var(--mint-deep); }
+.chip.con { background: var(--violet-soft); color: var(--violet); }
+.chip.non { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.en  { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.plain { background: var(--panel-2); color: var(--fg-dim); }
+
+details.fine {
+  margin-top: 12px; font-size: 13.5px; color: var(--fg-dim);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px;
+}
+details.fine summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+details.fine p { margin: 8px 0 2px; }
+
+/* ---------- reaction log ---------- */
+
+.logtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.logtable td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.logtable tr:first-child td { border-top: 0; }
+.logtable .nm { font-weight: 600; white-space: nowrap; }
+.logtable .eqc { font-family: var(--mono); font-size: 12.5px; color: var(--fg-dim); }
+.logtable tr.off { opacity: .38; }
+.logtable tr.fresh .nm { color: var(--violet); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-letter); margin-right: 8px; }
+tr.on .dot { background: var(--mint-deep); }
+.logdone { margin: 12px 0 0; font-weight: 600; color: var(--violet); }
+@media (max-width: 820px) {
+  .logtable .eqc { display: none; }
+  .logtable .nm { white-space: normal; }
+  .logtable .chip { font-size: 10px; padding: 3px 7px; }
+}
+
+/* ---------- quiz ---------- */
+
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 600; margin: 0 0 8px; }
+.q label { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.q input[type="radio"] { accent-color: var(--violet); }
+.q .why { font-size: 13.5px; margin: 6px 0 0 24px; }
+.q.right .why { color: var(--mint-deep); }
+.q.wrong .why { color: var(--pink-deep); }
+.scoreband {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--violet-soft); color: var(--violet); font-weight: 700;
+}
+
+/* ---------- error ladder ---------- */
+
+.ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ladder .rung { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.ladder .bar { height: 14px; border-radius: 7px; background: var(--violet); opacity: .85; }
+.ladder .lb b { display: block; font-variant-numeric: tabular-nums; }
+.ladder .lb { color: var(--fg-dim); }
+
+/* ---------- stage 5 ---------- */
+
+.seqrows { font-family: var(--mono); font-size: 13px; line-height: 2; overflow-x: auto; white-space: nowrap; }
+.seqrows .tag { display: inline-block; width: 86px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--fg-dim); }
+.seqrows .mut { color: var(--violet); background: var(--violet-soft); border-radius: 3px; }
+.slider-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--violet); }
+.bignum { font-size: 26px; font-weight: 800; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.punch {
+  margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+  background: var(--violet-soft); border: 1px solid var(--violet);
+  font-size: 14px;
+}
+.punch b { color: var(--violet); }
+.punch a { color: var(--violet); font-weight: 700; }
+
+/* ---------- footer ---------- */
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; }
+.foot .cur { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- svg bits ---------- */
+
+.bl { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.bl.dim { fill: var(--gray-letter); }
+.bl.new { fill: var(--violet); }
+.bl.bad { fill: var(--pink-deep); }
+.rail { stroke: var(--gray-letter); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.rail.new { stroke: var(--violet); }
+.hb { stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: 2.5 3.5; opacity: .75; }
+.hb.bad { stroke: var(--pink-deep); opacity: .9; }
+.lab { font-family: var(--ui); font-size: 11px; fill: var(--fg-dim); font-weight: 600; }
+.lab.mono { font-family: var(--mono); }
+.heli { fill: var(--violet); opacity: .92; }
+.helieye { fill: #fff; }
+.pickable { cursor: pointer; }
+.pickable:hover .bl { fill: var(--violet); }
+
+.floater {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--orange-deep);
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-26px); }
+}
+.pop { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out; }
+.floater { transform-box: fill-box; }
+@keyframes pop {
+  0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ==========================================================================
+   Student-station trainers: additions to the shared trainer stylesheet.
+   Amber is the colour of student work on the Science Map, so it is the colour
+   of the places where the sheet did not fit together.
+   ========================================================================== */
+
+:root { --amber: #B8860B; --amber-soft: #FFF8E1; --amber-ink: #7A5B00; --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
+
+.madeby {
+  display: inline-block; margin-top: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; background: #FFF3C4; color: var(--amber-ink); border-radius: 999px; padding: 5px 12px;
+}
+.lede a { color: var(--violet); font-weight: 600; }
+.lede b { color: var(--fg); }
+.lead { margin: 12px 0 8px; max-width: 78ch; }
+h3.sub { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-dim); margin: 20px 0 8px; }
+h3.sub:first-child { margin-top: 4px; }
+h3.sub.ok { color: var(--mint-deep); }
+h3.sub.warn { color: var(--amber-ink); }
+
+/* ---------- words taken from the sheet: always in the typewriter face ---------- */
+
+.vt { font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; color: var(--fg); }
+h1 .vt { font: inherit; white-space: normal; color: var(--violet); }
+.sq { margin: 8px 0; padding: 9px 12px 10px; background: var(--panel-2); border-left: 3px solid var(--gray-letter); border-radius: 0 8px 8px 0; }
+.sq .src { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 3px; }
+.sq .vt { display: block; }
+q.iq { quotes: '\00ab' '\00bb'; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; white-space: normal; }
+.card.stage > .sq { border-left-color: var(--violet); background: var(--violet-soft); }
+
+/* ---------- the builder's voice ---------- */
+
+.seam { margin: 18px 0 6px; padding: 14px 16px 16px; background: var(--amber-soft); border: 2px dashed var(--amber); border-radius: 12px; }
+.seamhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seamtag { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--amber-ink); }
+.seam h3 { margin: 8px 0 6px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+.seam .sq { background: #fff; border-left-color: var(--amber); }
+.seam q.iq { background: #fff; }
+.seambody p { margin: 7px 0; max-width: 76ch; }
+.seamask { font-weight: 700; margin: 12px 0 10px; max-width: 76ch; }
+.seamlab { display: block; font-size: 12.5px; font-weight: 600; color: var(--amber-ink); margin-bottom: 5px; }
+.chip.k-disagree { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.k-hole { background: #E7EFFD; color: #2563EB; }
+.chip.k-nobuild { background: #EEF2F6; color: #55627A; }
+.chip.k-fact { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.v-yes { background: var(--mint); color: var(--mint-deep); }
+.chip.v-half { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.v-no { background: var(--pink-soft); color: var(--pink-deep); }
+
+.guess { margin: 12px 0 4px; padding: 9px 12px; border: 1px dotted var(--violet); border-radius: 8px; background: var(--violet-soft); font-size: 13.5px; max-width: 80ch; }
+.guess b { color: var(--violet); }
+.guess q.iq { background: #fff; }
+
+.fld {
+  width: 100%; display: block; font: 400 15px/1.5 var(--ui); color: var(--fg);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; resize: vertical;
+}
+.fld:focus { outline: 2px solid var(--violet); outline-offset: 1px; border-color: var(--violet); }
+.fld::placeholder { color: var(--gray-letter); }
+.fld.sheetout { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); }
+
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ghost.sm { padding: 5px 9px; font-size: 12px; }
+ul.seamlist .ghost.sm { margin-top: 7px; }
+ul.seamlist li.unseen .ghost.sm { margin-left: 6px; }
+.toast { margin-top: 0; }
+
+/* ---------- the sheet ---------- */
+
+.sheetgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 26px; }
+ol.pcs { margin: 0; padding-left: 22px; }
+ol.pcs li { margin: 8px 0; }
+ol.pcs li.chosen { background: #FFF3C4; border-radius: 8px; padding: 6px 8px; margin-left: -8px; }
+.tick { color: var(--amber-ink); font-size: 12.5px; white-space: nowrap; }
+.ptag { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--pink-deep); background: var(--pink-soft); border-radius: 6px; padding: 1px 7px; }
+.pnote { display: block; font-size: 13px; color: var(--fg-dim); margin-top: 3px; }
+ol.pcs.rep .chip { font-size: 10px; padding: 3px 8px; vertical-align: 1px; }
+
+/* ---------- the sentence, part by part ---------- */
+
+.covtable { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
+.covtable td { padding: 10px 10px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.covtable tr:first-child td { border-top: 0; }
+.covtable .cpart { width: 38%; }
+.covtable .cbtn { white-space: nowrap; }
+.covtable tr.clash .cver { background: var(--amber-soft); border-radius: 8px; padding-left: 10px; }
+.cwhy { font-size: 13px; color: var(--fg-dim); display: block; margin-top: 4px; }
+.opt {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; cursor: pointer;
+}
+.opt:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+.opt.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+.opt:disabled { cursor: default; opacity: .8; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+
+/* ---------- the report ---------- */
+
+ul.fits, ul.seamlist, ul.leftover { list-style: none; padding: 0; margin: 0; }
+ul.fits li { padding: 5px 0 5px 26px; position: relative; max-width: 80ch; }
+ul.fits li::before { content: '✓'; position: absolute; left: 4px; color: var(--mint-deep); font-weight: 800; }
+ul.seamlist li { padding: 11px 0; border-top: 1px solid var(--line); }
+ul.seamlist li:first-child { border-top: 0; }
+ul.seamlist li.unseen { color: var(--fg-dim); }
+.mymove { margin-top: 6px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mymove.empty { color: var(--fg-dim); font-style: italic; }
+ul.leftover li { margin: 12px 0; }
+.lwhy { margin: 4px 0 0; font-size: 13.5px; color: var(--fg-dim); max-width: 80ch; }
+
+/* ---------- pictures ---------- */
+
+.scene { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; margin-top: 12px; max-width: 760px; }
+.scene svg { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.em { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; pointer-events: none; }
+.hot { cursor: pointer; outline: none; }
+.hot:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.hot:hover { filter: brightness(1.08) drop-shadow(0 0 3px rgba(119, 51, 255, .55)); }
+.lab { font: 700 12px var(--ui); fill: #5B6B85; letter-spacing: .04em; }
+.lab.light { fill: #fff; }
+.cap { margin-top: 10px; padding: 10px 13px; border-radius: 10px; background: var(--panel-2); font-size: 14px; max-width: 760px; }
+.cap.bad { background: var(--pink-soft); }
+.cap.good { background: var(--mint); color: #064F43; }
+.cap q.iq { background: rgba(255, 255, 255, .7); }
+.key { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--fg-dim); margin-top: 8px; }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+@keyframes drift { 50% { transform: translate(7px, 5px); } }
+@keyframes popin { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeout { to { opacity: 0; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes travel { from { transform: translate(0, 0); opacity: 1; } 85% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes nbounce {
+  0% { transform: translate(0, -92px); opacity: 1; }
+  45% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(78px, -84px); opacity: 0; }
+}
+.popin { transform-box: fill-box; transform-origin: center; animation: popin .45s ease-out both; }
+.fadein { animation: fadein .7s ease-out both; }
+.fadeout { animation: fadeout .7s ease-in both; }
+
+/* nitrogen and plant food (clover) */
+.ndot circle { fill: #8FA9CC; stroke: #5F7FA8; stroke-width: 1.5; }
+.ndot text { font: 800 10px var(--ui); fill: #fff; text-anchor: middle; pointer-events: none; }
+.ndot.drift { animation: drift 6s ease-in-out infinite; }
+.ndot.drift:nth-of-type(2n) { animation-duration: 7.5s; animation-delay: -2s; }
+.ndot.drift:nth-of-type(3n) { animation-duration: 9s; animation-delay: -4s; }
+.ndot.bounce { animation: nbounce 1.2s ease-out both; }
+.ndot.send, .food.rise { animation: travel 1s ease-in both; }
+.food circle { fill: #7BC96F; stroke: #3F8F3A; stroke-width: 1.5; }
+.nod { fill: #E9A6A0; stroke: #B86A63; stroke-width: 2; }
+.nod.full { fill: #7BC96F; stroke: #3F8F3A; }
+@keyframes fillin { from { fill: #E9A6A0; stroke: #B86A63; } to { fill: #7BC96F; stroke: #3F8F3A; } }
+.nod.fresh { animation: fillin .4s ease-out .85s both; }
+.qmark circle { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2; stroke-dasharray: 4 3; }
+.qmark text { font: 800 17px var(--ui); fill: var(--amber-ink); text-anchor: middle; }
+
+/* ants (orange trees) */
+@keyframes patrol { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(9px, -4px); } 50% { transform: translate(2px, 6px); } 75% { transform: translate(-8px, -2px); } }
+@keyframes walk { from { transform: translate(var(--fx), var(--fy)); } to { transform: translate(0, 0); } }
+@keyframes leave { to { transform: translate(250px, 96px); opacity: 0; } }
+.patrol { animation: patrol 2.2s ease-in-out infinite; }
+.patrol.slow { animation-duration: 9s; opacity: .5; }
+.walkin { animation: walk 1.5s ease-in-out both; }
+.leave { animation: leave 1.7s ease-in both; }
+#pole { cursor: grab; touch-action: none; }
+#pole:active { cursor: grabbing; }
+
+/* lichen */
+.smoke { fill: #5B5B66; opacity: .7; }
+.smoke.in { animation: travel .9s ease-in both; }
+
+/* reading card and the quiz that could not be built */
+.reading { max-width: 780px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 10px; background: #fff; margin-top: 12px; }
+.emptyquiz { border: 1px dashed var(--gray-letter); border-radius: 10px; padding: 4px 14px 10px; background: #fff; margin: 10px 0; max-width: 620px; }
+.emptyquiz .blank { display: inline-block; width: min(320px, 55%); border-bottom: 2px solid var(--gray-letter); height: 1em; }
+.opt.ghosty { color: var(--gray-letter); cursor: default; min-width: 104px; text-align: left; }
+
+@media (max-width: 820px) {
+  .sheetgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .covtable, .covtable tbody, .covtable tr, .covtable td { display: block; width: auto; }
+  .covtable tr { padding: 10px 0; border-top: 1px solid var(--line); }
+  .covtable tr:first-child { border-top: 0; }
+  .covtable td { padding: 4px 0; border-top: 0; }
+  .covtable .cpart { width: auto; }
+  .covtable .cbtn { white-space: normal; }
+  .navrow { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .patrol, .ndot.drift { animation: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Meridian Life Sciences &middot; Ecosystems &amp; biodiversity</div>
+    <h1><span class="vt">How rice grow in water ?</span></h1>
+    <span class="madeby">✏️ Student station &middot; built exactly as written</span>
+    <p class="lede">A student in the class wrote the instructions for this trainer in
+      <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
+      nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
+      builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>
+    <div class="controls">
+      <div class="seg" id="segStages" role="tablist" aria-label="Stages"></div>
+      <button class="ghost" id="btnReset" type="button">Start over</button>
+    </div>
+    <p class="stagenote" id="stageNote"></p>
+  </header>
+
+  <main id="stageHost"></main>
+
+  <section class="card" id="logCard">
+    <h2>Where the builder got stuck <span class="count" id="logCount"></span></h2>
+    <table class="logtable" id="logTable"></table>
+    <p class="logdone" id="logDone" hidden></p>
+  </section>
+
+  <footer class="foot">
+    <div class="cur">
+      <span class="chip con">U6 &middot; ecosystems &amp; biodiversity</span>
+      <span class="chip plain">student station</span>
+    </div>
+    Part of the Meridian map:
+    <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
+    <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
+    The other student stations: <a href="https://meridian-one-jet.vercel.app/station-clover-roots.html">The Secret of Clover Roots</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-lichen.html">Lichen</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+const STATION_ID = "U6.S4";
+const SLUG = "station-rice";
+const SHEET = {"id": "U6.S4", "invention": "Fish and ducks in a rice paddy", "purpose": "People do this because fish and ducks eat insects and weeds, helping farmers spend less time controlling pests and cleaning the rice fields.", "pieces": [{"text": "The ducks eat insects and pests in the rice field", "chosen": false}, {"text": "The fish eat small insects and organisms in the water", "chosen": false}, {"text": "The rice plants grow in the flooded soil", "chosen": true}, {"text": "The water provides a habitat for fish and helps rice grow .", "chosen": false}, {"text": "The duck droppings add nutrients to the soil", "chosen": false}, {"text": "The weeds grow and compete with rice plants for nutrients", "chosen": false}], "A": {"name": "How rice grow in water ?", "what": "The rice plants grow in the flooded soil and use water and nutrients to grow.", "borrowed": "The rice plant gets water and nutrients from the soil, while sunlight provides energy for growth", "know": "Farmers knew that rice grew well in flooded fields, through experience and observation aver many generations.", "away": "The rice plant could still grow in suitable moist soil with enough water, sunlight and nutrients, even without ducks and fish."}, "B": {"actions": "1. Look at the picture of a rice paddy.\n2. Choose what the rice plant needs to grow.\n3. Add water, sunlight and nutrients to the soil.\n4. See how the rice plant grows.\n5. Remove one thing and observe what changes.", "wrong": "They might think rice only needs water to grow. When they try it, they see that rice also needs sunlight and nutrients from the soil.", "sentence": "Rice plants need water, sunlight and nutrients from the soil to grow properly."}, "lines": ["1. Look at the picture of a rice paddy.", "2. Choose what the rice plant needs to grow.", "3. Add water, sunlight and nutrients to the soil.", "4. See how the rice plant grows.", "5. Remove one thing and observe what changes."]};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees"};
+/* ==========================================================================
+   Student-station trainers: shared runtime.
+
+   A trainer here is built from one sheet handed in from Build a Station, and
+   it is built from that sheet EXACTLY AS WRITTEN. Nothing a student wrote is
+   corrected, completed or reworded. Where the sheet does not fit together,
+   the page does not paper over the join: it shows an amber "seam" card at the
+   spot, quoting the lines involved and asking the author to change them or to
+   defend them.
+
+   Rules this file keeps:
+   - Every word shown as coming from the sheet is taken from SHEET itself, by
+     sq() / iq() / cut(). Nothing is retyped, so a typo cannot be "fixed" by
+     accident. The test suite checks every .vt element against the sheet.
+   - Anything the builder had to invent because the sheet was silent is
+     marked with guess(), so it is never mistaken for the student's idea.
+   - No names. The author recognises the station by its title.
+
+   SHEET, STATION_ID, LINKS are injected by build.py. A station file calls
+   boot({...}) with its stages, seams, sentence parts and report notes.
+   ========================================================================== */
+'use strict';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/* ---------------- words from the sheet ---------------- */
+
+/* a block quote: one whole field, or a stretch cut out of one */
+function sq(text, src) {
+  return `<blockquote class="sq"><span class="src">${esc(src)}</span><span class="vt">${esc(text)}</span></blockquote>`;
+}
+/* a few words quoted inside a sentence */
+function iq(text) { return `<q class="vt iq">${esc(text)}</q>`; }
+/* the stretch of a sheet field from one marker to another, cut out of the sheet
+   itself. Throws if the markers are not there, so a misquote cannot ship. */
+function cut(full, from, to) {
+  const a = full.indexOf(from);
+  if (a < 0) throw new Error('not on the sheet: ' + from);
+  if (!to) return full.slice(a);
+  const b = full.indexOf(to, a);
+  if (b < 0) throw new Error('not on the sheet: ' + to);
+  return full.slice(a, b + to.length);
+}
+/* a few words that must stand on the sheet exactly like this */
+function exact(full, s) {
+  if (!full.includes(s)) throw new Error('not on the sheet: ' + s);
+  return s;
+}
+const PIECE = i => SHEET.pieces[i].text;
+const TICKED = () => SHEET.pieces.find(p => p.chosen).text;
+
+/* ---------------- the builder's own voice ---------------- */
+
+const KIND = {
+  disagree: 'Two lines disagree',
+  hole: 'The sheet does not say',
+  nobuild: 'Could not be built',
+  fact: 'Check this fact',
+};
+
+function guess(html) {
+  return `<p class="guess"><b>🔧 Builder&rsquo;s guess.</b> ${html}</p>`;
+}
+
+/* ---------------- state ---------------- */
+
+const SAVE_KEY = 'meridian-station-' + STATION_ID;
+let DEF = null, STAGES = [], S = null, FX = null;
+
+function freshState() {
+  return { stage: 0, seen: {}, notes: {}, cover: {}, compared: false, visited: { 0: true }, x: DEF.fresh() };
+}
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (raw && typeof raw === 'object' && raw.x) {
+      const f = freshState();
+      return Object.assign(f, raw, { x: Object.assign(f.x, raw.x) });
+    }
+  } catch (e) { /* a broken or blocked store just means a fresh start */ }
+  return freshState();
+}
+function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* private mode: keep going unsaved */ }
+}
+
+/* ---------------- seams ---------------- */
+
+function seam(id) {
+  const m = DEF.seams[id];
+  if (!m) throw new Error('unknown seam ' + id);
+  S.seen[id] = true;
+  return `<section class="seam" data-seam="${id}">
+    <div class="seamhead"><span class="seamtag">🧩 The builder got stuck</span><span class="chip k-${m.kind}">${KIND[m.kind]}</span></div>
+    <h3>${m.title}</h3>
+    <div class="seambody">${m.body()}</div>
+    <p class="seamask">${m.ask}</p>
+    <label class="seamlab" for="note-${id}">Your move — change it, or say why it is right as it is:</label>
+    <textarea class="fld" id="note-${id}" data-note="${id}" rows="2" placeholder="I would change … / It is right, because …">${esc(S.notes[id] || '')}</textarea>
+  </section>`;
+}
+const seamIds = () => Object.keys(DEF.seams);
+const answered = id => (S.notes[id] || '').trim().length > 0;
+
+/* ---------------- the three stages every station has ---------------- */
+
+function sheetStage() {
+  return {
+    key: 'sheet', label: 'The sheet', title: 'The sheet this trainer was built from',
+    note: 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
+    done: () => true,
+    html() {
+      const tags = DEF.pieceTags || {};
+      const pieces = SHEET.pieces.map((p, i) =>
+        `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+        (p.chosen ? ' <b class="tick">★ chosen as the station</b>' : '') +
+        (tags[i] ? ` <span class="ptag">${tags[i]}</span>` : '') + '</li>').join('');
+      return `<div class="sheetgrid">
+        <div>
+          <h3 class="sub">The invention</h3>
+          ${sq(SHEET.invention, 'Invention')}
+          ${sq(SHEET.purpose, 'What it is for')}
+          <h3 class="sub">Pieces found</h3>
+          <ol class="pcs">${pieces}</ol>
+        </div>
+        <div>
+          <h3 class="sub">Table A — the station</h3>
+          ${sq(SHEET.A.name, 'Station name')}
+          ${sq(SHEET.A.what, 'What it is')}
+          ${sq(SHEET.A.borrowed, 'Borrowed from')}
+          ${sq(SHEET.A.know, 'Did they know?')}
+          ${sq(SHEET.A.away, 'Take it away')}
+          <h3 class="sub">Table B — the trainer instruction</h3>
+          ${sq(SHEET.B.actions, 'What the player does, in order')}
+          ${sq(SHEET.B.wrong, 'What they should get wrong')}
+          ${sq(SHEET.B.sentence, 'The one sentence afterwards')}
+        </div>
+      </div>
+      ${(DEF.sheetSeams || []).map(seam).join('')}`;
+    },
+    on() {},
+  };
+}
+
+const VERDICT = { yes: ['shown', 'v-yes'], half: ['half shown', 'v-half'], no: ['not shown', 'v-no'] };
+
+function sentenceStage() {
+  return {
+    key: 'sentence', label: 'The sentence', title: 'Did the trainer earn its sentence?',
+    note: 'A trainer is finished when the player can say its one sentence <b>because of what they did</b>, not because they were told. Check this one, part by part.',
+    done: () => S.compared,
+    html() {
+      const parts = DEF.cover;
+      const all = parts.every((p, i) => S.cover[i]);
+      const rows = parts.map((p, i) => {
+        const mine = S.cover[i];
+        const v = VERDICT[p.shown];
+        const clash = S.compared && ((mine === 'y') !== (p.shown === 'yes'));
+        return `<tr class="${clash ? 'clash' : ''}">
+          <td class="cpart">${iq(p.t)}</td>
+          <td class="cbtn">
+            <button type="button" class="opt ${mine === 'y' ? 'on' : ''}" data-act="cov" data-i="${i}" data-v="y" ${S.compared ? 'disabled' : ''}>I saw it</button>
+            <button type="button" class="opt ${mine === 'n' ? 'on' : ''}" data-act="cov" data-i="${i}" data-v="n" ${S.compared ? 'disabled' : ''}>I did not</button>
+          </td>
+          <td class="cver">${S.compared ? `<span class="chip ${v[1]}">${v[0]}</span> <span class="cwhy">${p.why}</span>` : ''}</td>
+        </tr>`;
+      }).join('');
+      const nYes = parts.filter(p => p.shown === 'yes').length;
+      const after = !S.compared ? '' : `
+        <div class="${nYes === parts.length ? 'donebar' : 'scoreband'}">${
+          nYes === parts.length
+            ? `The trainer showed every part of the sentence: ${nYes} of ${parts.length}.`
+            : `The trainer showed ${nYes} of the ${parts.length} parts of its own sentence.`}</div>
+        ${DEF.coverNote ? `<p class="lead">${DEF.coverNote}</p>` : ''}
+        ${(DEF.coverSeams || []).map(seam).join('')}`;
+      return `<p class="lead">The sheet says that after this trainer you should be able to say:</p>
+        ${sq(SHEET.B.sentence, 'Table B · the one sentence afterwards')}
+        <p class="lead">Here it is in parts. For each part: did the trainer <b>show</b> it to you? Mark every part, then compare with the builder&rsquo;s notes.</p>
+        <table class="covtable">${rows}</table>
+        <div class="scenebtns">
+          <button type="button" class="act" data-act="compare" ${all && !S.compared ? '' : 'disabled'}>Compare with the builder</button>
+          ${S.compared ? '<button type="button" class="ghost" data-act="uncompare">Mark them again</button>' : ''}
+        </div>
+        ${after}`;
+    },
+    on(act, el) {
+      if (act === 'cov') S.cover[el.dataset.i] = el.dataset.v;
+      if (act === 'compare') S.compared = true;
+      if (act === 'uncompare') { S.compared = false; S.cover = {}; }
+    },
+  };
+}
+
+function exportText() {
+  const L = [];
+  L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
+  L.push('The trainer was built from the Build a Station sheet exactly as written.');
+  L.push('');
+  L.push('WHERE THE BUILDER GOT STUCK');
+  seamIds().forEach((id, i) => {
+    const m = DEF.seams[id];
+    L.push(`${i + 1}. [${KIND[m.kind]}] ${m.plain || m.title}`);
+    L.push(S.seen[id] ? `   My move: ${(S.notes[id] || '').trim() || '(no answer yet)'}` : '   (not found yet)');
+  });
+  L.push('');
+  L.push('THE SENTENCE, PART BY PART');
+  DEF.cover.forEach((p, i) => {
+    const mine = S.cover[i] === 'y' ? 'I saw it' : S.cover[i] === 'n' ? 'I did not see it' : 'not marked';
+    L.push(` - "${p.t}" — me: ${mine}; builder: ${VERDICT[p.shown][0]}`);
+  });
+  (DEF.exportExtra ? DEF.exportExtra() : []).forEach(x => L.push(x));
+  return L.join('\n');
+}
+
+const USE = { yes: ['in the trainer', 'v-yes'], pic: ['in the picture only', 'v-half'], no: ['not in the trainer', 'v-no'] };
+
+function reportStage() {
+  return {
+    key: 'report', label: 'Report', title: 'The builder&rsquo;s report',
+    note: 'Everything in one place: what holds together, where the builder got stuck, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>',
+    done: () => true,
+    html() {
+      const fits = (DEF.fits || []).map(f => `<li>${f}</li>`).join('');
+      const use = DEF.pieceUse || [];
+      const pieces = SHEET.pieces.map((p, i) => {
+        const u = use[i] || { use: 'no', note: '' };
+        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+          (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
+          ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
+          (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
+      }).join('');
+      const seams = seamIds().map(id => {
+        const m = DEF.seams[id];
+        const at = STAGES.findIndex(s => s.key === m.stage);
+        if (!S.seen[id]) {
+          return `<li class="unseen"><span class="chip plain">not found yet</span> It is waiting in stage ${at} · ${STAGES[at].label}.
+            <button type="button" class="ghost sm" data-act="go" data-n="${at}">Go there</button></li>`;
+        }
+        return `<li><span class="chip k-${m.kind}">${KIND[m.kind]}</span> <b>${m.title}</b>` +
+          `<div class="mymove ${answered(id) ? '' : 'empty'}">${answered(id) ? esc(S.notes[id]) : 'No answer yet.'}</div>` +
+          `<button type="button" class="ghost sm" data-act="go" data-n="${at}">${answered(id) ? 'Change my answer' : 'Answer it'}</button></li>`;
+      }).join('');
+      const left = (DEF.leftover || []).map(l => `<li>${sq(l.text, l.src)}<p class="lwhy">${l.why}</p></li>`).join('');
+      return `
+        <h3 class="sub ok">What holds together</h3>
+        <ul class="fits">${fits}</ul>
+        <h3 class="sub">The pieces, and whether the trainer needed them</h3>
+        <ol class="pcs rep">${pieces}</ol>
+        <h3 class="sub warn">Where the builder got stuck</h3>
+        <ul class="seamlist">${seams}</ul>
+        ${left ? `<h3 class="sub">On the sheet, never used by the trainer</h3><ul class="leftover">${left}</ul>` : ''}
+        <h3 class="sub">Hand it in</h3>
+        <p class="lead">Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.</p>
+        <textarea class="fld sheetout" id="sheetOut" rows="10" readonly>${esc(exportText())}</textarea>
+        <div class="scenebtns">
+          <button type="button" class="act" data-act="copy">Copy my moves</button>
+          <button type="button" class="act alt" data-act="download">Download as a file</button>
+          <span class="toast" id="copyMsg" aria-live="polite"></span>
+        </div>`;
+    },
+    on(act, el) {
+      if (act === 'copy') {
+        const t = exportText(), msg = $('#copyMsg');
+        const ok = () => { msg.textContent = 'Copied.'; };
+        const fallback = () => {
+          const ta = $('#sheetOut'); ta.focus(); ta.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { msg.textContent = 'Select the text above and copy it.'; }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(fallback);
+        else fallback();
+        return false;
+      }
+      if (act === 'download') {
+        const url = URL.createObjectURL(new Blob([exportText()], { type: 'text/plain;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'station-check-' + SLUG + '.txt';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        return false;
+      }
+    },
+  };
+}
+
+/* ---------------- shell ---------------- */
+
+function stageDone(i) { return !!S.visited[i] && STAGES[i].done(); }
+
+function renderSeg() {
+  $('#segStages').innerHTML = STAGES.map((st, i) =>
+    `<button type="button" data-go="${i}" aria-pressed="${i === S.stage}">${i} · ${st.label} ` +
+    `<span class="tick">${stageDone(i) && i !== S.stage ? '✓' : ''}</span></button>`).join('');
+}
+
+function renderLog() {
+  const ids = seamIds();
+  const seen = ids.filter(id => S.seen[id]).length;
+  $('#logCount').textContent = `${seen} / ${ids.length}`;
+  $('#logTable').innerHTML = ids.map(id => {
+    const m = DEF.seams[id];
+    if (!S.seen[id]) return `<tr class="off"><td><span class="dot"></span><span class="nm">Not found yet</span></td><td></td></tr>`;
+    return `<tr class="on"><td><span class="dot"></span><span class="nm">${m.title}</span></td>
+      <td><span class="chip ${answered(id) ? 'v-yes' : 'plain'}">${answered(id) ? 'answered' : 'no answer yet'}</span></td></tr>`;
+  }).join('');
+  const all = seen === ids.length;
+  const done = ids.every(id => S.seen[id] && answered(id));
+  const ld = $('#logDone');
+  ld.hidden = !all;
+  ld.textContent = done
+    ? 'Every stuck point is found and answered. Copy your moves from the Report stage and hand them in.'
+    : 'You have found every place where the builder got stuck. Answer them, then open the Report stage.';
+}
+
+function render() {
+  const st = STAGES[S.stage];
+  S.visited[S.stage] = true;
+  const last = S.stage === STAGES.length - 1;
+  $('#stageNote').innerHTML = st.note || '';
+  $('#stageHost').innerHTML = `<section class="card stage" data-stage="${st.key}">
+      <h2>${S.stage} · ${st.title}</h2>
+      ${st.line ? sq(st.line, st.src) : ''}
+      <div id="stageBody">${st.html()}</div>
+      <div class="navrow">
+        ${S.stage > 0 ? '<button type="button" class="ghost" data-go="' + (S.stage - 1) + '">← Back</button>' : '<span></span>'}
+        ${last ? '' : `<button type="button" class="act" id="btnNext" data-go="${S.stage + 1}" ${st.done() ? '' : 'disabled'}>${S.stage === 0 ? 'Start the trainer →' : 'Next →'}</button>`}
+      </div>
+    </section>`;
+  FX = null;
+  renderSeg();
+  renderLog();
+  saveState();
+  if (st.after) st.after($('#stageBody'));
+}
+
+function go(n) {
+  n = Math.max(0, Math.min(STAGES.length - 1, +n));
+  S.stage = n;
+  render();
+  const top = $('#stageNote').getBoundingClientRect().top + window.scrollY - 12;
+  if (window.scrollY > top) window.scrollTo(0, top);
+}
+
+function boot(def) {
+  DEF = def;
+  STAGES = [sheetStage(), ...def.stages, sentenceStage(), reportStage()];
+  STAGES.forEach(st => { if (!st.done) st.done = () => true; if (!st.on) st.on = () => {}; });
+  seamIds().forEach(id => {
+    if (!STAGES.some(s => s.key === DEF.seams[id].stage)) throw new Error(`seam ${id}: no stage "${DEF.seams[id].stage}"`);
+  });
+  DEF.cover.forEach(p => { if (!SHEET.B.sentence.includes(p.t)) throw new Error('sentence part is not in the sentence: ' + p.t); });
+  S = loadState();
+  if (S.stage >= STAGES.length) S.stage = 0;
+
+  document.addEventListener('click', ev => {
+    const g = ev.target.closest('[data-go]');
+    if (g) { if (!g.disabled) go(g.dataset.go); return; }
+    const a = ev.target.closest('[data-act]');
+    if (!a || a.disabled || a.getAttribute('aria-disabled') === 'true') return;
+    if (a.dataset.act === 'go') { go(a.dataset.n); return; }
+    const res = STAGES[S.stage].on(a.dataset.act, a, ev);
+    if (res !== false) render();
+  });
+  /* keyboard access to the tappable parts of a picture */
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const a = ev.target.closest('svg [data-act]');
+    if (a) { ev.preventDefault(); a.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
+  /* typing never redraws the stage: the caret would jump */
+  document.addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.dataset && t.dataset.note) { S.notes[t.dataset.note] = t.value; saveState(); renderLog(); }
+    else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
+  });
+  $('#btnReset').addEventListener('click', () => {
+    if (!window.confirm('Clear everything you did and wrote on this page and start again?')) return;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing stored */ }
+    S = freshState();
+    go(0);
+  });
+  render();
+}
+function syncNext() {
+  const b = $('#btnNext');
+  if (b) b.disabled = !STAGES[S.stage].done();
+}
+
+window.__S = () => JSON.parse(JSON.stringify(S));
+window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds() };
+
+/* ---------------- drawing helpers shared by the stations ---------------- */
+
+function svgWrap(w, h, inner, label) {
+  return `<div class="scene"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg></div>`;
+}
+/* an emoji drawn inside a picture */
+function em(ch, x, y, size, extra) {
+  return `<text class="em" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" ${extra || ''}>${ch}</text>`;
+}
+/* a tappable group */
+function hot(act, inner, attrs, label) {
+  return `<g class="hot" data-act="${act}" tabindex="0" role="button" aria-label="${esc(label || act)}" ${attrs || ''}>${inner}</g>`;
+}
+
+/* ==========================================================================
+   U6.S4 — How rice grow in water ?
+
+   Built from Table B, five lines: look at the paddy, choose what rice needs,
+   add water, sunlight and nutrients, see it grow, remove one thing.
+
+   This is the sheet that holds together best: the chosen piece is the piece
+   Table A describes, every line can be played, and the trainer shows every
+   part of its own sentence. What does not fit:
+   - line 3 tells the player what to add, so the planned mistake ("only
+     water") cannot happen to anyone who follows it;
+   - "Take it away" removes the ducks and fish, not the chosen piece;
+   - the title asks how rice grows in water, and nothing in the trainer is
+     about the flood: it would work the same for any plant in a pot.
+   ========================================================================== */
+(() => {
+const A = SHEET.A, B = SHEET.B, LN = SHEET.lines;
+
+/* the six things in the first picture, each tied to one piece of the sheet */
+const THINGS = [
+  { k: 'duck', name: 'ducks', piece: 0 },
+  { k: 'fish', name: 'fish', piece: 1 },
+  { k: 'rice', name: 'rice plants', piece: 2 },
+  { k: 'water', name: 'water', piece: 3 },
+  { k: 'drop', name: 'duck droppings', piece: 4 },
+  { k: 'weed', name: 'weeds', piece: 5 },
+];
+const CHOICES = [
+  { k: 'w', name: '💧 Water', need: true },
+  { k: 's', name: '☀️ Sunlight', need: true },
+  { k: 'n', name: '🟤 Nutrients from the soil', need: true },
+  { k: 'duck', name: '🦆 Ducks', need: false },
+  { k: 'fish', name: '🐟 Fish', need: false },
+  { k: 'weed', name: '🌿 Weeds', need: false },
+];
+const NEED = { w: 'water', s: 'sunlight', n: 'nutrients' };
+
+function clump(px, base, h, col, wd, heads) {
+  let g = `<path d="M${px} ${base} Q ${px - 7} ${base - h * .55} ${px - 16} ${base - h * .92} M${px} ${base} V ${base - h} M${px} ${base} Q ${px + 7} ${base - h * .55} ${px + 16} ${base - h * .9}"
+     stroke="${col}" stroke-width="${wd}" stroke-linecap="round" fill="none"/>`;
+  if (heads) {
+    [[-16, .92], [0, 1], [16, .9]].forEach(([dx, f]) => {
+      g += `<ellipse cx="${px + dx}" cy="${base - h * f - 9}" rx="5" ry="12" fill="#E3C34A" stroke="#B8962B" stroke-width="1"/>`;
+    });
+  }
+  return g;
+}
+
+/* stage 1: the whole paddy, with everything the sheet names in it */
+function paddyScene() {
+  let g = `<rect width="640" height="152" fill="#EAF4FF"/><circle cx="566" cy="58" r="34" fill="#FFD34D"/>
+    <rect y="240" width="640" height="120" fill="#8B6B4A"/>`;
+  g += hot('thing', `<rect y="152" width="640" height="88" fill="#BFE3F5"/><path d="M0 152 H640" stroke="#8CC6E4" stroke-width="3"/>`, 'data-k="water"', 'the water');
+  g += hot('thing', [90, 205, 320, 435, 550].map(px => clump(px, 244, 170, '#4FA33A', 5, true)).join('') +
+    `<rect x="70" y="60" width="500" height="92" fill="transparent"/>`, 'data-k="rice"', 'the rice plants');
+  g += hot('thing', [150, 492].map(px => clump(px, 244, 96, '#2F6B2F', 3.5, false)).join(''), 'data-k="weed"', 'the weeds');
+  g += hot('thing', `<circle cx="262" cy="140" r="26" fill="transparent"/>` + em('🦆', 262, 138, 44), 'data-k="duck"', 'a duck');
+  g += hot('thing', `<circle cx="378" cy="198" r="22" fill="transparent"/>` + em('🐟', 378, 198, 32), 'data-k="fish"', 'a fish');
+  g += hot('thing', `<rect x="236" y="196" width="40" height="46" fill="transparent"/>
+      <circle cx="250" cy="208" r="5" fill="#5A3B1F"/><circle cx="262" cy="222" r="5" fill="#5A3B1F"/><circle cx="246" cy="232" r="5" fill="#5A3B1F"/>`,
+      'data-k="drop"', 'something dropping from the duck');
+  g += `<text class="lab" x="16" y="24">A RICE PADDY</text>`;
+  return svgWrap(640, 360, g, 'A flooded rice field with rice plants, weeds, a duck, a fish and the sun.');
+}
+
+/* what the three plants look like for one combination of water, sunlight, nutrients */
+function look(w, s, n) {
+  if (!w) return 'dry';
+  if (s && n) return 'full';
+  if (s) return 'yellow';
+  if (n) return 'pale';
+  return 'weak';
+}
+function plantsFig(state, env) {
+  let g = `<rect width="640" height="230" fill="${env.s ? '#FFF6DC' : '#E3E6EC'}"/>`;
+  if (env.s) g += `<circle cx="566" cy="56" r="34" fill="#FFD34D"/>`;
+  else g += `<text class="lab" x="624" y="60" text-anchor="end">NO SUNLIGHT</text>`;
+  g += `<rect y="230" width="640" height="110" fill="#8B6B4A"/>`;
+  if (env.w) g += `<rect y="196" width="640" height="34" fill="#BFE3F5" opacity=".9"/><path d="M0 196 H640" stroke="#8CC6E4" stroke-width="3"/>`;
+  else g += `<path d="M40 252 l20 14 l-8 16 M250 250 l-16 18 l14 12 M470 252 l18 12 l-10 18 M580 250 l-14 16" stroke="#6B4E33" stroke-width="2.5" fill="none"/>`;
+  if (env.n) [[90, 268], [170, 300], [260, 272], [350, 304], [440, 270], [520, 298], [600, 276]].forEach(([a, b]) => { g += `<circle cx="${a}" cy="${b}" r="6" fill="#F2B544"/>`; });
+  [200, 320, 440].forEach(px => {
+    if (state === 'seed' || state === 'dry') g += `<ellipse cx="${px}" cy="246" rx="9" ry="6" fill="#D9C08A" stroke="#A8894F" stroke-width="1.5"/>`;
+    else if (state === 'weak') g += clump(px, 232, 46, '#C7D8A2', 3, false);
+    else if (state === 'yellow') g += clump(px, 232, 104, '#C8C24A', 4, false);
+    else if (state === 'pale') g += `<path d="M${px} 232 Q ${px - 30} 120 ${px - 78} 150 M${px} 232 Q ${px + 10} 100 ${px + 64} 132" stroke="#DCE6C2" stroke-width="2.5" stroke-linecap="round" fill="none"/>`;
+    else if (state === 'full') g += clump(px, 232, 168, '#4FA33A', 5, true);
+    else if (state === 'dried') g += `<path d="M${px} 232 Q ${px - 20} 170 ${px - 62} 214 M${px} 232 Q ${px + 4} 160 ${px + 50} 206 M${px} 232 Q ${px + 22} 190 ${px + 74} 226" stroke="#A0764A" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+  });
+  return svgWrap(640, 340, `<g class="fadein">${g}</g>`, 'Three rice plants. How they look depends on what they were given.');
+}
+const SAY = {
+  dry: 'No water. The seeds stay dry in the soil and nothing comes up.',
+  weak: 'Water only. A pale little sprout comes up, and then it stops.',
+  yellow: 'Water and sunlight, no nutrients. The plants grow a bit, turn yellow, and make no grain.',
+  pale: 'Water and nutrients, no sunlight. Long, thin, pale shoots that fall over. A plant makes its food with light.',
+  full: 'Water, sunlight and nutrients. Tall green plants, heavy with grain.',
+};
+
+boot({
+  fresh: () => ({ seen: {}, last: null, pick: {}, checked: false, add: null, grown: null, tries: 0, everAll: false, rem: null, remSeen: {} }),
+  sheetSeams: [],
+
+  stages: [
+    {
+      key: 'look', label: 'Look', title: 'Look at the paddy',
+      src: 'Table B · what the player does · line 1', line: LN[0],
+      note: 'Do what the line says. The picture holds <b>six things the sheet names</b> — tap them to find them all.',
+      done: () => THINGS.every(t => S.x.seen[t.k]),
+      html() {
+        const x = S.x, t = THINGS.find(q => q.k === x.last);
+        const found = THINGS.filter(q => x.seen[q.k]).length;
+        const chips = THINGS.map(q => x.seen[q.k] ? `<span class="chip v-yes">${q.name} ✓</span>` : `<span class="chip plain">?</span>`).join(' ');
+        const cap = t
+          ? `<div class="cap good">You found the <b>${t.name}</b>. Piece ${t.piece + 1} on the sheet${SHEET.pieces[t.piece].chosen ? ' — the one that was chosen as the station' : ''}: ${iq(PIECE(t.piece))}</div>`
+          : `<div class="cap">Tap anything in the picture.</div>`;
+        return paddyScene() + `<div class="chips" style="margin-top:10px">${chips}</div>` +
+          `<div class="scenebtns"><span class="meter">Found: <b>${found} / 6</b></span></div>` + cap +
+          guess(`Line 1 says ${iq(exact(B.actions, 'Look at the picture of a rice paddy'))} but not what to look for.
+            The builder drew the six pieces from the sheet into the picture, so that looking has something to find.`);
+      },
+      on(act, el) {
+        if (act !== 'thing') return false;
+        S.x.seen[el.dataset.k] = true; S.x.last = el.dataset.k;
+      },
+    },
+    {
+      key: 'choose', label: 'Choose', title: 'What does the rice need?',
+      src: 'Table B · what the player does · line 2', line: LN[1],
+      note: 'Do what the line says. Pick as many as you think, then lock your choice in.',
+      done: () => S.x.checked,
+      html() {
+        const x = S.x;
+        const picked = CHOICES.filter(c => x.pick[c.k]);
+        const opts = CHOICES.map(c =>
+          `<button type="button" class="opt ${x.pick[c.k] ? 'on' : ''}" data-act="pick" data-k="${c.k}" ${x.checked ? 'disabled' : ''}>${c.name}</button>`).join('');
+        let fb = '';
+        if (x.checked) {
+          const right = CHOICES.every(c => !!x.pick[c.k] === c.need);
+          const onlyWater = picked.length === 1 && x.pick.w;
+          const answer = iq(exact(B.sentence, 'water, sunlight and nutrients from the soil'));
+          if (right) fb = `<div class="cap good">That is the sheet&rsquo;s answer too: ${answer}.</div>`;
+          else if (onlyWater) fb = `<div class="cap bad"><b>The mistake the sheet planned.</b> ${iq(cut(B.wrong, 'They might think', 'water to grow.'))}
+            Go on to the next stage and try it.</div>`;
+          else {
+            const notes = [];
+            const missing = CHOICES.filter(c => c.need && !x.pick[c.k]).map(c => NEED[c.k]);
+            if (missing.length) notes.push(`You left out ${missing.join(' and ')}.`);
+            if (x.pick.duck || x.pick.fish) notes.push(`About ducks and fish, the sheet says the rice could grow ${iq(exact(A.away, 'even without ducks and fish'))}.`);
+            if (x.pick.weed) notes.push(`About weeds, the sheet says they ${iq(exact(PIECE(5), 'compete with rice plants for nutrients'))}.`);
+            fb = `<div class="cap bad">The sheet&rsquo;s answer is ${answer}. ${notes.join(' ')} Go on and try your choice in the next stage.</div>`;
+          }
+        }
+        return `<div class="opts">${opts}</div>
+          <div class="scenebtns">
+            ${x.checked
+              ? '<button type="button" class="ghost" data-act="unlock">Change my choice</button>'
+              : `<button type="button" class="act" data-act="lock" ${picked.length ? '' : 'disabled'}>That is my choice</button>`}
+          </div>${fb}` +
+          guess(`Line 2 says to choose, but the sheet does not list what there is to choose from.
+            The builder took the choices from the sheet&rsquo;s own pieces: three things the final sentence names, and three it does not.`);
+      },
+      on(act, el) {
+        const x = S.x;
+        if (act === 'pick' && !x.checked) x.pick[el.dataset.k] = !x.pick[el.dataset.k];
+        else if (act === 'lock') { x.checked = true; x.add = null; }
+        else if (act === 'unlock') x.checked = false;
+        else return false;
+      },
+    },
+    {
+      key: 'grow', label: 'Add and grow', title: 'Add, then watch it grow',
+      src: 'Table B · what the player does · line 3', line: LN[2],
+      note: 'Lines 3 and 4 go together. Switch things on or off, then press <b>Grow</b>. Try as many times as you like.',
+      done: () => S.x.everAll,
+      html() {
+        const x = S.x;
+        if (!x.add) x.add = { w: !!x.pick.w, s: !!x.pick.s, n: !!x.pick.n };
+        const a = x.add;
+        const tog = ['w', 's', 'n'].map(k => {
+          const c = CHOICES.find(q => q.k === k);
+          return `<button type="button" class="opt ${a[k] ? 'on' : ''}" data-act="tog" data-k="${k}" aria-pressed="${!!a[k]}">${c.name}: ${a[k] ? 'on' : 'off'}</button>`;
+        }).join('');
+        const env = x.grown ? { w: x.grown.includes('w'), s: x.grown.includes('s'), n: x.grown.includes('n') } : a;
+        const state = x.grown === null ? 'seed' : look(env.w, env.s, env.n);
+        let cap = `<div class="cap">Three seeds are waiting in the soil. Press Grow.</div>`;
+        if (x.grown !== null) {
+          cap = `<div class="cap ${state === 'full' ? 'good' : 'bad'}">${SAY[state]}` +
+            (state === 'weak' ? ` <b>The mistake the sheet planned</b> — and what it says the player finds out: ${iq(cut(B.wrong, 'When they try it', 'from the soil.'))}` : '') +
+            (state === 'full' ? '' : ' Change the switches and grow again.') + `</div>`;
+        }
+        return sq(LN[3], 'Table B · what the player does · line 4') +
+          plantsFig(state, env) +
+          `<div class="opts">${tog}</div>
+           <div class="scenebtns"><button type="button" class="act" data-act="grow">Grow</button>
+             <span class="meter">Tries: <b>${x.tries}</b></span></div>` + cap +
+          (x.tries ? seam('giveaway') : '');
+      },
+      on(act, el) {
+        const x = S.x;
+        if (act === 'tog') { x.add[el.dataset.k] = !x.add[el.dataset.k]; x.grown = null; }
+        else if (act === 'grow') {
+          x.grown = ['w', 's', 'n'].filter(k => x.add[k]).join('');
+          x.tries++;
+          if (x.grown === 'wsn') x.everAll = true;
+        } else return false;
+      },
+    },
+    {
+      key: 'remove', label: 'Remove one', title: 'Take one thing away',
+      src: 'Table B · what the player does · line 5', line: LN[4],
+      note: 'The plants have everything. Do what the line says: take <b>one</b> thing away and watch.',
+      done: () => Object.keys(S.x.remSeen).length > 0,
+      html() {
+        const x = S.x;
+        const env = { w: x.rem !== 'w', s: x.rem !== 's', n: x.rem !== 'n' };
+        const state = x.rem === 'w' ? 'dried' : x.rem ? look(env.w, env.s, env.n) : 'full';
+        const said = {
+          w: 'No water: the plants dry out and fall over.',
+          s: 'No sunlight: the plants turn pale and thin and stop growing. A plant makes its food with light.',
+          n: 'No nutrients: the plants stay small and yellow, with no grain.',
+        };
+        const btns = ['w', 's', 'n'].map(k =>
+          `<button type="button" class="opt ${x.rem === k ? 'on' : ''}" data-act="rem" data-k="${k}">Remove ${NEED[k]}${x.remSeen[k] ? ' ✓' : ''}</button>`).join('');
+        return plantsFig(state, env) +
+          `<div class="opts">${btns}${x.rem ? '<button type="button" class="ghost" data-act="back">Put it back</button>' : ''}</div>` +
+          (x.rem ? `<div class="cap bad">${said[x.rem]}</div>` : `<div class="cap good">Water, sunlight and nutrients: tall green plants, heavy with grain.</div>`) +
+          guess(`Line 5 says ${iq(exact(B.actions, 'observe what changes'))} but not what the player should see.
+            The builder drew what happens to a real rice plant.`) +
+          (Object.keys(x.remSeen).length ? seam('away') : '');
+      },
+      on(act, el) {
+        const x = S.x;
+        if (act === 'rem') { x.rem = el.dataset.k; x.remSeen[x.rem] = true; }
+        else if (act === 'back') x.rem = null;
+        else return false;
+      },
+    },
+  ],
+
+  seams: {
+    giveaway: {
+      kind: 'disagree', stage: 'grow', title: 'Line 3 gives the answer away',
+      body: () => `<p>Line 3 tells the player exactly what to add:</p>
+        ${sq(LN[2], 'Table B · what the player does · line 3')}
+        <p>But the sheet also plans this mistake:</p>
+        ${sq(cut(B.wrong, 'They might think', 'water to grow.'), 'Table B · what they should get wrong')}
+        <p>A player who follows line 3 adds all three and can never make that mistake. The builder left the three switches free,
+        so the mistake can still happen — but only to a player who does <i>not</i> do what line 3 says.</p>`,
+      ask: 'Which one do you keep: the line that says what to add, or the mistake? How would you rewrite line 3?',
+    },
+    away: {
+      kind: 'disagree', stage: 'remove', title: '“Take it away” takes away something else',
+      body: () => `<p>The piece that was chosen as the station:</p>
+        ${sq(TICKED(), 'Pieces found · 3 · chosen')}
+        <p>“Take it away” is meant to say what is lost without <i>that</i> piece. The sheet takes away the ducks and the fish instead:</p>
+        ${sq(A.away, 'Table A · take it away')}
+        <p>In this stage the trainer took away water, sunlight and nutrients, as line 5 asks.
+        The ducks and the fish were only in the first picture, so there was nothing of them to take away.</p>`,
+      ask: 'What would be lost if rice could not grow in flooded soil? Write the “Take it away” line for the piece that was chosen.',
+    },
+    water: {
+      kind: 'hole', stage: 'sentence', title: 'The question in the title is never answered',
+      body: () => `<p>The station is called:</p>
+        ${sq(A.name, 'Table A · station name')}
+        <p>The trainer shows that rice needs water, sunlight and nutrients. So does a tomato in a pot.
+        Nothing in it is about a <b>flooded</b> field, and nothing explains why the invention is ${iq(SHEET.invention)}.</p>
+        <p>A hint: most weeds drown in a flooded field. Rice does not.</p>`,
+      ask: 'So what is the water in a paddy for? Which of the six pieces could a new line of this trainer use to show it?',
+    },
+  },
+
+  cover: [
+    { t: 'Rice plants need water', shown: 'yes', why: 'Stages 3 and 4: no water, no plants.' },
+    { t: 'sunlight', shown: 'yes', why: 'Stages 3 and 4: without sunlight the plants turn pale and stop.' },
+    { t: 'and nutrients from the soil', shown: 'yes', why: 'Stages 3 and 4: without nutrients they stay small and yellow.' },
+    { t: 'to grow properly', shown: 'yes', why: 'Stage 4 shows what “not properly” looks like.' },
+  ],
+  coverNote: 'Every part of the sentence was shown by something the player did. That is what a finished trainer looks like. One thing is still open:',
+  coverSeams: ['water'],
+
+  fits: [
+    'The piece that was chosen is the piece Table A describes. On this sheet the two match.',
+    'All five lines are things a player can really do, in an order that works.',
+    'The planned mistake is a real one and it could be built: give the rice only water and it stays weak.',
+    'The trainer shows every part of its own sentence.',
+  ],
+  pieceUse: [
+    { use: 'pic', note: 'Stage 1 only.' },
+    { use: 'pic', note: 'Stage 1 only.' },
+    { use: 'yes', note: 'The whole trainer is about it.' },
+    { use: 'yes', note: 'As water for the plant. Never as a home for fish.' },
+    { use: 'pic', note: 'Stage 1 only.' },
+    { use: 'pic', note: 'Stage 1, and as a wrong choice in stage 2.' },
+  ],
+  leftover: [
+    {
+      text: PIECE(4), src: 'Pieces found · 5',
+      why: 'The trainer has a switch called “nutrients”. This piece says where nutrients come from in a real paddy. The trainer never connects the two.',
+    },
+    {
+      text: SHEET.purpose, src: 'What it is for',
+      why: 'This is the reason people put fish and ducks into a paddy. After the first picture the trainer has no fish, no ducks, no insects and no weeds in it.',
+    },
+  ],
+});
+})();
+
+</script>
+</body>
+</html>

@@ -6,10 +6,10 @@
    blossoms, nitrogen bounces off) is built into the first picture.
 
    Where the sheet does not hold together:
-   - the piece that was ticked (the farmer mows or ploughs the clover in) is
+   - the piece that was chosen (the farmer mows or ploughs the clover in) is
      not the piece Table A describes (the bacteria);
    - between step 3 and step 4 the nitrogen has to get from the nodules into
-     the soil, and no step says how. The ticked piece is one of the two
+     the soil, and no step says how. The chosen piece is one of the two
      pieces that could say it.
    ========================================================================== */
 (() => {
@@ -202,14 +202,14 @@ boot({
 
   seams: {
     tick: {
-      kind: 'disagree', stage: 'sheet', title: 'The ticked piece is not the station',
-      body: () => `<p>On the sheet, this piece was ticked as the station:</p>
-        ${sq(TICKED(), 'Pieces found · 6 · ticked')}
+      kind: 'disagree', stage: 'sheet', title: 'The chosen piece is not the station',
+      body: () => `<p>On the sheet, this piece was chosen as the station:</p>
+        ${sq(TICKED(), 'Pieces found · 6 · chosen')}
         <p>But Table A describes a different piece:</p>
         ${sq(A.what, 'Table A · what it is')}
         <p>A station is one piece. The trainer was built from Table A and Table B, so it is about the bacteria.
-        The ticked piece is something the farmer does, and it is nowhere in the trainer. Keep it in mind: it comes back in stage 4.</p>`,
-      ask: 'Which piece is this station: the one that was ticked, or the one that was described?',
+        The chosen piece is something the farmer does, and it is nowhere in the trainer. Keep it in mind: it comes back in stage 4.</p>`,
+      ask: 'Which piece is this station: the one that was chosen, or the one that was described?',
     },
     hole: {
       kind: 'hole', stage: 'next', title: 'How did the nitrogen get into the soil?',
@@ -218,8 +218,8 @@ boot({
         so the trainer could only put it there and mark it with a question mark.</p>
         <p>Two pieces on the sheet could fill this hole. Neither of them is in the trainer:</p>
         ${sq(PIECE(2), 'Pieces found · 3')}
-        ${sq(PIECE(5), 'Pieces found · 6 · ticked')}`,
-      ask: 'Does the ticked piece belong in this trainer after all? Between which two lines would it go?',
+        ${sq(PIECE(5), 'Pieces found · 6 · chosen')}`,
+      ask: 'Does the chosen piece belong in this trainer after all? Between which two lines would it go?',
     },
   },
 
@@ -243,7 +243,7 @@ boot({
     { use: 'no', note: 'Could fill the hole before line 4.' },
     { use: 'yes', note: 'Stage 4: the next season’s crop.' },
     { use: 'no', note: 'True, and no step of the trainer needs it.' },
-    { use: 'no', note: 'Ticked as the station. Could fill the hole before line 4.' },
+    { use: 'no', note: 'Chosen as the station. Could fill the hole before line 4.' },
   ],
   leftover: [
     {

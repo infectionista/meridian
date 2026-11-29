@@ -455,6 +455,27 @@ ul.leftover li { margin: 12px 0; }
 .qmark circle { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2; stroke-dasharray: 4 3; }
 .qmark text { font: 800 17px var(--ui); fill: var(--amber-ink); text-anchor: middle; }
 
+/* ants (orange trees) */
+@keyframes patrol { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(9px, -4px); } 50% { transform: translate(2px, 6px); } 75% { transform: translate(-8px, -2px); } }
+@keyframes walk { from { transform: translate(var(--fx), var(--fy)); } to { transform: translate(0, 0); } }
+@keyframes leave { to { transform: translate(250px, 96px); opacity: 0; } }
+.patrol { animation: patrol 2.2s ease-in-out infinite; }
+.patrol.slow { animation-duration: 9s; opacity: .5; }
+.walkin { animation: walk 1.5s ease-in-out both; }
+.leave { animation: leave 1.7s ease-in both; }
+#pole { cursor: grab; touch-action: none; }
+#pole:active { cursor: grabbing; }
+
+/* lichen */
+.smoke { fill: #5B5B66; opacity: .7; }
+.smoke.in { animation: travel .9s ease-in both; }
+
+/* reading card and the quiz that could not be built */
+.reading { max-width: 780px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 10px; background: #fff; margin-top: 12px; }
+.emptyquiz { border: 1px dashed var(--gray-letter); border-radius: 10px; padding: 4px 14px 10px; background: #fff; margin: 10px 0; max-width: 620px; }
+.emptyquiz .blank { display: inline-block; width: min(320px, 55%); border-bottom: 2px solid var(--gray-letter); height: 1em; }
+.opt.ghosty { color: var(--gray-letter); cursor: default; min-width: 104px; text-align: left; }
+
 @media (max-width: 820px) {
   .sheetgrid { grid-template-columns: 1fr; }
 }
@@ -468,7 +489,8 @@ ul.leftover li { margin: 12px 0; }
   .navrow { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ndot.bounce, .ndot.send, .food.rise { animation-duration: .01s !important; }
+  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .patrol, .ndot.drift { animation: none !important; }
 }
 
 </style>
@@ -507,7 +529,7 @@ ul.leftover li { margin: 12px 0; }
     Part of the Meridian map:
     <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
     <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
-    The other student stations: none yet
+    The other student stations: <a href="https://meridian-one-jet.vercel.app/station-lichen.html">Lichen</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rice.html">How rice grow in water ?</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a>
   </footer>
 
 </div>
@@ -517,6 +539,7 @@ ul.leftover li { margin: 12px 0; }
 const STATION_ID = "U6.S1";
 const SLUG = "station-clover-roots";
 const SHEET = {"id": "U6.S1", "invention": "Clover in the crop rotation", "purpose": "In crop rotation, clover enriches the soil with nitrogen from the air and improves its structure without added fertilizers, helping subsequent crops produce higher yields.", "pieces": [{"text": "Rhizobium bacteria turn air nitrogen into forms plants can use.", "chosen": false}, {"text": "A farmer plants clover on a plot after harvesting another crop.", "chosen": false}, {"text": "Clover roots loosen the soil and leave organic matter as they decay.", "chosen": false}, {"text": "A farmer rotates grain or root crops onto the plot next season.", "chosen": false}, {"text": "Bees pollinate clover blossoms so seeds can form.", "chosen": false}, {"text": "A farmer mows the clover or ploughs the green mass into the soil.", "chosen": true}], "A": {"name": "The Secret of Clover Roots", "what": "Rhizobium bacteria inside clover roots pull nitrogen from the air and turn it into plant food that stays in the soil.", "borrowed": "This really belongs to Rhizobium bacteria and the clover plant: bacteria get sugars and a home in root nodules, while clover grows stronger and soil microbes get organic matter to feed on.", "know": "Farmers long saw that clover made soil richer for later crops, even though they couldn't see microbes; scientists only discovered nitrogen-fixing root bacteria in the late 1800s (Beijerinck and Hellriegel/Wilfarth).", "away": "You would still have the field, sunlight, rain, and the next crop—it just wouldn't get that free air-to-soil nitrogen boost unless you added fertilizer or relied on slower natural decay."}, "B": {"actions": "1. Tap the clover plant on the field plot to zoom into its root system.\n2. Tap a root nodule on the clover roots to reveal the Rhizobium bacteria inside.\n3. Tap the air above the field to send nitrogen into the root nodules.\n4. Tap the next season's crop (such as grain) to see it draw that nitrogen from the soil.", "wrong": "Reasonable misconception: Tapping the clover leaves or blossoms alone and assuming the clover plant itself pulls nitrogen straight out of the air without root bacteria. What they see: The air nitrogen bounces off the leaves without turning into usable soil nitrogen—until they open the root nodules and see the bacteria doing the conversion.", "sentence": "Rhizobium bacteria inside clover root nodules turn air nitrogen into plant food that enriches the soil for later crops without synthetic fertilizer."}, "lines": ["1. Tap the clover plant on the field plot to zoom into its root system.", "2. Tap a root nodule on the clover roots to reveal the Rhizobium bacteria inside.", "3. Tap the air above the field to send nitrogen into the root nodules.", "4. Tap the next season's crop (such as grain) to see it draw that nitrogen from the soil."]};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees"};
 /* ==========================================================================
    Student-station trainers: shared runtime.
 
@@ -634,7 +657,7 @@ function sheetStage() {
       const tags = DEF.pieceTags || {};
       const pieces = SHEET.pieces.map((p, i) =>
         `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
-        (p.chosen ? ' <b class="tick">✔ ticked as the station</b>' : '') +
+        (p.chosen ? ' <b class="tick">★ chosen as the station</b>' : '') +
         (tags[i] ? ` <span class="ptag">${tags[i]}</span>` : '') + '</li>').join('');
       return `<div class="sheetgrid">
         <div>
@@ -746,7 +769,7 @@ function reportStage() {
       const pieces = SHEET.pieces.map((p, i) => {
         const u = use[i] || { use: 'no', note: '' };
         return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
-          (p.chosen ? ' <b class="tick">✔ ticked</b>' : '') +
+          (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
           ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
           (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
       }).join('');
@@ -931,10 +954,10 @@ function hot(act, inner, attrs, label) {
    blossoms, nitrogen bounces off) is built into the first picture.
 
    Where the sheet does not hold together:
-   - the piece that was ticked (the farmer mows or ploughs the clover in) is
+   - the piece that was chosen (the farmer mows or ploughs the clover in) is
      not the piece Table A describes (the bacteria);
    - between step 3 and step 4 the nitrogen has to get from the nodules into
-     the soil, and no step says how. The ticked piece is one of the two
+     the soil, and no step says how. The chosen piece is one of the two
      pieces that could say it.
    ========================================================================== */
 (() => {
@@ -1127,14 +1150,14 @@ boot({
 
   seams: {
     tick: {
-      kind: 'disagree', stage: 'sheet', title: 'The ticked piece is not the station',
-      body: () => `<p>On the sheet, this piece was ticked as the station:</p>
-        ${sq(TICKED(), 'Pieces found · 6 · ticked')}
+      kind: 'disagree', stage: 'sheet', title: 'The chosen piece is not the station',
+      body: () => `<p>On the sheet, this piece was chosen as the station:</p>
+        ${sq(TICKED(), 'Pieces found · 6 · chosen')}
         <p>But Table A describes a different piece:</p>
         ${sq(A.what, 'Table A · what it is')}
         <p>A station is one piece. The trainer was built from Table A and Table B, so it is about the bacteria.
-        The ticked piece is something the farmer does, and it is nowhere in the trainer. Keep it in mind: it comes back in stage 4.</p>`,
-      ask: 'Which piece is this station: the one that was ticked, or the one that was described?',
+        The chosen piece is something the farmer does, and it is nowhere in the trainer. Keep it in mind: it comes back in stage 4.</p>`,
+      ask: 'Which piece is this station: the one that was chosen, or the one that was described?',
     },
     hole: {
       kind: 'hole', stage: 'next', title: 'How did the nitrogen get into the soil?',
@@ -1143,8 +1166,8 @@ boot({
         so the trainer could only put it there and mark it with a question mark.</p>
         <p>Two pieces on the sheet could fill this hole. Neither of them is in the trainer:</p>
         ${sq(PIECE(2), 'Pieces found · 3')}
-        ${sq(PIECE(5), 'Pieces found · 6 · ticked')}`,
-      ask: 'Does the ticked piece belong in this trainer after all? Between which two lines would it go?',
+        ${sq(PIECE(5), 'Pieces found · 6 · chosen')}`,
+      ask: 'Does the chosen piece belong in this trainer after all? Between which two lines would it go?',
     },
   },
 
@@ -1168,7 +1191,7 @@ boot({
     { use: 'no', note: 'Could fill the hole before line 4.' },
     { use: 'yes', note: 'Stage 4: the next season’s crop.' },
     { use: 'no', note: 'True, and no step of the trainer needs it.' },
-    { use: 'no', note: 'Ticked as the station. Could fill the hole before line 4.' },
+    { use: 'no', note: 'Chosen as the station. Could fill the hole before line 4.' },
   ],
   leftover: [
     {

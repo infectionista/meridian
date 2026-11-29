@@ -115,7 +115,7 @@ function sheetStage() {
       const tags = DEF.pieceTags || {};
       const pieces = SHEET.pieces.map((p, i) =>
         `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
-        (p.chosen ? ' <b class="tick">✔ ticked as the station</b>' : '') +
+        (p.chosen ? ' <b class="tick">★ chosen as the station</b>' : '') +
         (tags[i] ? ` <span class="ptag">${tags[i]}</span>` : '') + '</li>').join('');
       return `<div class="sheetgrid">
         <div>
@@ -227,7 +227,7 @@ function reportStage() {
       const pieces = SHEET.pieces.map((p, i) => {
         const u = use[i] || { use: 'no', note: '' };
         return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
-          (p.chosen ? ' <b class="tick">✔ ticked</b>' : '') +
+          (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
           ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
           (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
       }).join('');
