@@ -1,0 +1,207 @@
+[
+ {
+  "id": "U6.S1",
+  "invention": "Clover in the crop rotation",
+  "purpose": "In crop rotation, clover enriches the soil with nitrogen from the air and improves its structure without added fertilizers, helping subsequent crops produce higher yields.",
+  "pieces": [
+   {
+    "text": "Rhizobium bacteria turn air nitrogen into forms plants can use.",
+    "mod": "Ecosystems — food webs",
+    "chosen": false
+   },
+   {
+    "text": "A farmer plants clover on a plot after harvesting another crop.",
+    "mod": "Ecosystems — pollinators & toxins",
+    "chosen": false
+   },
+   {
+    "text": "Clover roots loosen the soil and leave organic matter as they decay.",
+    "mod": "Matter & particles",
+    "chosen": false
+   },
+   {
+    "text": "A farmer rotates grain or root crops onto the plot next season.",
+    "mod": "Ecosystems — pollinators & toxins",
+    "chosen": false
+   },
+   {
+    "text": "Bees pollinate clover blossoms so seeds can form.",
+    "mod": "Ecosystems — pollinators & toxins",
+    "chosen": false
+   },
+   {
+    "text": "A farmer mows the clover or ploughs the green mass into the soil.",
+    "mod": "Energy for life",
+    "chosen": true
+   }
+  ],
+  "A": {
+   "name": "The Secret of Clover Roots",
+   "what": "Rhizobium bacteria inside clover roots pull nitrogen from the air and turn it into plant food that stays in the soil.",
+   "borrowed": "This really belongs to Rhizobium bacteria and the clover plant: bacteria get sugars and a home in root nodules, while clover grows stronger and soil microbes get organic matter to feed on.",
+   "modules": "Ecosystems · Energy for life",
+   "know": "Farmers long saw that clover made soil richer for later crops, even though they couldn't see microbes; scientists only discovered nitrogen-fixing root bacteria in the late 1800s (Beijerinck and Hellriegel/Wilfarth).",
+   "away": "You would still have the field, sunlight, rain, and the next crop—it just wouldn't get that free air-to-soil nitrogen boost unless you added fertilizer or relied on slower natural decay."
+  },
+  "B": {
+   "actions": "1. Tap the clover plant on the field plot to zoom into its root system.\n2. Tap a root nodule on the clover roots to reveal the Rhizobium bacteria inside.\n3. Tap the air above the field to send nitrogen into the root nodules.\n4. Tap the next season's crop (such as grain) to see it draw that nitrogen from the soil.",
+   "wrong": "Reasonable misconception: Tapping the clover leaves or blossoms alone and assuming the clover plant itself pulls nitrogen straight out of the air without root bacteria. What they see: The air nitrogen bounces off the leaves without turning into usable soil nitrogen—until they open the root nodules and see the bacteria doing the conversion.",
+   "sentence": "Rhizobium bacteria inside clover root nodules turn air nitrogen into plant food that enriches the soil for later crops without synthetic fertilizer."
+  }
+ },
+ {
+  "id": "U6.S2",
+  "invention": "Lichen on a wall, to measure the air",
+  "purpose": "Lichen on a wall.It measures air pollution",
+  "pieces": [
+   {
+    "text": "4. this exact climate and place to leave is very important to leave in that place. if they would not have some of that things thay would not be leaving",
+    "mod": "Energy for life",
+    "chosen": false
+   },
+   {
+    "text": "3. by accident lichen produces oxygen and cleans the air beacause it is breathing and it works like a filter you breath the bad oxygen and you breath out good oxygen",
+    "mod": "Energy for life",
+    "chosen": false
+   },
+   {
+    "text": "2. its getting out of carbon dioxide,sunlight and water important things to leave in that place",
+    "mod": "Energy for life",
+    "chosen": true
+   }
+  ],
+  "A": {
+   "name": "Lichen",
+   "what": "its a living thing that lives on a wall or some hard vertical object",
+   "borrowed": "to clean air also the suck poison substances and keep it is side of lichen. in the north, when its winter lichen is food for animals for examples deers and oxes,in the forests it is food for deera nd  moose",
+   "modules": "Ecosystems · Energy for life",
+   "know": "in the forest and in north winter it was food for animals so they know about it.",
+   "away": "lichen will be gone"
+  },
+  "B": {
+   "actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air",
+   "wrong": "learning about lichen and how it helps",
+   "sentence": "lichen helps us at cleaning the air"
+  }
+ },
+ {
+  "id": "U6.S3",
+  "invention": "Ants in the orange trees",
+  "purpose": "Ants are protecting oranges from other insects and they only take some of them so its make profit for both",
+  "pieces": [
+   {
+    "text": "We need water sun and other matirials to get a tree",
+    "mod": "Energy for life",
+    "chosen": false
+   },
+   {
+    "text": "we need ant's near and they will need food because if we will give them sugar they will not go there",
+    "mod": "Energy for life",
+    "chosen": false
+   },
+   {
+    "text": "and we don't really need othe insects",
+    "mod": "Energy for life",
+    "chosen": true
+   }
+  ],
+  "A": {
+   "name": "Ant's and tree",
+   "what": "we need ant's near and they will need food because if we will give them sugar they will not go there",
+   "borrowed": "actully two creatures get of this busniness people and ants people get bigger part of fruits or what is growing there and ants get some of them and other insects get's nothing",
+   "modules": "Ecosystems · Energy for life",
+   "know": "i think they don't know that theire helping because they just want food and people know so they don't punish them",
+   "away": "if we remove ant's it will be bad because insects would coe and eat but if we punish them fruiets get's infected"
+  },
+  "B": {
+   "actions": "thirst you read information about its\nsecond you wite what you learned \nthird you do task : what would happen if whe romve people then ant's then insects\nfour you do a quiz about your mistakes",
+   "wrong": "maby write something wrong in second action",
+   "sentence": "i know what i read i know what happends why they get profit"
+  }
+ },
+ {
+  "id": "U6.S4",
+  "invention": "Fish and ducks in a rice paddy",
+  "purpose": "People do this because fish and ducks eat insects and weeds, helping farmers spend less time controlling pests and cleaning the rice fields.",
+  "pieces": [
+   {
+    "text": "The ducks eat insects and pests in the rice field",
+    "mod": "Ecosystems — food webs",
+    "chosen": false
+   },
+   {
+    "text": "The fish eat small insects and organisms in the water",
+    "mod": "Ecosystems — tree of life",
+    "chosen": false
+   },
+   {
+    "text": "The rice plants grow in the flooded soil",
+    "mod": "Energy for life",
+    "chosen": true
+   },
+   {
+    "text": "The water provides a habitat for fish and helps rice grow .",
+    "mod": "Matter & particles",
+    "chosen": false
+   },
+   {
+    "text": "The duck droppings add nutrients to the soil",
+    "mod": "Chemical reactions",
+    "chosen": false
+   },
+   {
+    "text": "The weeds grow and compete with rice plants for nutrients",
+    "mod": "Cells & microscopy",
+    "chosen": false
+   }
+  ],
+  "A": {
+   "name": "How rice grow in water ?",
+   "what": "The rice plants grow in the flooded soil and use water and nutrients to grow.",
+   "borrowed": "The rice plant gets water and nutrients from the soil, while sunlight provides energy for growth",
+   "modules": "Ecosystems · Energy for life",
+   "know": "Farmers knew that rice grew well in flooded fields, through experience and observation aver many generations.",
+   "away": "The rice plant could still grow in suitable moist soil with enough water, sunlight and nutrients, even without ducks and fish."
+  },
+  "B": {
+   "actions": "1. Look at the picture of a rice paddy.\n2. Choose what the rice plant needs to grow.\n3. Add water, sunlight and nutrients to the soil.\n4. See how the rice plant grows.\n5. Remove one thing and observe what changes.",
+   "wrong": "They might think rice only needs water to grow. When they try it, they see that rice also needs sunlight and nutrients from the soil.",
+   "sentence": "Rice plants need water, sunlight and nutrients from the soil to grow properly."
+  }
+ },
+ {
+  "id": "U6.S5",
+  "invention": "Ants in the orange trees",
+  "purpose": "People put ants in orange trees to protect the fruit from pests and get a healthier, bigger harvest with less damage.",
+  "pieces": [
+   {
+    "text": "Ants hunt the insects that eat the fruit.",
+    "mod": "Ecosystems — food webs",
+    "chosen": false
+   },
+   {
+    "text": "Orange trees grow fruit and leaves when warm and watered.",
+    "mod": "Energy for life",
+    "chosen": true
+   },
+   {
+    "text": "Plant-eating bugs chew on leaves and oranges if nothing stops them.",
+    "mod": "Ecosystems — food webs",
+    "chosen": false
+   }
+  ],
+  "A": {
+   "name": "Ant Patrol on Orange Trees",
+   "what": "Introducing predatory ants into orange trees to hunt leaf-eating insects and protect the canopy.",
+   "borrowed": "The ants are defending their own colony territory and collecting high-energy food for themselves—protein from hunting prey and sugary honeydew from sap-feeding insects—rather than guarding oranges for the grower.",
+   "modules": "Ecosystems · Energy for life",
+   "know": "Growers in southern China centuries ago clearly observed ants attacking caterpillars and moving along bamboo bridges between trees, even though modern ecology later framed the relationship in terms of food webs, energy flow, and mutualism.",
+   "away": "You would still have the orange trees, sunlight, soil, and baseline pests, but larger leaf-chewing insects would strip more foliage while honeydew-producing insects would shift once ant patrol disappears."
+  },
+  "B": {
+   "actions": "Drag a bamboo bridge between two trees so ants can cross.",
+   "wrong": "Tap to remove every sap-feeding insect while expecting ants to clear the tree on their own—and they see ants lose a steady sugar source, wander less energetically, and leave more leaf-chewing caterpillars behind.",
+   "sentence": "Predatory ants protect orange trees from leaf-eating pests because they are pursuing their own food and colony needs—hunting prey for protein and collecting honeydew from sap-sucking insects—rather than working for the grower."
+  }
+ }
+]

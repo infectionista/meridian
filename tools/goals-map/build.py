@@ -142,6 +142,36 @@ for r in rows:
         'links': NODE_LINKS.get(code, []),
     })
 
+# ---------------------------------------------------------------------------
+# Student stations.
+#
+# Sheets handed in from Build a Station, placed on the map VERBATIM: spelling,
+# grammar, wrong modules and all. Nothing here is to be tidied up. The class
+# is meant to open their own station and see where the piece they ticked and
+# the station they then wrote about are not the same thing.
+#
+# They are not goals. They carry strand 'S', which the template draws as a
+# dashed amber circle with its own panel, and they are counted separately.
+# No names: each author recognises the station by the title they gave it.
+# ---------------------------------------------------------------------------
+STUDENT = json.loads((HERE / 'student-stations.json').read_text(encoding='utf-8'))
+GOAL_COUNT = len(nodes)
+
+def html_esc(v):
+    return v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+for st in STUDENT:
+    sid = st['id']
+    FORMAL[sid] = 'Student station'
+    KID[sid] = st['A']['name']
+    EMOJI[sid] = '✏️'
+    nodes.append({
+        'id': sid, 'unit': 6, 'strand': 'S',
+        'label': KID[sid], 'formal': FORMAL[sid], 'emoji': EMOJI[sid],
+        'text': '', 'evidence': '', 'links': [],
+        'sheet': {k: st[k] for k in ('invention', 'purpose', 'pieces', 'A', 'B')},
+    })
+
 def E(s, t, type_, reason, links=None):
     return {'s': s, 't': t, 'type': type_, 'reason': reason, 'links': links or []}
 
@@ -236,10 +266,24 @@ edges = [
  E('U7.A3','U9.A2','cross','Salinity measurements become tables, averages and a world map.'),
 ]
 
+# Every station was made in the assignment hanging on U6.A2, and every one of
+# them claims "Ecosystems · Energy for life". U5.K3 is that unit's hub, so it
+# is the least we can read into the claim. The reason on the bridge is the
+# author's own closing sentence, untouched.
+for st in STUDENT:
+    edges.append(E('U6.A2', st['id'], 'unit',
+                   'Made in Build a Station. Shown exactly as it was handed in.'))
+    edges.append(E(st['id'], 'U5.K3', 'cross',
+                   'The author says this station joins <b>' + html_esc(st['A']['modules']) + '</b>. '
+                   'Their one sentence for it: “' + html_esc(st['B']['sentence']) + '”'))
+
 # validation
 ids = {n['id'] for n in nodes}
-assert len(nodes) == 60, f'expected 60 nodes, got {len(nodes)}'
-assert len(ids) == 60
+assert GOAL_COUNT == 60, f'expected 60 goals, got {GOAL_COUNT}'
+assert len(nodes) == 60 + len(STUDENT), f'expected {60 + len(STUDENT)} nodes, got {len(nodes)}'
+assert len(ids) == len(nodes)
+assert all(st['A']['modules'] == 'Ecosystems · Energy for life' for st in STUDENT), \
+    'a station claims a different second module: its bridge must not go to U5.K3'
 pairs = set()
 for e in edges:
     assert e['s'] in ids, 'unknown source ' + e['s']
