@@ -206,7 +206,7 @@ h1 .hi { color: var(--violet); }
   <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Knowledge</span>
   <span><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Application</span>
   <span><svg width="18" height="18"><rect x="4.5" y="4.5" width="9" height="9" rx="2" fill="#F1EAFF" stroke="#7733FF" stroke-width="2" transform="rotate(45 9 9)"/></svg>Creation</span>
-  <span id="stuKey" hidden><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station — a student's own work, shown exactly as handed in</span>
+  <span id="stuKey" hidden><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station — a student's own work, text unedited</span>
   <span><b style="color:var(--violet)">⚡ trainer</b> · <b style="color:var(--mint-deep)">▶ slides</b> · <b style="color:var(--pink-deep)">≡ reading</b> · <b style="color:var(--orange-deep)">✎ assignment</b> — click the badge to open</span>
 </div>
 
@@ -508,14 +508,14 @@ function select(kind, id) {
           <span class="chip stu">✏️ Student work</span>
         </div>
         <h3>${n.emoji} ${esc(n.label)}</h3>
-        <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. Shown exactly as it was handed in — nothing has been corrected.</p>
+        <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. The text is exactly as it was handed in — nothing has been corrected.${s.modulesShown ? '' : ' Module choices are not shown for now.'}</p>
         <div class="rsec"><h4>Invention</h4>
           <p class="goal">${esc(s.invention)}</p>
           <p class="ev"><b>What it is for:</b> ${esc(s.purpose)}</p></div>
         <div class="rsec"><h4>Pieces found</h4>
-          <ol class="pcs">${s.pieces.map(p => `<li class="${p.chosen ? 'chosen' : ''}">${esc(p.text)} <span class="mod">[${esc(p.mod)}]</span>${p.chosen ? ' <b class="tick">← chosen as the station</b>' : ''}</li>`).join('')}</ol></div>
+          <ol class="pcs">${s.pieces.map(p => `<li class="${p.chosen ? 'chosen' : ''}">${esc(p.text)}${p.mod ? ` <span class="mod">[${esc(p.mod)}]</span>` : ''}${p.chosen ? ' <b class="tick">← chosen as the station</b>' : ''}</li>`).join('')}</ol></div>
         <div class="rsec"><h4>Table A — the station</h4>
-          <table class="sheet">${row('Station name', s.A.name)}${row('What it is', s.A.what)}${row('Borrowed from', s.A.borrowed)}${row('The two modules it joins', s.A.modules)}${row('Did they know?', s.A.know)}${row('Take it away', s.A.away)}</table></div>
+          <table class="sheet">${row('Station name', s.A.name)}${row('What it is', s.A.what)}${row('Borrowed from', s.A.borrowed)}${s.A.modules ? row('The two modules it joins', s.A.modules) : ''}${row('Did they know?', s.A.know)}${row('Take it away', s.A.away)}</table></div>
         <div class="rsec"><h4>Table B — the trainer instruction</h4>
           <table class="sheet">${row('What the learner does, in order', s.B.actions)}${row('What they should get wrong', s.B.wrong)}${row('The one sentence afterwards', s.B.sentence)}</table></div>`;
       document.getElementById('panel').classList.add('open');

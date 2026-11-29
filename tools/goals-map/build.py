@@ -146,9 +146,18 @@ for r in rows:
 # Student stations.
 #
 # Sheets handed in from Build a Station, placed on the map VERBATIM: spelling,
-# grammar, wrong modules and all. Nothing here is to be tidied up. The class
-# is meant to open their own station and see where the piece they ticked and
-# the station they then wrote about are not the same thing.
+# grammar and all. Nothing here is to be tidied up. The class is meant to open
+# their own station and see where the piece they ticked and the station they
+# then wrote about are not the same thing.
+#
+# Module choices are NOT shown for now (Oksana, 29 Nov 2026). All five first
+# stations chose "Energy for life" — the first entry after the Ecosystems ones
+# in the trainer's dropdown, and two authors put it on every piece — so the
+# choice says more about the list than about the station. The labels stay in
+# student-stations.json; SHOW_STUDENT_MODULES brings them back in the panel.
+# There are no bridges to other units either: a bridge to U5.K3 was tried and
+# dropped, because it tied every station to a goal nobody had named. If bridges
+# return, the goal each one lands on has to be decided with Oksana first.
 #
 # They are not goals. They carry strand 'S', which the template draws as a
 # dashed amber circle with its own panel, and they are counted separately.
@@ -156,9 +165,19 @@ for r in rows:
 # ---------------------------------------------------------------------------
 STUDENT = json.loads((HERE / 'student-stations.json').read_text(encoding='utf-8'))
 GOAL_COUNT = len(nodes)
+SHOW_STUDENT_MODULES = False
 
-def html_esc(v):
-    return v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+def student_sheet(st):
+    """What the map is given of one sheet. Without module labels unless switched on."""
+    keep = SHOW_STUDENT_MODULES
+    return {
+        'invention': st['invention'],
+        'purpose': st['purpose'],
+        'pieces': [{k: v for k, v in pc.items() if keep or k != 'mod'} for pc in st['pieces']],
+        'A': {k: v for k, v in st['A'].items() if keep or k != 'modules'},
+        'B': st['B'],
+        'modulesShown': keep,
+    }
 
 for st in STUDENT:
     sid = st['id']
@@ -169,7 +188,7 @@ for st in STUDENT:
         'id': sid, 'unit': 6, 'strand': 'S',
         'label': KID[sid], 'formal': FORMAL[sid], 'emoji': EMOJI[sid],
         'text': '', 'evidence': '', 'links': [],
-        'sheet': {k: st[k] for k in ('invention', 'purpose', 'pieces', 'A', 'B')},
+        'sheet': student_sheet(st),
     })
 
 def E(s, t, type_, reason, links=None):
@@ -266,24 +285,20 @@ edges = [
  E('U7.A3','U9.A2','cross','Salinity measurements become tables, averages and a world map.'),
 ]
 
-# Every station was made in the assignment hanging on U6.A2, and every one of
-# them claims "Ecosystems · Energy for life". U5.K3 is that unit's hub, so it
-# is the least we can read into the claim. The reason on the bridge is the
-# author's own closing sentence, untouched.
+# Every station was made in the assignment hanging on U6.A2. That is its only
+# link: see the note on bridges above.
 for st in STUDENT:
     edges.append(E('U6.A2', st['id'], 'unit',
-                   'Made in Build a Station. Shown exactly as it was handed in.'))
-    edges.append(E(st['id'], 'U5.K3', 'cross',
-                   'The author says this station joins <b>' + html_esc(st['A']['modules']) + '</b>. '
-                   'Their one sentence for it: “' + html_esc(st['B']['sentence']) + '”'))
+                   'Made in Build a Station. The text is exactly as it was handed in.'))
 
 # validation
 ids = {n['id'] for n in nodes}
 assert GOAL_COUNT == 60, f'expected 60 goals, got {GOAL_COUNT}'
 assert len(nodes) == 60 + len(STUDENT), f'expected {60 + len(STUDENT)} nodes, got {len(nodes)}'
 assert len(ids) == len(nodes)
-assert all(st['A']['modules'] == 'Ecosystems · Energy for life' for st in STUDENT), \
-    'a station claims a different second module: its bridge must not go to U5.K3'
+student_ids = {st['id'] for st in STUDENT}
+assert not any(e['type'] == 'cross' and (e['s'] in student_ids or e['t'] in student_ids) for e in edges), \
+    'a student station has a cross-unit bridge: those were removed on purpose'
 pairs = set()
 for e in edges:
     assert e['s'] in ids, 'unknown source ' + e['s']
