@@ -1,6 +1,7 @@
 [
  {
   "id": "U6.S1",
+  "trainer": "station-clover-roots",
   "invention": "Clover in the crop rotation",
   "purpose": "In crop rotation, clover enriches the soil with nitrogen from the air and improves its structure without added fertilizers, helping subsequent crops produce higher yields.",
   "pieces": [
@@ -51,6 +52,7 @@
  },
  {
   "id": "U6.S2",
+  "trainer": "station-lichen",
   "invention": "Lichen on a wall, to measure the air",
   "purpose": "Lichen on a wall.It measures air pollution",
   "pieces": [
@@ -86,6 +88,7 @@
  },
  {
   "id": "U6.S3",
+  "trainer": "station-ants-and-tree",
   "invention": "Ants in the orange trees",
   "purpose": "Ants are protecting oranges from other insects and they only take some of them so its make profit for both",
   "pieces": [
@@ -121,6 +124,7 @@
  },
  {
   "id": "U6.S4",
+  "trainer": "station-rice",
   "invention": "Fish and ducks in a rice paddy",
   "purpose": "People do this because fish and ducks eat insects and weeds, helping farmers spend less time controlling pests and cleaning the rice fields.",
   "pieces": [
@@ -171,6 +175,7 @@
  },
  {
   "id": "U6.S5",
+  "trainer": "station-ant-patrol",
   "invention": "Ants in the orange trees",
   "purpose": "People put ants in orange trees to protect the fruit from pests and get a healthier, bigger harvest with less damage.",
   "pieces": [
