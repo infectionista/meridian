@@ -78,11 +78,11 @@ WALKS = {
         'locked', ('text', 'make profit for both'), ('act', 'read'), ('seam', 'pay'), 'next',
         'locked', ('act', 'hand'), ('text', 'at least one full sentence'), 'locked',
         ('type', '#wrote', 'Ants guard the tree because the tree is where their food is.'), ('act', 'hand'),
-        ('text', 'cannot tell whether'), ('seam', 'mistake'), 'next',
+        ('text', 'cannot tell whether'), ('text', 'names no mistake to look for'), 'next',
         'locked', ('shot', 'away-all'), ('act', 'rm', 0), ('text', 'The sheet does not say'), ('seam', 'people'), ('shot', 'away-people'),
         ('act', 'rm', 1), ('text', 'coe and eat'), ('shot', 'away-ants'), 'locked',
         ('act', 'rm', 2), ('text', 'The ants have left the tree'), ('seam', 'food'), ('shot', 'away-insects'), 'next',
-        ('seam', 'quiz'), ('text', 'Question 1.'), 'next',
+        ('seam', 'quiz'), ('text', 'Question 1.'), ('text', 'maby write something wrong'), 'next',
     ],
     'U6.S4': [
         ('notext', 'The builder got stuck'), ('shot', 'sheet'), 'next',
