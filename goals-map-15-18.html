@@ -171,13 +171,14 @@ h1 .hi { color: var(--violet); }
   <div class="eyebrow">Life Sciences · Meridian Learning World</div>
   <h1>Science Map <span class="hi">15–18</span></h1>
   <p class="lede">Every learning goal of the course as one connected map. Solid links build skills inside a unit
-    (Knowledge → Application → Creation); dashed violet links are bridges between units. Click any goal or link
+    (Knowledge → Application → Creation). Bridges between units are dashed violet links: the
+    <b>Cross-unit bridges</b> button shows or hides them. Click any goal or link
     to read it — goals and bridges marked <b>⚡</b> already carry a trainer or reading: <b>press the ⚡ to open it</b>. The rest are slots waiting for one.
     Pick a trail to follow one story across the whole map. Drag to pan, scroll to zoom, drag nodes to untangle.</p>
   <div class="legend" id="legend"></div>
   <div class="legend" id="trails"><span class="hint" style="margin:0">Trails:</span></div>
   <div class="legend">
-    <button class="ghost" id="btnCross" aria-pressed="true" type="button">Cross-unit bridges: on</button>
+    <button class="ghost" id="btnCross" aria-pressed="false" type="button">Cross-unit bridges</button>
     <button class="ghost" id="btnReset" type="button">Reset view</button>
     <a class="ghost" style="text-decoration:none" href="goals-map-11-14.html">🧭 Need the basics? Science Map 11–14</a>
     <button class="ghost" id="kidBtn" type="button">👤 Who&rsquo;s exploring?</button>
@@ -225,7 +226,10 @@ const svg = d3.select('#graph').attr('viewBox', [0, 0, W, H]);
 const root = svg.append('g');
 
 const unitOn = {}; Object.keys(DATA.units).forEach(u => unitOn[u] = true);
-let crossOn = true;
+/* Whether the bridges between units are drawn when the page opens. Set per map
+   by its build.py; Reset view goes back to this, not to 'on'. */
+const CROSS_DEFAULT = true;
+let crossOn = CROSS_DEFAULT;
 let selected = null; /* {kind:'node'|'edge', id} */
 
 const nodeById = new Map(DATA.nodes.map(n => [n.id, n]));
@@ -445,10 +449,17 @@ function resetView() {
   const maxY = Math.max(...DATA.nodes.map(n => n.y)) + pad + 44;
   const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
   const box = document.getElementById('graphCard').getBoundingClientRect();
-  const k = Math.min(box.width / bw, box.height / bh, 1.5);
+  /* The svg stretches its W x H viewBox over the card, and the zoom transform
+     works in viewBox units. So the room to fit into is measured in those units:
+     vw x vh is the part of the drawing plane the card really shows. Measuring
+     it in pixels left the map at about two thirds of the size it could have. */
+  const s = Math.min(box.width / W, box.height / H) || 1;
+  const vw = box.width / s, vh = box.height / s;
+  const ox = (W - vw) / 2, oy = (H - vh) / 2;
+  const k = Math.min(vw / bw, vh / bh, 1.5);
   svg.transition().duration(450).call(zoom.transform,
     d3.zoomIdentity
-      .translate((box.width - bw * k) / 2 - minX * k, (box.height - bh * k) / 2 - minY * k)
+      .translate(ox + (vw - bw * k) / 2 - minX * k, oy + (vh - bh * k) / 2 - minY * k)
       .scale(k));
 }
 function autofit() { if (!userInteracted) resetView(); }
@@ -722,18 +733,21 @@ Object.entries(DATA.units).forEach(([u, info]) => {
   legend.appendChild(b);
 });
 
-document.getElementById('btnCross').addEventListener('click', (ev) => {
+function syncCross() {
+  const bc = document.getElementById('btnCross');
+  bc.setAttribute('aria-pressed', String(crossOn));
+  bc.textContent = 'Cross-unit bridges: ' + (crossOn ? 'on' : 'off');
+}
+document.getElementById('btnCross').addEventListener('click', () => {
   crossOn = !crossOn;
-  ev.currentTarget.setAttribute('aria-pressed', String(crossOn));
-  ev.currentTarget.textContent = 'Cross-unit bridges: ' + (crossOn ? 'on' : 'off');
+  syncCross();
   applyState(null);
 });
 document.getElementById('btnReset').addEventListener('click', () => {
   Object.keys(unitOn).forEach(u => unitOn[u] = true);
   legend.querySelectorAll('.uchip').forEach(b => b.classList.remove('off'));
-  crossOn = true;
-  const bc = document.getElementById('btnCross');
-  bc.setAttribute('aria-pressed', 'true'); bc.textContent = 'Cross-unit bridges: on';
+  crossOn = CROSS_DEFAULT;
+  syncCross();
   select(null);
   activeTrail = null; drawTrail();
   document.querySelectorAll('#trails .ghost').forEach(b => b.setAttribute('aria-pressed', 'false'));
@@ -748,6 +762,9 @@ document.getElementById('btnReset').addEventListener('click', () => {
     `${DATA.nodes.length - nStu} goals · ${nLinks} links` + (nStu ? ` · ${nStu} student stations` : '');
   if (nStu) document.getElementById('stuKey').hidden = false;
 }
+
+syncCross();
+applyState(null);
 
 window.addEventListener('resize', autofit);
 setTimeout(autofit, 250);

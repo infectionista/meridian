@@ -167,6 +167,11 @@ STUDENT = json.loads((HERE / 'student-stations.json').read_text(encoding='utf-8'
 GOAL_COUNT = len(nodes)
 SHOW_STUDENT_MODULES = False
 
+# Cross-unit bridges are hidden when this map opens (Oksana, 29 Nov 2026): the
+# class should see the units first. The button in the toolbar still shows them,
+# and Reset view returns to this setting. The 15-18 map keeps them on.
+BRIDGES_ON_AT_START = False
+
 def student_sheet(st):
     """What the map is given of one sheet. Without module labels unless switched on."""
     keep = SHOW_STUDENT_MODULES
@@ -326,6 +331,8 @@ print('trails:', len(TRAILS))
 
 data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
 tpl = open(HERE / 'template.html', encoding='utf-8').read()
-html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '11–14').replace('__CROSSLINK__', '')
+html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '11–14').replace('__CROSSLINK__', '')\
+          .replace('__CROSS_DEFAULT__', 'true' if BRIDGES_ON_AT_START else 'false')
+assert '__CROSS_DEFAULT__' not in html and '__DATA__' not in html, 'a template placeholder was left unfilled'
 open(ROOT / 'goals-map-11-14.html', 'w', encoding='utf-8').write(html)
 print('written', ROOT / 'goals-map-11-14.html', ',', len(html), 'bytes')

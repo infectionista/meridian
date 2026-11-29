@@ -306,6 +306,8 @@ print('trails:', len(TRAILS))
 
 data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
 tpl = open(TEMPLATE, encoding='utf-8').read()
-html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '15–18').replace('__CROSSLINK__', '<a class="ghost" style="text-decoration:none" href="goals-map-11-14.html">🧭 Need the basics? Science Map 11–14</a>')
+html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '15–18').replace('__CROSSLINK__', '<a class="ghost" style="text-decoration:none" href="goals-map-11-14.html">🧭 Need the basics? Science Map 11–14</a>')\
+          .replace('__CROSS_DEFAULT__', 'true')   # bridges drawn from the start on this map
+assert '__CROSS_DEFAULT__' not in html and '__DATA__' not in html, 'a template placeholder was left unfilled'
 open(ROOT / 'goals-map-15-18.html', 'w', encoding='utf-8').write(html)
 print('written', ROOT / 'goals-map-15-18.html', ',', len(html), 'bytes')
