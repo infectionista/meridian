@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="flow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Copy the Code Simulator</title>
+<script>
+(function(){var d=document.documentElement,w=window.innerWidth,h=window.innerHeight;
+if(w>=1000&&h>0&&w/h>=1.2){d.setAttribute('data-mode','stage');d.style.setProperty('--k',Math.min(w/1280,h/720).toFixed(4));}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Dark cosmic house style of the slide series: a simulator console in deep space.
+     One fixed dark theme by choice. Each world group has its own glow colour (--g), set from G in the script.
+     Layout: a 1280x720 stage scaled to the window on wide screens; a single flowing column on phones. */
+  --void:#0a0620; --deep:#120a34; --panel:#1b1149; --line:rgba(169,139,255,.32);
+  --ink:#f2edff; --dim:#aba3d6;
+  --teal:#35e8d6; --acid:#b8ff4a; --violet:#a98bff; --magenta:#ff62ba; --amber:#ffc857;
+  --display:"Exo 2","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --g:var(--teal);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--void);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font:inherit;color:inherit}
+a{color:var(--teal)}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--acid);outline-offset:2px}
+[hidden]{display:none !important}
+svg{user-select:none}
+
+.frame{min-height:100%;display:flex;justify-content:center}
+.stage{flex:1;min-width:0;max-width:780px;display:flex;flex-direction:column;position:relative;
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(126,72,255,.42),transparent 62%),
+    radial-gradient(760px 480px at 100% 108%,rgba(53,232,214,.17),transparent 60%),
+    radial-gradient(520px 360px at 78% 12%,rgba(255,98,186,.11),transparent 65%),
+    var(--deep)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(1.2px 1.2px at 23px 31px,#fff 50%,transparent 52%),
+    radial-gradient(1px 1px at 97px 143px,#cfc6ff 50%,transparent 52%),
+    radial-gradient(1.4px 1.4px at 171px 67px,#9ff3ea 50%,transparent 52%),
+    radial-gradient(1px 1px at 61px 211px,#fff 50%,transparent 52%),
+    radial-gradient(1px 1px at 213px 187px,#e7ddff 50%,transparent 52%);
+  background-size:260px 260px}
+.view{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+
+/* ---------- console: the wall of screens ---------- */
+.console{padding:18px 16px 16px;gap:14px}
+.chead{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.console h1{font-family:var(--display);font-size:26px;line-height:1.12;font-weight:800;letter-spacing:.01em;text-wrap:balance}
+.console h1 .acc{color:var(--acid)}
+.lede{font-size:14px;color:var(--dim);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.chip{border:1px solid var(--line);background:rgba(27,17,73,.6);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--g)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);flex:none}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+@media (min-width:540px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--ink);transition:opacity .2s}
+.tile.dim{opacity:.2}
+.scr{display:block;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#07041a;
+  box-shadow:0 0 0 1.5px var(--line),0 4px 14px rgba(0,0,0,.45);transition:box-shadow .18s,transform .18s}
+.scr svg,.scr img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr img{object-fit:cover}
+.scr img.hi{opacity:0;transition:opacity .25s}
+.scr img.hi.on{opacity:1}
+.num{position:absolute;left:6px;top:6px;z-index:2;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1.35;color:#0a0620;background:var(--g);padding:0 5px;border-radius:4px}
+.ok{position:absolute;right:5px;top:4px;z-index:2;width:20px;height:20px;color:var(--teal);filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+.tile:hover .scr,.tile:focus-visible .scr{box-shadow:0 0 0 2.5px var(--g),0 0 20px -2px var(--g);transform:translateY(-2px)}
+.tile:focus-visible{outline:none}
+.plate{display:block;min-width:0}
+.plate .nm{display:block;font-size:12.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+
+.go{grid-column:span 2;appearance:none;border:0;cursor:pointer;border-radius:12px;padding:10px 14px;min-height:64px;align-self:start;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-family:var(--display);color:#fff;
+  background:linear-gradient(180deg,#7b4dff,#4a23c9);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),0 5px 0 #2a127a,0 0 26px rgba(123,77,255,.55)}
+.go b{font-size:15px;font-weight:800;letter-spacing:.08em;text-align:center;line-height:1.15}
+.go span{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#dcd2ff}
+.go:hover{filter:brightness(1.14)}
+.go:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),0 2px 0 #2a127a}
+
+.status{display:flex;justify-content:space-between;gap:8px 16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.readout{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--teal);min-width:0;flex:1 1 260px}
+.sright{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--dim);font-family:var(--mono);font-size:10.5px;font-weight:500}
+.linkbtn{appearance:none;border:0;background:none;padding:0;cursor:pointer;color:var(--dim);font-family:var(--mono);font-size:10.5px;font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.linkbtn:hover{color:var(--ink)}
+
+/* ---------- world: one slide and its scheme ---------- */
+.world{padding:12px 16px 18px;gap:12px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:rgba(27,17,73,.72);color:var(--ink);border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.3}
+.btn:hover{border-color:var(--teal)}
+.btn.solid{background:var(--teal);color:#06231f;border-color:var(--teal);font-family:var(--mono);font-weight:700}
+.btn.solid:hover{filter:brightness(1.1)}
+.btn[aria-pressed="true"]{background:var(--violet);color:#120a34;border-color:var(--violet)}
+.count{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--dim);font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+
+.wmain{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;position:relative}
+.vp{appearance:none;border:0;padding:0;background:none;cursor:zoom-in;display:block;width:100%;border-radius:12px}
+.vp .scr{border-radius:12px;box-shadow:0 0 0 2px var(--g),0 0 26px -6px var(--g)}
+.phtitle{position:absolute;left:0;right:0;bottom:9%;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:0 8%}
+.phtitle b{font-family:var(--display);font-weight:800;font-size:clamp(15px,3.2vw,26px);letter-spacing:.06em;line-height:1.15;text-wrap:balance}
+.phtitle i{font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.picnav{display:none}
+.wtext{min-width:0;display:flex;flex-direction:column;gap:9px}
+.wtext .eyebrow{color:var(--g)}
+.wtext h1{font-family:var(--display);font-size:24px;line-height:1.12;font-weight:800;letter-spacing:.005em;text-wrap:balance;outline:none}
+.idea{font-size:15px;line-height:1.46}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:auto}
+.card{border-radius:12px;padding:9px 12px 10px;background:rgba(27,17,73,.86);border:1px solid var(--line);min-width:0}
+.card h3{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+.card p{font-size:14px;line-height:1.42;overflow-wrap:break-word}
+.card.rem{border-left:3px solid var(--acid)}
+.card.rem h3{color:var(--acid)}
+.card.rem .hero{display:block;font-family:var(--display);font-size:23px;font-weight:800;line-height:1.1;color:var(--acid);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.card.ask{border-left:3px solid var(--amber)}
+.card.ask h3{color:var(--amber)}
+
+.chain{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.sbox{background:rgba(27,17,73,.86);border:1px solid var(--line);border-top:2px solid var(--g);border-radius:10px;padding:8px 11px 9px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sbox .k{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;line-height:1.25;text-transform:uppercase;color:var(--g)}
+.sbox p{font-size:14px;line-height:1.4;overflow-wrap:break-word}
+.conn{display:flex;align-items:center;justify-content:center;color:var(--g)}
+.conn svg{width:30px;height:16px;transform:rotate(90deg)}
+.conn.vs{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:.1em}
+.src{font-size:11.5px;color:var(--dim);line-height:1.5}
+.src a{color:var(--teal);text-underline-offset:2px}
+.rv.pending{visibility:hidden}
+
+/* phones: one column in reading order - picture, title, idea, scheme, number, question, sources */
+html[data-mode="flow"] .wmain,html[data-mode="flow"] .wtext{display:contents}
+html[data-mode="flow"] .vp{order:1}
+html[data-mode="flow"] .wtext > *{order:2}
+html[data-mode="flow"] .wtext > h1{margin-top:-6px}
+html[data-mode="flow"] .wtext > .idea{margin-top:-4px}
+html[data-mode="flow"] .chain{order:3}
+html[data-mode="flow"] .wtext > .cards{order:4}
+html[data-mode="flow"] .src,html[data-mode="flow"] .stu{order:5}
+
+/* picture only (phones): the picture with the navigation bar */
+html body[data-pic="1"] .wtext,body[data-pic="1"] .chain,body[data-pic="1"] .src,body[data-pic="1"] .stu{display:none}
+body[data-pic="1"] .vp{cursor:zoom-out}
+
+/* ---------- studio: image prompts and picture slots, shown only to people who can edit the page ---------- */
+.btn.hot{background:var(--acid);color:#14230a;border-color:var(--acid);font-weight:700}
+.btn.hot:hover{border-color:var(--acid);filter:brightness(1.08)}
+.sstat{flex:1 1 150px;min-width:0;font-family:var(--mono);font-size:11px;font-weight:500;line-height:1.3;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sstat.good{color:var(--teal)}
+.sstat.warn{color:var(--amber)}
+.sstat.bad{color:#ff8f9c}
+.stu{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;font-size:12px;line-height:1.42;color:var(--dim)}
+.stu .chk{flex:1 1 300px;min-width:0}
+.stu b{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acid);margin-right:7px}
+.linkbtn[aria-pressed="true"]{color:var(--acid)}
+body[data-drag="1"] .vp .scr,body[data-drag="1"] .tile .scr{box-shadow:0 0 0 2.5px var(--acid),0 0 26px -4px var(--acid)}
+.pd{width:min(720px,94vw);max-height:92vh;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45}
+.pd::backdrop{background:rgba(6,3,22,.74)}
+.pd h2{font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:6px}
+.pd p{color:var(--dim);font-size:13px;margin-bottom:10px}
+.pd p.bad{color:#ff8f9c}
+.pd textarea{display:block;width:100%;height:min(290px,36vh);resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0c0728;color:var(--ink);font:500 12.5px/1.5 var(--mono)}
+.pd label{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px}
+.pd input[type="checkbox"]{accent-color:var(--acid);margin-top:3px}
+.pd .drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pd ul{margin:12px 0 0;padding-left:18px;color:var(--dim);font-size:12.5px}
+
+/* ---------- exit quiz: one question at a time; the picture switches to the screen the answer comes from ---------- */
+.go.quiz{color:#04231f;background:linear-gradient(180deg,#4ff0e0,#17a89b);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),0 5px 0 #0a665e,0 0 26px rgba(53,232,214,.45)}
+.go.quiz span{color:#06413b;font-weight:700}
+.go.quiz:active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),0 2px 0 #0a665e}
+@media (min-width:540px){.go.quiz{grid-column:span 1}}
+.btn.toquiz{border-color:var(--teal);color:var(--teal)}
+
+.quiz{padding:12px 16px 18px;gap:12px}
+.pips{display:flex;gap:5px;align-items:center}
+.pip{display:block;width:20px;height:8px;border-radius:4px;background:rgba(169,139,255,.3)}
+.pip.cur{background:var(--ink)}
+.pip.right{background:var(--acid)}
+.pip.wrong{background:var(--magenta)}
+.qmain{display:flex;flex-direction:column;gap:14px;min-width:0}
+.qbody{order:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.qside{order:2;display:flex;flex-direction:column;gap:8px;min-width:0}
+.qside .scr{border-radius:12px;box-shadow:0 0 0 2px var(--g),0 0 26px -6px var(--g)}
+.qcap{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;font-size:13px;line-height:1.35;color:var(--dim)}
+.qcap b{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.qcap .linkbtn{font-size:12px;color:var(--teal)}
+.qbody .eyebrow{color:var(--teal)}
+.qq{font-family:var(--display);font-size:22px;line-height:1.18;font-weight:800;letter-spacing:.005em;text-wrap:balance;outline:none}
+.qq.res{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap}
+.score{font-size:60px;line-height:1;color:var(--acid);font-variant-numeric:tabular-nums}
+.rank{font-size:24px;line-height:1.15}
+.opts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.opt{appearance:none;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:9px 14px;text-align:left;cursor:pointer;
+  border:1px solid var(--line);border-radius:12px;background:rgba(27,17,73,.86);color:var(--ink);font-size:16px;line-height:1.3;font-weight:500;
+  transition:border-color .15s,box-shadow .15s,opacity .15s}
+.opt .key{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(169,139,255,.22);color:var(--violet);
+  font-family:var(--mono);font-size:13px;font-weight:700}
+.opt .ot{min-width:0;overflow-wrap:break-word}
+.opt:not([disabled]):hover{border-color:var(--teal);box-shadow:0 0 18px -8px var(--teal)}
+.opt[disabled]{cursor:default;color:var(--ink)}
+.opt.right{border-color:var(--acid);box-shadow:0 0 0 1.5px var(--acid),0 0 22px -8px var(--acid)}
+.opt.right .key{background:var(--acid);color:#14230a}
+.opt.wrong{border-color:var(--magenta);box-shadow:0 0 0 1.5px var(--magenta)}
+.opt.wrong .key{background:var(--magenta);color:#2a0618}
+.opt.off{opacity:.5}
+.card.verdict{border-left:3px solid var(--acid)}
+.card.verdict h3{color:var(--acid)}
+.card.verdict.no{border-left-color:var(--magenta)}
+.card.verdict.no h3{color:var(--magenta)}
+.qfoot{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;min-height:30px}
+.qfoot .btn{padding:7px 14px;font-size:13.5px}
+.review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.review li{display:flex;gap:10px;align-items:center;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(27,17,73,.7);font-size:14px;line-height:1.3}
+.review .mk{flex:none;display:block;width:18px;height:18px;color:var(--acid)}
+.review .mk svg{display:block;width:100%;height:100%}
+.review li.no .mk{color:var(--magenta)}
+.review .t{flex:1;min-width:0}
+.review .linkbtn{font-size:12px;color:var(--teal)}
+
+/* ---------- portal (entering a world) ---------- */
+#portal{position:fixed;z-index:50;overflow:hidden;background:#07041a;border-radius:12px;
+  transition:left .58s cubic-bezier(.7,0,.2,1),top .58s cubic-bezier(.7,0,.2,1),width .58s cubic-bezier(.7,0,.2,1),height .58s cubic-bezier(.7,0,.2,1),border-radius .58s}
+#portal.out{opacity:0;transition:opacity .34s ease}
+#portal .scr{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#portal .phtitle{display:none}
+#portal .rings{position:absolute;inset:-60%;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,rgba(53,232,214,0) 0 26px,rgba(53,232,214,.34) 26px 29px);
+  animation:rings .72s ease-in both}
+#portal .cap{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:var(--ink);font-family:var(--mono);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+@keyframes rings{from{transform:scale(.15);opacity:0}35%{opacity:1}to{transform:scale(1.5);opacity:0}}
+
+/* ---------- stage mode: one 1280x720 slide ---------- */
+html[data-mode="stage"] body{overflow:hidden;font-size:13px}
+html[data-mode="stage"] .frame{display:block;height:100%;min-height:0;position:relative}
+html[data-mode="stage"] .stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;max-width:none;overflow:hidden;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:center}
+html[data-mode="stage"] .view{position:absolute;inset:0}
+html[data-mode="stage"] .console{padding:13px 28px 9px;gap:9px}
+html[data-mode="stage"] .console > *{flex:none}
+html[data-mode="stage"] .chead{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px}
+html[data-mode="stage"] .console h1{font-size:24px}
+html[data-mode="stage"] .lede{display:none}
+html[data-mode="stage"] .chips{flex-wrap:nowrap}
+html[data-mode="stage"] .grid{grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));gap:7px 10px;margin:auto 0}
+html[data-mode="stage"] .tile{gap:3px}
+html[data-mode="stage"] .plate .nm{font-size:11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html[data-mode="stage"] .go{min-height:0;padding:6px 12px}
+.go.one b{font-size:11.5px;letter-spacing:.04em}
+.go.one span{display:none}
+html[data-mode="stage"] .status{margin-top:0;padding-top:7px}
+html[data-mode="stage"] .readout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mode="stage"] .world{padding:10px 28px 9px;gap:8px}
+html[data-mode="stage"] .world > *{flex:none}
+html[data-mode="stage"] .wmain{grid-template-columns:832px minmax(0,1fr);gap:20px}
+html[data-mode="stage"] .wtext{gap:8px}
+html[data-mode="stage"] .wtext h1{font-size:30px}
+html[data-mode="stage"] .idea{font-size:16px;line-height:1.42}
+html[data-mode="stage"] .card p{font-size:14px;line-height:1.4}
+html[data-mode="stage"] .card.rem .hero{font-size:26px}
+html[data-mode="stage"] .phtitle b{font-size:30px}
+html[data-mode="stage"] .chain{grid-template-columns:var(--cols);gap:0 8px}
+html[data-mode="stage"] .conn svg{transform:none}
+html[data-mode="stage"] .sbox{padding:9px 12px 10px}
+html[data-mode="stage"] .sbox .k{font-size:12px}
+html[data-mode="stage"] .sbox p{font-size:var(--fs,14px);line-height:1.36}
+.chain.n2,.chain.n3{--fs:17px}
+.chain.n4{--fs:16px}
+.chain.n5{--fs:15px}
+.chain.n6{--fs:14.5px}
+html[data-mode="stage"] .src{margin-top:auto;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mode="stage"] .stu{margin-top:auto}
+
+/* picture only (stage): the slide fills the whole stage */
+html[data-mode="stage"] body[data-pic="1"] .world{padding:0}
+html[data-mode="stage"] body[data-pic="1"] .bar{display:none}
+html[data-mode="stage"] body[data-pic="1"] .wmain{display:block;position:absolute;inset:0}
+html[data-mode="stage"] body[data-pic="1"] .vp{position:absolute;inset:0;width:100%;height:100%;outline:none}
+html[data-mode="stage"] body[data-pic="1"] .vp .scr{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+html[data-mode="stage"] body[data-pic="1"] .phtitle b{font-size:46px}
+html[data-mode="stage"] body[data-pic="1"] .picnav{display:flex;position:absolute;right:14px;bottom:12px;z-index:3;gap:6px;align-items:center;opacity:.5;transition:opacity .2s}
+html[data-mode="stage"] body[data-pic="1"] .picnav:hover,html[data-mode="stage"] body[data-pic="1"] .picnav:focus-within{opacity:1}
+.picnav .btn{background:rgba(10,6,32,.82)}
+.picnav .count{background:rgba(10,6,32,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--ink)}
+
+/* stage: type steps down when a world's text is longer than the slide allows (set by fitWorld) */
+html[data-mode="stage"] .world[data-tight] .idea{font-size:15px}
+html[data-mode="stage"] .world[data-tight="2"] .idea,html[data-mode="stage"] .world[data-tight="3"] .idea{font-size:14px;line-height:1.4}
+html[data-mode="stage"] .world[data-tight="2"] .card p,html[data-mode="stage"] .world[data-tight="3"] .card p{font-size:13px}
+html[data-mode="stage"] .world[data-tight="3"] .wtext h1{font-size:25px}
+html[data-mode="stage"] .world[data-tight="3"] .idea{font-size:13px}
+html[data-mode="stage"] .world[data-tight="3"] .card p{font-size:12px;line-height:1.36}
+html[data-mode="stage"] .world[data-tight="3"] .card.rem .hero{font-size:21px}
+
+/* exit quiz on the stage: picture on the left, question and answers on the right */
+html[data-mode="stage"] .quiz{padding:10px 28px 9px;gap:10px}
+html[data-mode="stage"] .quiz > *{flex:none}
+html[data-mode="stage"] .qmain{display:grid;grid-template-columns:600px minmax(0,1fr);gap:26px;align-items:start}
+html[data-mode="stage"] .qbody,html[data-mode="stage"] .qside{order:0}
+html[data-mode="stage"] .qbody{gap:11px}
+html[data-mode="stage"] .opts{gap:10px}
+html[data-mode="stage"] .qside{gap:10px}
+html[data-mode="stage"] .qside .card.rem .hero{font-size:26px}
+html[data-mode="stage"] .qcap{font-size:13.5px}
+html[data-mode="stage"] .qq{font-size:30px}
+html[data-mode="stage"] .opt{min-height:66px;padding:10px 16px;font-size:19px}
+html[data-mode="stage"] .opt .key{width:34px;height:34px;font-size:15px}
+html[data-mode="stage"] .card.verdict p{font-size:15.5px;line-height:1.4}
+html[data-mode="stage"] .qbody .idea{font-size:17px}
+html[data-mode="stage"] .review li{font-size:15px}
+html[data-mode="stage"] .score{font-size:76px}
+html[data-mode="stage"] .rank{font-size:30px}
+/* the type steps down when a question with its answers is taller than the slide (set by fitQuiz) */
+html[data-mode="stage"] .quiz[data-tight] .qq{font-size:26px}
+html[data-mode="stage"] .quiz[data-tight] .opt{min-height:54px;padding:8px 14px;font-size:17px}
+html[data-mode="stage"] .quiz[data-tight] .opts{gap:8px}
+html[data-mode="stage"] .quiz[data-tight="2"] .qq,html[data-mode="stage"] .quiz[data-tight="3"] .qq{font-size:23px}
+html[data-mode="stage"] .quiz[data-tight="2"] .opt,html[data-mode="stage"] .quiz[data-tight="3"] .opt{min-height:44px;padding:6px 12px;font-size:15px}
+html[data-mode="stage"] .quiz[data-tight="2"] .card.verdict p,html[data-mode="stage"] .quiz[data-tight="3"] .card.verdict p{font-size:14px}
+html[data-mode="stage"] .quiz[data-tight="3"] .qbody{gap:8px}
+html[data-mode="stage"] .quiz[data-tight="3"] .card.verdict p{font-size:13px;line-height:1.36}
+html[data-mode="stage"] .quiz[data-tight="3"] .review li{padding:4px 10px;font-size:13px}
+html[data-mode="stage"] .quiz[data-tight="3"] .score{font-size:56px}
+
+/* shown instead of the page when the lesson data has a mistake */
+.oops{padding:32px;max-width:760px;font-size:15px;line-height:1.5}
+.oops h1{font-family:var(--display);font-size:26px;margin-bottom:10px;color:var(--amber)}
+.oops li{margin:4px 0}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body data-view="console" data-pic="0">
+<div class="frame"><div class="stage" id="stage">
+  <section class="view console" id="console"></section>
+  <section class="view world" id="world" hidden></section>
+  <section class="view quiz" id="quiz" hidden></section>
+</div></div>
+<div id="portal" hidden aria-hidden="true"></div>
+<input type="file" id="pick" accept="image/*" hidden>
+<noscript><p style="color:#f2edff;padding:24px;font-family:sans-serif">This page needs JavaScript: it shows a wall of slides, each with a short scheme, and an exit quiz.</p></noscript>
+
+<script>
+"use strict";
+/* ================================================================================================
+   SIMULATOR GRID KIT, with an exit quiz
+   A lesson as a wall of screens. Every tile is one slide picture; a click opens its "world": the picture,
+   a short scheme, one thing to remember, one question and the sources. Dark cosmic style, 1280x720 stage
+   that scales to the window; one column on phones. Studio, shown to people who can edit the page, copies
+   each slide's image prompt and takes the finished picture back.
+
+   TO MAKE A NEW LESSON FROM THIS FILE
+   1. Copy the file. Change <title> and block 1 below. Leave block 2 (the engine) alone.
+   2. Publish it as a NEW artifact, then declare exactly these capabilities for it:
+        {"assets": {}, "db": {"rules": [{"path": "", "read": "view", "write": "admin"}]}}
+      Without them the page still works as slides; Studio then opens only with #studio and keeps a picture
+      until reload.
+   3. The owner opens the page. Studio is on: open a screen, Copy prompt, generate the picture, paste it back.
+   4. When every picture is in, copy the ids from collection "pics" into BAKED, so they show without the store.
+   The page checks block 1 when it starts and, if something is wrong, names it instead of showing the wall.
+   This copy of the engine also runs an exit quiz: QUIZ in block 1, the "exit quiz" part of block 2 and its CSS.
+   A lesson without a quiz sets QUIZ = null and behaves exactly like the plain kit.
+   ================================================================================================ */
+
+/* LESSON:BEGIN ===== block 1: the lesson. Everything a new lesson changes is here. ===== */
+
+/* A short unique name for this page. It prefixes what the page remembers in the browser. */
+const KEY = "sim-copy-code";
+
+/* ----- every visible string of the lesson -----
+   h1 may hold one <span class="acc">…</span>: the acid-green part. Keep the count in h1 and status0 right.
+   The q… strings belong to the exit quiz. qRanks: [share of right answers needed, title, one line], best first. */
+const UI = {
+  eyebrow: "Simulator · State: DNA copying",
+  h1: 'Copy the Code: <span class="acc">15 worlds</span>',
+  lede: "Pick a screen to step inside. Every world is one slide with a short scheme, one thing to remember and one question. The last screen opens the exit quiz.",
+  status0: "STATE: DNA COPYING · 15 worlds + exit quiz · pick a screen to step inside",
+  start: "CONFIRM SIMULATION STATE", startSub: "enter world 01",
+  all: "All", entering: "Entering world", slot: "picture slot",
+  back: "← Console", picOnly: "Picture only", steps: "Step by step", reveal: "Reveal ›", toConsole: "Console ›",
+  scheme: "Scheme", console: "Console", rem: "Remember", ask: "Think", sources: "Sources and links: ", clear: "clear checkmarks",
+  hint: "Keys: ← → slides · F picture only · S steps · Esc console",
+  hintStudio: "In a world: C copy prompt · N next empty + copy · paste the picture",
+  quiz: "EXIT QUIZ", quizSub: "6 questions", quizBest: "best score", quizTitle: "Exit quiz",
+  toQuiz: "Exit quiz ›", qBack: "← Back to the quiz",
+  qWord: "question", qOf: "of", qAnswers: "Answers", qHint: "Tap an answer, or press A, B, C or D. One try per question.",
+  qRight: "Correct", qWrong: "Not this time", qRightA: "Right answer", qWrongA: "Your answer",
+  qNext: "Next question ›", qFinish: "See the result ›", qAgain: "Try again", qResult: "Result", qScore: "right so far",
+  qCap: "Six questions, one try each.", qCapDone: "Simulation complete.",
+  qFrom: "From screen", qOpen: "Open screen",
+  qRanks: [
+    [1,   "Certified polymerase", "Six out of six. You copy without typos."],
+    [0.6, "Almost a polymerase",  "Proofread the ones you missed and run it again. Checking your own work is the theme of this lesson."],
+    [0,   "Back to the fork",     "Open the screens you missed, then try again. Even a polymerase needs a second pass."]
+  ]
+};
+
+/* ----- world groups -----
+   key: {name on the filter chip, tag above a world's title, glow colour}.
+   Colours of the house palette: var(--teal) var(--violet) var(--acid) var(--magenta) var(--amber). */
+const G = {
+  start:   {name: "Start",       tag: "Start",                         color: "var(--teal)"},
+  story:   {name: "The Case",    tag: "World 1 · The Case",            color: "var(--violet)"},
+  machine: {name: "The Machine", tag: "World 2 · The Machine",         color: "var(--acid)"},
+  typos:   {name: "The Typos",   tag: "World 3 · The Typos",           color: "var(--magenta)"},
+  copier:  {name: "The Copier",  tag: "World 4 · The Borrowed Copier", color: "var(--amber)"},
+  exit:    {name: "Exit",        tag: "Exit",                          color: "var(--teal)"}
+};
+
+/* ----- sources -----
+   key: [label shown under the scheme, https address]. Every address here was opened and checked on 30 Nov 2026. */
+const R = {
+  os142:   ["OpenStax Biology 2e, 14.2: DNA structure", "https://openstax.org/books/biology-2e/pages/14-2-dna-structure-and-sequencing"],
+  os143:   ["OpenStax Biology 2e, 14.3: basics of DNA replication", "https://openstax.org/books/biology-2e/pages/14-3-basics-of-dna-replication"],
+  os144:   ["OpenStax Biology 2e, 14.4: the replication machinery", "https://openstax.org/books/biology-2e/pages/14-4-dna-replication-in-prokaryotes"],
+  os145:   ["OpenStax Biology 2e, 14.5: replication in eukaryotes", "https://openstax.org/books/biology-2e/pages/14-5-dna-replication-in-eukaryotes"],
+  os146:   ["OpenStax Biology 2e, 14.6: DNA repair", "https://openstax.org/books/biology-2e/pages/14-6-dna-repair"],
+  ms1958:  ["Meselson & Stahl 1958, PNAS", "https://pmc.ncbi.nlm.nih.gov/articles/PMC528642/"],
+  embryo:  ["Embryo Project: the Meselson–Stahl experiment", "https://embryo.asu.edu/pages/meselson-stahl-experiment-1957-1958-matthew-meselson-and-franklin-stahl"],
+  pnas04:  ["PNAS 2004: Meselson and Stahl, the art of DNA replication", "https://pmc.ncbi.nlm.nih.gov/articles/PMC539798/"],
+  sender:  ["Sender, Fuchs & Milo 2016: how many cells in a body", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4991899/"],
+  hgp:     ["Human Genome Project archive: a 13-year effort", "https://doe-humangenomeproject.ornl.gov/about-the-hgp/"],
+  bn8h:    ["BioNumbers: a human genome is copied in about 8 h", "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=104136"],
+  bnfork:  ["BioNumbers: speed of a replication fork", "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=111770"],
+  fidel:   ["McCulloch & Kunkel 2008: how accurate DNA copying is", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3639319/"],
+  jonsson: ["Jónsson et al. 2017, Nature: new mutations in 1,548 families", "https://www.nature.com/articles/nature24018"],
+  chimp:   ["Chimpanzee genome, Nature 2005 (PDF)", "https://www.genome.gov/Pages/Research/DIR/Chimp_Analysis.pdf"],
+  pcr:     ["NHGRI: PCR fact sheet", "https://www.genome.gov/about-genomics/fact-sheets/Polymerase-Chain-Reaction-Fact-Sheet"],
+  mullis:  ["Kary Mullis, Nobel lecture 1993", "https://www.nobelprize.org/prizes/chemistry/1993/mullis/lecture/"],
+  usgs:    ["USGS: the Yellowstone bacterium behind PCR", "https://www.usgs.gov/observatories/yvo/news/nobel-winning-research-natural-laboratory-yellowstone"],
+  covid:   ["NHGRI: understanding COVID-19 PCR testing", "https://www.genome.gov/about-genomics/fact-sheets/Understanding-COVID-19-PCR-Testing"],
+  olalde:  ["Olalde et al. 2014: the blood attributed to Louis XVI", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3998215/"],
+  trainer: ["Trainer: Copy the Code", "https://meridian-one-jet.vercel.app/copycode.html"],
+  tree:    ["Trainer: Build a Tree", "https://meridian-one-jet.vercel.app/"]
+};
+
+/* ----- the worlds, in slide order -----
+   g     group key from G
+   name  the slide title, as drawn in the picture; up to 32 characters
+   idea  one or two sentences beside the picture; up to 200 characters
+   kind  "flow" = steps joined by arrows; "set" = parallel items; "vs" = exactly two sides
+   boxes 2 to 6 of [label, one line]. The label is a word that is also drawn in the picture.
+         Line length: up to 135 characters with 2-3 boxes, 95 with 4, 80 with 5-6, 190 for "vs".
+   rem   [a number or a short phrase, up to 27 characters; why it matters, up to 170 characters]
+   ask   one open question, up to 120 characters
+   src   keys from R, up to 7; [] for none
+   Longer text is not cut off: on the slide the type steps down to make it fit. Shorter reads better. */
+const S = [
+{ g:"start", name:"Confirm simulation state",
+  idea:"Last time you read DNA. Today you copy it. Before any cell divides, it writes a second copy of its whole DNA book. Your mission: find out how, and what happens when the copier slips.",
+  kind:"flow", boxes:[
+    ["Read it","Last lesson: how machines read the letters of DNA."],
+    ["Write it","Today: how a cell writes a second copy, letter by letter."],
+    ["Check it","At the end: an exit quiz with six questions."]],
+  rem:["15 screens","Each screen is one picture, one scheme, one number and one question. The last screen opens the exit quiz."],
+  ask:"A cell is about to divide into two. What has to happen to its DNA first, and why?",
+  src:[] },
+
+{ g:"start", name:"Mission map",
+  idea:"Four worlds on one route: a detective case from 1958, the copying machine itself, the mistakes it lets through, and the day humans borrowed the copier.",
+  kind:"flow", boxes:[
+    ["1 The Case","Three suspects, one experiment, one verdict."],
+    ["2 The Machine","Unzip, pair, weld, proofread."],
+    ["3 The Typos","What a missed mistake turns into."],
+    ["4 The Copier","A DNA photocopier in a test tube."]],
+  rem:["4 worlds","Twelve screens of story. Then the exit: six questions stand between you and the way out."],
+  ask:"Which world do you expect to be the strangest, and what do you think is inside?",
+  src:[] },
+
+{ g:"story", name:"You were one cell",
+  idea:"You began as a single cell. An adult body has about 30 trillion. Before every split, a cell copies its whole DNA book: 6 billion letters.",
+  kind:"flow", boxes:[
+    ["One cell","One fertilised egg with one complete DNA book."],
+    ["Copy","Before it divides, the cell writes a second copy of the book."],
+    ["Split","Two cells, one full book each. Then again, and again."],
+    ["30 trillion","An adult body. Red blood cells threw their book away, remember?"]],
+  rem:["13 years vs 8 hours","Reading the human genome for the first time took 13 years (1990–2003). One of your cells copies all of it in about 8 hours."],
+  ask:"Humans needed 13 years to read the book once. How can a cell copy it in hours? Guess now, check at screen 09.",
+  src:["sender","os145","bn8h","hgp"] },
+
+{ g:"story", name:"Three suspects",
+  idea:"In 1953 Watson and Crick, using Rosalind Franklin's X-ray data, showed that DNA is two paired strands. The shape hinted at how it copies. Nobody had proof. Three ideas were on the table.",
+  kind:"set", boxes:[
+    ["Keep the original","The old double strand stays whole. The copy is made of two brand-new strands."],
+    ["Half and half","The two old strands separate. Each gets a new partner, so every copy is half old."],
+    ["Patchwork","Old DNA is chopped up, and every strand ends as a mix of old and new pieces."]],
+  rem:["1953 → 1958","The double helix was published in 1953. The experiment that showed how it copies came five years later."],
+  ask:"Each idea predicts something different about the copies. What could you measure to tell them apart?",
+  src:["os142","os143","embryo"] },
+
+{ g:"story", name:"Pasadena, 1958",
+  idea:"At Caltech, Matthew Meselson and Franklin Stahl fed bacteria heavy nitrogen, then switched them to normal food. After each generation they spun the DNA to see how heavy it was.",
+  kind:"flow", boxes:[
+    ["Heavy food","Bacteria build DNA from heavy nitrogen. All of their DNA is heavy."],
+    ["Light food","Switch to normal nitrogen. From now on, every new strand is light."],
+    ["Spin","In a spinning tube, heavy DNA settles lower than light DNA."],
+    ["Read the bands","The height of a band tells what the DNA is made of."]],
+  rem:["44,770 turns a minute","The centrifuge ran for 20 hours and pressed on the DNA with about 140,000 times the force of gravity."],
+  ask:"After one generation on light food, what band would each of the three suspects predict?",
+  src:["ms1958","embryo","pnas04"] },
+
+{ g:"story", name:"The verdict",
+  idea:"Generation 1: one band, exactly in the middle. Generation 2: two bands, middle and light. Only one of the three suspects predicts both results.",
+  kind:"flow", boxes:[
+    ["Generation 0","All DNA heavy: one low band."],
+    ["Generation 1","One band, in the middle. The heavy band is gone, so “Keep the original” is out."],
+    ["Generation 2","Two bands: middle and light. “Patchwork” predicted a single band, so it is out."],
+    ["Half old, half new","Each double helix = one old strand + one new strand."]],
+  rem:["Half old, half new","True for every DNA double helix in your body: one strand was the template, the other was built on it. Textbooks say semi-conservative."],
+  ask:"What would the bands look like after three generations? Draw the tube.",
+  src:["os143","ms1958"] },
+
+{ g:"machine", name:"Unzip",
+  idea:"Copying starts by opening the ladder. A motor called helicase drives between the two strands and forces them apart, burning fuel as it goes.",
+  kind:"flow", boxes:[
+    ["Helicase","A wedge-shaped motor. It pushes the two strands apart."],
+    ["Weak bonds","The rungs are held by hydrogen bonds: easy to open, easy to close."],
+    ["ATP","The cell's battery. Helicase burns it to keep moving."],
+    ["The fork","The open Y behind the motor. This is where copying happens."]],
+  rem:["2 bonds vs 3","A pairs with T through two weak bonds, G pairs with C through three. Stretches rich in G and C are harder to open."],
+  ask:"The rungs of the ladder are weak, but its side rails are strong. Why is that a good design?",
+  src:["os144","os142"] },
+
+{ g:"machine", name:"Pair",
+  idea:"Each open strand is a template. Loose letters drift in, and only the right partner fits: A with T, G with C. Shape decides, like puzzle pieces.",
+  kind:"set", boxes:[
+    ["A + T","Always partners. Two weak bonds."],
+    ["G + C","Always partners. Three weak bonds."],
+    ["Template","The old strand decides which letter comes next."],
+    ["Wrong fit","A wrong letter does not sit flat in its slot and is usually pushed out."]],
+  rem:["One strand is enough","Every letter has exactly one partner, so a single strand holds all the information needed to rebuild the other."],
+  ask:"The old strand reads G\u00a0C\u00a0T\u00a0A\u00a0A\u00a0C. What must the new strand read?",
+  src:["os142","os143"] },
+
+{ g:"machine", name:"Weld",
+  idea:"Pairing only holds a letter in place. DNA polymerase welds it into the new strand's backbone with a strong bond, one letter after another, and only in one direction.",
+  kind:"flow", boxes:[
+    ["Polymerase","The welder. It rides the old strand and adds one letter at a time."],
+    ["Strong bond","Each letter is welded into the backbone. This bond does not let go."],
+    ["One way","It can only build in one direction, so one new strand is made in pieces."],
+    ["Ligase","The stitcher. It joins the pieces into one unbroken strand."]],
+  rem:["≈ 50 letters a second","The speed of one copying fork in a human cell. A bacterium manages about 1,000 letters a second."],
+  ask:"From one start point, a chromosome would take at least 20 days. The whole job takes 8 hours. How?",
+  src:["os144","os145","bnfork"] },
+
+{ g:"machine", name:"Proofread",
+  idea:"The welder checks every letter it has just added. If the new pair sits crooked, it backs up one step, cuts the wrong letter out and tries again.",
+  kind:"flow", boxes:[
+    ["Check","After every letter: does the new pair sit straight?"],
+    ["Back up","A crooked pair stops the welder. It reverses one step."],
+    ["Cut out","The wrong letter is snipped off the end of the new strand."],
+    ["Try again","The right letter goes in, and copying carries on."]],
+  rem:["< 1 in a billion","Wrong letters left after proofreading and a second repair crew. Without any checking: roughly 1 in 10,000 to 100,000."],
+  ask:"A cell copies 6 billion letters with fewer than 1 mistake per billion. How many typos per copy, at most?",
+  src:["os146","fidel"] },
+
+{ g:"typos", name:"The typo that got away",
+  idea:"Almost every mistake is caught. A few slip past all the checks. At the next round of copying the wrong letter gets a matching partner, and nothing looks wrong any more. That is a mutation.",
+  kind:"flow", boxes:[
+    ["Missed","One wrong letter slips past proofreading and repair."],
+    ["Copied again","Next round, the wrong letter gets its own matching partner."],
+    ["Mutation","Both strands now agree. No repair crew can spot the change."],
+    ["Passed on","Every cell that descends from this one carries it."]],
+  rem:["≈ 70 new typos","Each baby carries about 70 DNA changes that neither parent has (Iceland, 1,548 families, 2017). Most have no visible effect."],
+  ask:"Is a mutation always bad? Think of a changed letter that does nothing, one that harms, one that helps.",
+  src:["jonsson","os146"] },
+
+{ g:"typos", name:"Typos tick like a clock",
+  idea:"Two groups split and stop mixing. Each collects its own typos, generation after generation. Count the differences today and you can estimate how long ago they split.",
+  kind:"flow", boxes:[
+    ["Same start","One population, one DNA text."],
+    ["Split","Two groups. Each copies its DNA on its own."],
+    ["Different typos","Each line collects its own changes. The gap only grows."],
+    ["Count","Fewer differences: closer relatives. More: an older split."]],
+  rem:["1.23%","Line up human and chimpanzee DNA and about 1 letter in 100 differs: some 35 million single-letter changes (2005 genome comparison)."],
+  ask:"Two species differ by 2 letters, two others by 12. Which pair split longer ago, and how do you know?",
+  src:["chimp","tree"] },
+
+{ g:"copier", name:"Copier in a tube",
+  idea:"In the 1980s, on a Friday-night drive in California, chemist Kary Mullis saw how to run the cell's copier in a test tube: heat, cool, copy, repeat. The method is called PCR.",
+  kind:"flow", boxes:[
+    ["Heat","Heat makes the two strands fall apart. No helicase needed."],
+    ["Cool","Short starter pieces (primers) pair with the stretch you want."],
+    ["Copy","A heat-proof polymerase from a hot-spring bacterium welds new strands."],
+    ["Repeat","Every round doubles the number of copies."]],
+  rem:["30 rounds ≈ 1 billion","Doubling 30 times turns one piece of DNA into about a billion copies in a few hours. Nobel Prize in Chemistry, 1993."],
+  ask:"Thirty doublings give about a billion. How many doublings would give a trillion?",
+  src:["pcr","mullis","usgs"] },
+
+{ g:"copier", name:"What the copier unlocked",
+  idea:"A sample with almost no DNA becomes a sample with plenty. That one trick opened door after door.",
+  kind:"set", boxes:[
+    ["Virus tests","A COVID-19 PCR test copies a stretch of the virus's code until a machine can see it."],
+    ["DNA fingerprints","A tiny trace from a crime scene is copied until there is enough to compare."],
+    ["Disease genes","Doctors copy one gene to check it for a harmful change."],
+    ["The king's blood","The first tests on the 1793 handkerchief copied small target pieces by PCR."]],
+  rem:["20 to 30 rounds","A COVID-19 PCR test first turns the virus's RNA into DNA, then copies one chosen stretch 20 to 30 times over."],
+  ask:"Which of the four doors matters most to you? What would be impossible without the copier?",
+  src:["covid","pcr","olalde"] },
+
+{ g:"exit", name:"Exit simulation",
+  idea:"Four worlds done. One gate left: six questions. Answer them all and you may call yourself a polymerase.",
+  kind:"flow", boxes:[
+    ["The Case","1958: every DNA copy is half old, half new."],
+    ["The Machine","Unzip, pair, weld, proofread."],
+    ["The Typos","A missed mistake becomes a mutation, and mutations tick like a clock."],
+    ["The Copier","Heat, cool, copy, repeat: a billion copies in a tube."]],
+  rem:["6 questions","The exit quiz. After each answer you see the screen it comes from. Missed one? Open that screen, then try the quiz again."],
+  ask:"Which screen would you explain to a friend first, and what would you draw for them?",
+  src:["trainer","tree"] }
+];
+
+/* ----- the exit quiz -----
+   Opens after the last world and from the EXIT QUIZ button on the wall. Use QUIZ = null for a lesson without one.
+   items: 1 to 12 questions, shown one at a time, one try each.
+     world  the number of the screen the question comes from; its picture appears after the answer
+     q      the question, up to 110 characters
+     opts   2 to 4 answers, up to 60 characters each
+     a      the position of the right answer in opts, counted from 0
+     why    one or two sentences shown after the answer, up to 200 characters
+   Spread the right answers over the positions. Also keep UI.quizSub, UI.qCap and the rem of the last world in step. */
+const QUIZ = {
+  items: [
+    { world: 6,
+      q: "After ONE generation on light food, where did Meselson and Stahl find the DNA?",
+      opts: ["One band, in the middle", "Two bands: one heavy, one light", "One band, still heavy", "One band, all light"],
+      a: 0,
+      why: "Every double helix had one old heavy strand and one new light strand, so all of it sat in the middle. A heavy band plus a light band would have meant “Keep the original”." },
+    { world: 8,
+      q: "The old strand reads A\u00a0T\u00a0G\u00a0C\u00a0C\u00a0A. Which new strand pairs with it?",
+      opts: ["A\u00a0T\u00a0G\u00a0C\u00a0C\u00a0A", "T\u00a0A\u00a0C\u00a0G\u00a0G\u00a0T", "T\u00a0A\u00a0G\u00a0C\u00a0C\u00a0T", "C\u00a0G\u00a0T\u00a0A\u00a0A\u00a0C"],
+      a: 1,
+      why: "A pairs with T, G pairs with C. Swap every letter for its partner and you get T\u00a0A\u00a0C\u00a0G\u00a0G\u00a0T." },
+    { world: 7,
+      q: "Which machine opens the DNA ladder, and what does it burn?",
+      opts: ["Polymerase, and it burns sugar", "Ligase, and it burns nothing", "Helicase, and it burns ATP", "No machine: the ladder falls open by itself"],
+      a: 2,
+      why: "Helicase is the wedge motor. Pushing the two strands apart costs energy, and helicase pays in ATP." },
+    { world: 10,
+      q: "The welder notices that the last letter sits crooked. What happens next?",
+      opts: ["It welds harder so the letter stays", "It backs up, cuts the letter out and tries again", "It throws away the whole new strand", "It changes the old strand to match"],
+      a: 1,
+      why: "Proofreading removes only the last letter of the new strand. The old strand is the template and is never edited." },
+    { world: 12,
+      q: "Species X and Y differ by 3 letters. Species X and Z differ by 15. What is the best guess?",
+      opts: ["X and Z are the closest relatives", "All three split at the same moment", "Z copies its DNA more carefully", "X and Y split more recently than X and Z"],
+      a: 3,
+      why: "Typos pile up with time. Fewer differences means less time since the split, so X and Y are the closer relatives." },
+    { world: 13,
+      q: "PCR doubles the DNA in every round. You start with 1 copy. How many after 10 rounds?",
+      opts: ["20", "100", "1,024", "10 billion"],
+      a: 2,
+      why: "Double ten times: 2, 4, 8, 16 and on to 1,024. Thirty rounds give about a billion." }
+  ]
+};
+
+/* ----- image prompts, one per world, in the same order -----
+   A full prompt is PROMPT_STYLE, the scene and the labels, joined by blank lines.
+   PROMPT_STYLE  the same first paragraph for every picture of a series: it fixes the look.
+   scene         "Scene: ..." what is drawn. Original characters only, no named shows or brands.
+   labels        "Labels: ..." every piece of text in the picture, in double quotes and capitals: the slide
+                 title and the labels of the scheme boxes. The slides add no captions of their own.
+   note          what to check on the result (counts, positions, tone). "" for none. If the picture needs an
+                 attached reference image, say "reference" in the note: copying then reminds about it.
+   PROMPT_PREFIX starts every prompt after the first when the whole series is generated in one chat.
+   CHECK_ALL     the check that applies to every picture.
+   Visual code of this series: DNA is a twisted rope ladder whose rungs are pairs of puzzle-piece letter tiles;
+   old strands are dull purple, new strands acid green, a typo is violet; helicase is the wedge-shaped motor robot,
+   polymerase the welder robot, ligase the stitcher robot.
+   Characters of this series, spelled out in every scene that uses them, because a bare "robot" or "scientist" in this
+   style comes back looking like a character from a known cartoon: the series robot is a squat boxy riveted machine
+   with a square head, three round eyes of different sizes and two short antennae (as drawn on slide 13); the helicase
+   is a headless steel wedge on tracks with two headlamp eyes; crowds are hairless blob creatures; there are no humans
+   except the avatar on the first and last slides and the two invented scientists of slide 05. */
+const PROMPT_STYLE = "Hand-drawn dark cosmic sci-fi cartoon, irreverent adult animated science comedy look: wobbly uneven outlines, flat cel shading, characters with huge mismatched bulging eyes and tiny pupils, exaggerated expressions, stray sweat droplets, deep-space background in near-black indigo and violet with faint stars and nebula haze, neon acid-green and portal-teal glows, vivid purple accents, dramatic rim lighting on characters, retro glowing lab machinery, widescreen 16:9. The only text allowed in the image is the labels listed at the end, rendered as crisp glowing all-caps signs in a clean rounded sci-fi sans-serif, spelled exactly as written; no other text, letters or numbers anywhere.";
+const PROMPT_PREFIX = "Same drawing style as before. This is a new scene with a new background: draw only the characters and objects described below, exactly as described.";
+const CHECK_ALL = "Every label is spelled exactly as in the prompt, with no extra text or numbers. If a character looks like one from a known cartoon, regenerate.";
+const PROMPTS = [
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only as the reference for the avatar's face, hair and goggles. Interior of a spaceship cockpit seen from the pilot's seat. A wide curved monitor fills the upper two thirds of the picture. On the left of the monitor, a grid of about twenty small circular world thumbnails; exactly one of them, a planet wrapped in a glowing twisted rope ladder of DNA, is marked with a big glowing turquoise checkmark, and several others carry red X marks. On the right of the monitor, an avatar profile card shows a cartoon woman chest-up: wavy shoulder-length blonde hair, alert friendly expression, brass steampunk goggles with one green lens resting at her collar, a white doctor's coat and a stethoscope around her neck. Below the monitor, a purple control console with one big square glowing button. A pink-gloved cartoon hand reaches in from the bottom edge and presses the button; the fingertip must not cover any letters.`,
+ labels: `Labels: on the monitor above the grid "STATE: DNA COPYING" and directly beneath it "CONFIRMED?"; beside the avatar card "ENGAGE AVATAR LINK?"; under the avatar card "AVATAR PROFILE: DR. INFECTIONISTA"; on the big button "CONFIRM SIMULATION STATE".`,
+ note: "Attach your avatar reference. Exactly one thumbnail carries the checkmark. The fingertip does not cover the letters on the button."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. A glowing holographic star map floats above a round console table. Exactly four small worlds sit on one dotted route that curves from left to right. First, a planet shaped like a detective's magnifying glass, with a striped test tube seen through its lens. Second, a planet shaped like a half-open zipper, with tiny cranes working along its teeth. Third, a planet shaped like an alarm clock whose face is a ring of blank keys, one key bent out of line. Fourth, a planet shaped like a corked test tube glowing from inside, with a small photocopier lid on top. A small arrow-shaped ship icon waits at the start of the route. Two wide-eyed crew creatures lean over the table and study the map.`,
+ labels: `Labels: title at the top "MISSION MAP"; under the four worlds, in order from left to right, "1 THE CASE", "2 THE MACHINE", "3 THE TYPOS", "4 THE COPIER".`,
+ note: "Exactly four worlds on one dotted route, labels in this order."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. One scene that reads from left to right as four stages joined by glowing arrows. First: a single round cell creature with a bulging-eyed face hugs one thick glowing book. Second: the same cell holds two identical glowing books, the second one still sliding out of a small copier beam. Third: the cell has pinched into two smaller cells, each holding one book and waving. Fourth, on the right and much larger: the standing silhouette of a child built entirely from thousands of tiny glowing cell dots, with no face details.`,
+ labels: `Labels: title at the top "YOU WERE ONE CELL"; one caption under each stage, in order from left to right, "ONE CELL", "COPY", "SPLIT", "30 TRILLION".`,
+ note: "Four stages from left to right. The books carry no text. The figure on the right is a plain silhouette made of dots."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. A police-style line-up against a wall with horizontal height lines and no numbers on the wall. Exactly three suspects stand in a row; each suspect is a pair of small twisted rope-ladder creatures with thin arms, legs and bulging eyes, holding one shared placard. Old strands are dull purple, new strands are bright acid green. First suspect: one ladder is purple all over and the other ladder is green all over. Second suspect: each of its two ladders has one purple side rail and one green side rail. Third suspect: both ladders are a patchwork of short purple and green pieces along both rails. In the foreground, seen from behind, a detective robot in a trench coat holds a magnifying glass and scratches its head, undecided. Nothing marks any suspect as guilty or innocent: no checkmarks, no crosses, no spotlight on anyone.`,
+ labels: `Labels: title at the top "THREE SUSPECTS"; on the three placards, in order from left to right, "KEEP THE ORIGINAL", "HALF AND HALF", "PATCHWORK"; a small colour key in one corner, "OLD" next to a purple swatch and "NEW" next to a green swatch.`,
+ note: "Exactly three suspects. Left: one all-purple ladder and one all-green ladder. Middle: each ladder has one purple and one green rail. Right: both ladders in patches. Nobody is marked guilty."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. A basement laboratory with pipes, dials without numbers and one swinging lamp, read from left to right as four stations. First: a glass flask in which chubby bacteria creatures eat from a bowl of tiny dumbbell-shaped weights; the bacteria and the small rope ladders inside them glow dull purple. Second: the same bacteria in a second flask eat from a bowl of tiny feathers, and the new halves of the ladders inside them glow acid green. Third: a huge drum-shaped centrifuge spins with motion streaks and rattling bolts, while two invented young scientist characters with made-up cartoon faces, not resembling any real people, hold on to their goggles. Fourth: a tall thin glass tube stands in a lit holder with one glowing band across it, and a small robot points a magnifying lens at the band.`,
+ labels: `Labels: title at the top "PASADENA, 1958"; one sign at each station, in order from left to right, "HEAVY FOOD", "LIGHT FOOD", "SPIN", "READ THE BANDS".`,
+ note: "Four stations in this order. The two scientists are invented characters. No numbers on the dials."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. There are no humans and no robots anywhere in this picture. An open-air courtroom on a stone platform floating in deep space. On the evidence table in the centre stand exactly three tall thin glass tubes in a row. First tube: one glowing purple band near the bottom. Second tube: one glowing band exactly in the middle, half purple and half green. Third tube: two glowing bands, one in the middle, half purple and half green, and one near the top, acid green. Behind the table sits the judge: a huge jelly-like alien blob with one big eye and a tiny white judge's wig, banging a gavel with a stubby arm. On the right, behind a low wooden railing, stand the three pairs of rope-ladder suspects: the pair with one all-purple and one all-green ladder and the patchwork pair hang their heads, while the pair whose ladders each have one purple rail and one green rail steps forward, grinning. On the left a gallery of small round hairless blob creatures, some with one eye and some with three, gasps with tiny hands on their cheeks.`,
+ labels: `Labels: title at the top "THE VERDICT"; under the three tubes, in order from left to right, "GENERATION 0", "GENERATION 1", "GENERATION 2"; a big glowing stamp across the lower part of the picture "HALF OLD, HALF NEW"; a small colour key in one corner, "OLD" next to a purple swatch and "NEW" next to a green swatch.`,
+ note: "Exactly three tubes: a band at the bottom; a band in the middle; two bands, middle and top. No humans and no robots: the judge is the one-eyed blob in a wig, the gallery is hairless blobs. The stamp reads HALF OLD, HALF NEW."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only for the design of the wedge-shaped motor robot. There are no humans anywhere, and no room or furniture: the scene floats in open deep space. One giant twisted rope ladder of DNA runs across the picture from left to right; its rungs are pairs of interlocking puzzle-piece tiles. A burly motor robot on caterpillar tracks drives into the ladder from the left and forces the two side rails apart, so the ladder opens into a wide Y behind it. The robot is all machine: its whole body is one riveted steel wedge like a snowplough blade, with two round headlamp eyes of different sizes set straight into the wedge and a small exhaust pipe on top; it has no separate head, no hair and no human face. Just ahead of its nose the rungs are still joined in the middle by small dotted sparks, and the nearest sparks are popping apart. The robot wears a belt of small glowing battery cells and flings a spent grey one behind it with a small claw arm. Sweat flies from its headlamp eyes. It is the only character in the picture.`,
+ labels: `Labels: title at the top "UNZIP"; on the robot's side "HELICASE"; next to the dotted sparks "WEAK BONDS"; on the belt of batteries "ATP"; at the open Y behind the robot "THE FORK". The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "Optional reference: your READING IT / WRITING IT slide, for the wedge robot. The ladder is closed ahead of the robot and open behind it. The robot has no head of its own: two headlamp eyes sit on the wedge. Nothing behind it but space."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. A close-up of one opened strand of the DNA ladder: a dull purple side rail runs across the lower half of the picture, with a row of puzzle-piece letter tiles standing on it, each tile with a differently shaped notch on top. Loose glowing green letter tiles drift down from above in a slow queue. Where a drifting tile meets its partner the two click together: one finished pair is joined by exactly two glowing prongs, another finished pair by exactly three glowing prongs, and a small lamp above each finished pair shines green. One drifting tile with the wrong shape bounces off on a coiled spring, looking offended. Two small lab creatures watch with clipboards.`,
+ labels: `Labels: title at the top "PAIR"; beside the two-prong pair "A + T"; beside the three-prong pair "G + C"; along the purple rail "TEMPLATE"; next to the bouncing tile "WRONG FIT". The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "The A + T pair has two prongs, the G + C pair has three. Tiles show only the letters A, T, G and C."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only for the design of the welder robot. There are no humans anywhere, and no room or furniture: the scene floats in open deep space. The open fork of the DNA ladder seen from the side; small in the far distance the motor robot, a headless riveted steel wedge on caterpillar tracks with two headlamp eyes, is still opening the ladder. Two new acid-green strands are being built on the two old purple strands. On the upper strand rides the welder robot: a squat boxy riveted machine with a square head, three round eyes of different sizes, two short antennae and a welding mask pushed up on its forehead; it has no visor over its eyes and no grille of teeth. It rides a conveyor belt that moves in one direction only; with a torch it welds each newly paired letter tile onto a glowing green backbone rail, and a bright white-violet spark flies at the join. Arrows painted on the conveyor all point the same way. On the lower strand, the new green strand exists only as three short separate pieces with clear gaps between them, and a small stitcher robot, a little box on one wheel with a single round eye and a needle-and-thread arm, is sewing one gap shut. These three machines are the only characters in the picture.`,
+ labels: `Labels: title at the top "WELD"; on the welder robot "POLYMERASE"; at the bright spark "STRONG BOND"; on a road sign beside the conveyor "ONE WAY"; on the stitcher robot "LIGASE". Each label appears exactly once. The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "Reference: your finished slide 13, for the welder robot. One welder and one stitcher. The lower new strand is in separate pieces with gaps, and the stitcher closes one gap. STRONG BOND appears once."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only for the design of the welder robot. A comic strip of exactly four equal panels in one row, each showing the same welder robot at the end of the new acid-green strand: a squat boxy riveted machine with a square head, three round eyes of different sizes and two short antennae, with no visor over its eyes and no grille of teeth. It is the only character in the strip, and every panel has the same plain deep-space background: no room, no furniture, no humans. Panel one: the robot peers through a magnifying lens at the last pair of letter tiles, which sits crooked, and a red warning lamp flashes. Panel two: the robot rolls one step backwards along the rail, eyes wide. Panel three: with a small pair of cutters it snips the crooked tile off the end of the new strand, and the tile tumbles away. Panel four: a tile of the right shape clicks into place, a green lamp shines, and the robot gives a thumbs up.`,
+ labels: `Labels: title at the top "PROOFREAD"; one caption under each panel, in order from left to right, "CHECK", "BACK UP", "CUT OUT", "TRY AGAIN". The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "Reference: your finished slide 13, for the welder robot. Exactly four panels, captions in this order. Only the new green strand is cut, never the old purple one. The same square-headed, three-eyed robot in all four panels."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only for the design of the welder robot. A storyboard of exactly four scenes in one row, set on the DNA ladder against a plain deep-space background: no room, no furniture, no humans. Scene one: a small crooked violet letter tile with shifty eyes tiptoes along the new strand, past the welder robot dozing at its post, a squat boxy riveted machine with a square head, three round eyes of different sizes and two short antennae, with no visor and no grille of teeth, and past a repair drone, a small flying toolbox with one round eye, looking the other way through binoculars. Scene two, with no characters: at the next round of copying, a fresh tile clicks in opposite the violet tile as its perfect partner. Scene three: the finished ladder looks tidy, and the one violet rung glows quietly among the green and purple ones. Scene four: two cheerful cell creatures wave, and each carries a small ladder with the same violet rung.`,
+ labels: `Labels: title at the top "THE TYPO THAT GOT AWAY"; one caption under each scene, in order from left to right, "MISSED", "COPIED AGAIN", "MUTATION", "PASSED ON". The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "Reference: your finished slide 13, for the welder robot. Exactly four scenes. The same violet rung appears in scenes two, three and four. Robots only in scene one."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. At the top centre, one glowing ribbon of puzzle-piece letter tiles comes down and divides into two ribbons that run to two small floating islands, one on the left and one on the right. On each island a clanking printing press prints its ribbon again and again, and the ribbon grows longer toward the bottom of the picture. The presses run by themselves: nobody operates them, and there are no characters on the islands. On both ribbons a few tiles glow violet instead of green, and the violet tiles sit in different places on the left ribbon and on the right ribbon. Between the islands hangs a large clock with no numerals, whose two hands are short DNA ladders. In the foreground stands the only character in the picture, a counting robot: a squat boxy riveted machine with a square head, three round eyes of different sizes and two short antennae, with no visor and no grille of teeth; it holds the two ribbon ends side by side and counts the violet tiles on a clipboard.`,
+ labels: `Labels: title at the top "TYPOS TICK LIKE A CLOCK"; where the ribbon is still single "SAME START"; at the point where it divides "SPLIT"; next to the violet tiles "DIFFERENT TYPOS"; on the robot's clipboard "COUNT". Each label appears exactly once. The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "The violet tiles sit in different places on the two ribbons. The clock face has no numerals. One robot only, in the foreground; nobody at the presses. DIFFERENT TYPOS appears once."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. One giant glowing test tube stands in the centre like a machine, and around it four small stations form a loop joined by one big circular arrow that runs clockwise. First station, at the top: a row of flames heats a short DNA ladder, and its two rails drift apart. Second station, on the right: a fan blowing snowflakes cools the single rails, and short starter pieces of two or three tiles snap onto them. Third station, at the bottom: a welder robot in a tiny fireproof suit welds new acid-green tiles along a rail. Fourth station, on the left: the big arrow turns back toward the top beside piles of finished ladders that double from pile to pile: one, two, four, eight. Far in the background, a tiny car with headlights drives along a winding night road under the stars.`,
+ labels: `Labels: title at the top "COPIER IN A TUBE"; at the four stations, clockwise from the top, "HEAT", "COOL", "COPY", "REPEAT"; on a glowing counter beside the tube "30 ROUNDS = 1 BILLION". The puzzle tiles may carry only the single letters "A", "T", "G" and "C".`,
+ note: "Four stations in a clockwise loop. The piles double: one, two, four, eight ladders. The counter reads 30 ROUNDS = 1 BILLION."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. A wall of exactly four glowing circular portals in a dark cosmic lab. In front of them stands a three-eyed lab creature in a white coat, an invented alien and not a human scientist, with its arms thrown wide. Through the first portal: a cotton swab beside a round spiky virus creature caught in a spotlight. Through the second portal: a detective robot holding up a sealed evidence bag in front of a pattern of glowing horizontal bands. Through the third portal: a doctor robot shining a lamp on one short stretch of a DNA ladder where a single rung glows red. Through the fourth portal: a dried pear-shaped gourd with burned-in ornaments on a museum pedestal, with a stiff old handkerchief lying beside it; nothing graphic.`,
+ labels: `Labels: title at the top "WHAT THE COPIER UNLOCKED"; under the four portals, in order from left to right, "VIRUS TESTS", "DNA FINGERPRINTS", "DISEASE GENES", "THE KING'S BLOOD".`,
+ note: "Exactly four portals, labels in this order. The presenter is the three-eyed alien, not a human scientist."},
+
+{scene: `Scene: Educational illustration for a middle-school biology lesson about how DNA is copied, original character designs only. If a reference image is attached, use it only as the reference for the avatar's face, hair and goggles. The same spaceship cockpit as on the opening slide, seen from the pilot's seat. The wide curved monitor now shows exactly four world thumbnails in a row: a planet shaped like a magnifying glass, a planet shaped like a half-open zipper, a planet shaped like an alarm clock, and a planet shaped like a corked test tube. Every one of the four carries a glowing turquoise checkmark. On the right of the monitor, the avatar card shows the cartoon woman chest-up: wavy shoulder-length blonde hair, friendly smile, brass steampunk goggles with one green lens resting at her collar, a white doctor's coat and a stethoscope; she waves goodbye. On the purple console below there is one big square glowing button, and a pink-gloved cartoon hand hovers just above it without covering any letters. A small printer on the console prints a ticket.`,
+ labels: `Labels: on the monitor above the thumbnails "SIMULATION COMPLETE"; under the four thumbnails, in order from left to right, "THE CASE", "THE MACHINE", "THE TYPOS", "THE COPIER"; under the avatar card "AVATAR: DR. INFECTIONISTA"; on the big button "EXIT SIMULATION"; on the printed ticket "EXIT QUIZ: 6 QUESTIONS".`,
+ note: "Attach your avatar reference. Exactly four thumbnails, all with checkmarks."}
+];
+/* LESSON:END */
+
+/* ===== block 2: the engine. Nothing below changes from lesson to lesson, except BAKED, PICS and PICDIR. ===== */
+
+/* ===== pictures =====
+   Every slide has one 16:9 picture in two sizes: 640 px wide for the wall of screens, 1920 px for a world.
+   A picture can come from three places, tried in this order (see picOf):
+   1. the page's shared store, filled from Studio in the browser: uploaded assets, their ids in collection "pics";
+   2. BAKED: asset ids written into this file ({7: {l: "largeId", s: "smallId"}}), so they show without the store;
+   3. files beside this page, PICDIR + slide-NN-640.jpg and PICDIR + slide-NN-1920.jpg, for the slides listed in PICS.
+   A slide with no picture shows a stand-by portal. */
+const PICS = new Set([1, 2, 3, 4, 5, 8, 13, 14, 15]);
+const PICDIR = "slides/copycode-simulator/";
+const BAKED = {};
+const pad = n => String(n).padStart(2, "0");
+
+/* ===== state ===== */
+let VIEW = "console", CUR = 0, FILTER = "all", STEPMODE = false, STEP = 0, MAXSTEP = 0, PIC = false, lastRouted = null, uid = 0;
+const VISITED = new Set();
+try{ JSON.parse(localStorage.getItem(KEY + "-visited") || "[]").forEach(n => { if(n >= 1 && n <= S.length) VISITED.add(n); }); }catch(e){}
+function saveVisited(){ try{ localStorage.setItem(KEY + "-visited", JSON.stringify([...VISITED])); }catch(e){} }
+
+/* ===== where a slide's picture comes from ===== */
+let REMOTE = {};          // shared store: slide number -> {l, s, w, h}; l and s are asset ids (large, small)
+const LOCAL = {};         // this tab only: slide number -> {l, s}, object URLs of a picture just added
+let STUDIO_OK = false, STUDIO = false;
+const okId = v => typeof v === "string" && /^[^\s\/\\?#]{8,200}$/.test(v) && v.indexOf("..") < 0;   // an opaque asset id, safe to put after /_blob/
+function keepPic(v){ return v && okId(v.l) && okId(v.s) ? {l: v.l, s: v.s, w: +v.w || 0, h: +v.h || 0} : null; }
+try{   // the store's contents as last seen, so pictures show at once on the next visit
+  const c = JSON.parse(localStorage.getItem(KEY + "-pics") || "{}");
+  for(const k in c){ const n = +k, v = keepPic(c[k]); if(v && n >= 1 && n <= S.length) REMOTE[n] = v; }
+}catch(e){}
+function picOf(n){
+  if(LOCAL[n]) return LOCAL[n];
+  const r = keepPic(REMOTE[n]) || keepPic(BAKED[n]);
+  if(r) return {l: "/_blob/" + r.l, s: "/_blob/" + r.s};
+  if(PICS.has(n)) return {l: PICDIR + "slide-" + pad(n) + "-1920.jpg", s: PICDIR + "slide-" + pad(n) + "-640.jpg"};
+  return null;
+}
+const imgSrc = (n, big) => { const p = picOf(n); return p ? (big ? p.l : p.s) : null; };
+const picCount = () => S.reduce((k, _, i) => k + (picOf(i + 1) ? 1 : 0), 0);
+
+/* ===== helpers ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const tint = (el, g) => { if(G[g] && G[g].color) el.style.setProperty("--g", G[g].color); return el; };   // a group's glow colour
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v = attrs[k];
+    if(v == null || v === false) continue;
+    if(k === "class") el.className = v;
+    else if(k === "html") el.innerHTML = v;
+    else if(k.slice(0,2) === "on") el.addEventListener(k.slice(2), v);
+    else if(v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, v);
+  }
+  for(const kid of kids.flat()){
+    if(kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const ARROW = '<svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 8h23m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* the stand-by portal shown until a slide's picture is in place */
+function placeholderSVG(n, bare){
+  const id = ++uid, cx = 80, cy = bare ? 38 : 46, r = 20 + (n * 5) % 7;
+  let stars = "";
+  for(let i = 0; i < 14; i++){
+    const x = (n * 37 + i * 61) % 150 + 5, y = (n * 23 + i * 41) % 80 + 5;
+    if(Math.hypot(x - cx, y - cy) > r + 9) stars += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.7 : 1.2}" fill="${i % 4 ? "#cfc6ff" : "#9ff3ea"}"/>`;
+  }
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><radialGradient id="pg${id}"><stop offset="0" stop-color="#2c1b7c"/><stop offset=".6" stop-color="#170c48"/><stop offset="1" stop-color="#07041a"/></radialGradient></defs>
+<rect width="160" height="90" fill="#07041a"/><circle cx="${cx}" cy="${cy}" r="64" fill="url(#pg${id})" opacity=".85"/>${stars}
+<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="none" style="stroke:var(--g)" stroke-width="1" opacity=".35"/>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0b0626" style="stroke:var(--g)" stroke-width="1.6"/>
+<circle cx="${cx}" cy="${cy}" r="${r - 5}" fill="none" style="stroke:var(--g)" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>
+<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-family="'Exo 2',system-ui,sans-serif" font-size="14" font-weight="800" fill="#f2edff">${pad(n)}</text></svg>`;
+}
+function screenNode(n, big){
+  const s = S[n - 1], src = imgSrc(n, false);
+  const box = h("span", {class: "scr", html: placeholderSVG(n, big && !src)});
+  if(src){
+    const im = h("img", {src, alt: big ? `Slide ${n}: ${s.name}` : "", decoding: "async"});
+    im.addEventListener("error", () => im.remove());
+    box.append(im);
+    if(big){   // a sharper copy fades in over the small one once it has loaded
+      const hi = h("img", {class: "hi", src: imgSrc(n, true), alt: "", decoding: "async"});
+      hi.addEventListener("load", () => hi.classList.add("on"));
+      hi.addEventListener("error", () => hi.remove());
+      box.append(hi);
+    }
+  } else if(big){
+    box.append(h("span", {class: "phtitle"}, h("b", null, s.name.toUpperCase()), h("i", null, STUDIO ? "paste · drop a file · or click to upload" : UI.slot + " " + pad(n))));
+  }
+  return box;
+}
+
+/* ===== console ===== */
+function tileNode(n){
+  const s = S[n - 1], dim = FILTER !== "all" && s.g !== FILTER;
+  const say = `${pad(n)} · ${G[s.g].name.toUpperCase()} · ${s.name}`;
+  const scr = screenNode(n);
+  scr.append(h("span", {class: "num"}, pad(n)));
+  if(VISITED.has(n)) scr.append(h("span", {class: "ok", title: "visited", html: CHECK}));
+  return tint(h("button", {class: "tile" + (dim ? " dim" : ""), type: "button", "data-id": n, title: s.name,
+      "aria-label": `Slide ${n}. ${s.name}` + (VISITED.has(n) ? ". Visited" : ""),
+      onclick: e => enterWorld(n, e.currentTarget),
+      onmouseenter: () => setReadout(say), onfocus: () => setReadout(say),
+      onmouseleave: () => setReadout(), onblur: () => setReadout()},
+    scr,
+    h("span", {class: "plate"}, h("span", {class: "nm"}, s.name))), s.g);
+}
+function status0(){
+  if(!STUDIO) return UI.status0;
+  return `STUDIO · pictures ${picCount()}/${S.length} · ` + (CAP.db && CAP.assets ? "open a screen → copy prompt → paste picture" : "no storage in this view: pictures stay in this tab only");
+}
+function setReadout(text){ const r = $("#readout"); if(r) r.textContent = text || status0(); }
+function renderConsole(){
+  const v = $("#console"); v.innerHTML = "";
+  const chip = (code, label) => tint(h("button", {class: "chip", type: "button", "aria-pressed": String(FILTER === code),
+      onclick: () => { FILTER = code; renderConsole(); }}, code === "all" ? null : h("i", {class: "dot"}), label), code);
+  const groups = Object.keys(G).filter(k => S.some(s => s.g === k));
+  const grid = h("div", {class: "grid"});
+  for(let n = 1; n <= S.length; n++) grid.append(tileNode(n));
+  grid.append(h("button", {class: "go", type: "button", onclick: e => enterWorld(1, e.currentTarget)},
+    h("b", null, UI.start), h("span", null, UI.startSub)));
+  if(QUIZ) grid.append(h("button", {class: "go quiz", type: "button", id: "btnQuiz", onclick: () => go("quiz")},
+    h("b", null, UI.quiz), h("span", null, QZ.best == null ? UI.quizSub : `${UI.quizBest} ${QZ.best}/${QUIZ.items.length}`)));
+  v.append(
+    h("header", {class: "chead"},
+      h("div", {class: "ctitle"}, h("div", {class: "eyebrow"}, UI.eyebrow), h("h1", {html: UI.h1})),
+      h("p", {class: "lede"}, UI.lede),
+      groups.length > 1 ? h("div", {class: "chips", role: "group", "aria-label": "Show one world group"},
+        chip("all", UI.all + " " + S.length), groups.map(k => chip(k, G[k].name))) : null),
+    grid,
+    h("footer", {class: "status"},
+      h("div", {class: "readout", id: "readout", "aria-live": "polite"}, status0()),
+      h("div", {class: "sright"},
+        STUDIO && nextEmpty(0) ? h("button", {class: "linkbtn", type: "button", id: "btnEmpty", onclick: () => go("world-" + pad(nextEmpty(0)))}, "next empty: " + pad(nextEmpty(0))) : null,
+        STUDIO_OK ? h("button", {class: "linkbtn", type: "button", id: "btnStudio", "aria-pressed": String(STUDIO), title: "Image prompts and picture upload, for people who can edit this page", onclick: toggleStudio}, STUDIO ? "Studio: on" : "Studio: off") : null,
+        VISITED.size ? h("button", {class: "linkbtn", type: "button", onclick: () => { VISITED.clear(); saveVisited(); renderConsole(); }}, UI.clear) : null,
+        h("span", {class: "hint"}, STUDIO ? UI.hintStudio : UI.hint))));
+  fitGrid();
+}
+function fitGrid(){   // stage: the largest tiles that still leave the status line on the slide; the buttons fill the last row
+  const grid = $(".grid"), btn = $(".go"), qb = $(".go.quiz"), st = $(".status"), v = $("#console");
+  if(!grid || !btn) return;
+  for(const b of [btn, qb]) if(b){ b.style.height = ""; b.style.gridColumn = ""; b.classList.remove("one"); }
+  grid.style.removeProperty("--cols");
+  if(document.documentElement.dataset.mode !== "stage") return;
+  for(let cols = 3; cols <= 12; cols++){
+    const free = S.length % cols ? cols - S.length % cols : 0;
+    let span = free === 1 ? 1 : 2, qspan = 1, low = 0, qlow = 0;   // low: a button on a row of its own is a low bar, not a tile
+    if(qb){
+      if(free === 0){ qspan = Math.max(1, Math.round(cols * 0.4)); span = cols - qspan; low = qlow = 62; }
+      else if(free === 1){ qspan = cols; qlow = 62; }
+      else if(free === 2) span = 1;
+    }
+    grid.style.setProperty("--cols", cols);
+    const tall = grid.querySelector(".scr").offsetHeight;
+    btn.style.gridColumn = "span " + span; btn.classList.toggle("one", span === 1);
+    btn.style.height = (low || tall) + "px";
+    if(qb){ qb.style.gridColumn = "span " + qspan; qb.style.height = (qlow || tall) + "px"; }
+    if(st.offsetTop + st.offsetHeight <= v.clientHeight - 8) break;
+  }
+}
+
+/* ===== world ===== */
+function chainNode(s){
+  const cols = [], chain = h("section", {class: "chain k-" + s.kind + " n" + s.boxes.length, "aria-label": "Scheme"});
+  s.boxes.forEach((b, i) => {
+    if(i > 0 && s.kind === "flow"){ chain.append(h("div", {class: "conn rv", "data-step": i + 1, html: ARROW})); cols.push("26px"); }
+    if(i > 0 && s.kind === "vs"){ chain.append(h("div", {class: "conn vs rv", "data-step": i + 1}, "VS")); cols.push("30px"); }
+    chain.append(h("article", {class: "sbox rv", "data-step": i + 1}, h("div", {class: "k"}, b[0]), h("p", null, b[1])));
+    cols.push("minmax(0,1fr)");
+  });
+  chain.style.setProperty("--cols", cols.join(" "));
+  return chain;
+}
+function nextLabel(){
+  if(STEPMODE && !PIC && STEP < MAXSTEP) return UI.reveal;
+  return CUR < S.length ? pad(CUR + 1) + " ›" : QUIZ ? UI.toQuiz : UI.toConsole;
+}
+function renderWorld(){
+  const s = S[CUR - 1], v = $("#world"), N = s.boxes.length, P = PROMPTS[CUR - 1];
+  v.innerHTML = ""; v.className = "view world"; tint(v, s.g);
+  MAXSTEP = N + 2;
+  v.append(
+    h("div", {class: "bar"},
+      h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.back),
+      h("span", {class: "count"}, `${pad(CUR)} / ${S.length}`),
+      QUIZ && QZ.back ? h("button", {class: "btn toquiz", type: "button", id: "btnToQuiz", onclick: () => go("quiz")}, UI.qBack) : null,
+      STUDIO ? [
+        h("button", {class: "btn hot", type: "button", id: "btnCopy", title: "Copy this slide's image prompt (C)", onclick: () => copyPrompt(CUR)}, "Copy prompt"),
+        h("button", {class: "btn", type: "button", id: "btnUp", onclick: () => pickFile(CUR)}, "Upload picture"),
+        h("span", {class: "sstat", id: "sstat", role: "status"}),
+        h("button", {class: "btn", type: "button", id: "btnUndo", hidden: true, onclick: undoPicture}, "Undo"),
+        h("button", {class: "btn hot", type: "button", id: "btnNextCopy", hidden: true, title: "Go to the next slide without a picture and copy its prompt (N)", onclick: copyNext})
+      ] : h("span", {class: "spacer"}),
+      h("button", {class: "btn", type: "button", id: "btnPic", "aria-pressed": String(PIC), onclick: togglePic}, UI.picOnly),
+      h("button", {class: "btn", type: "button", id: "btnStep", "aria-pressed": String(STEPMODE), onclick: toggleStep}, UI.steps),
+      h("button", {class: "btn", type: "button", "aria-label": "Previous slide", onclick: backward}, "‹"),
+      h("button", {class: "btn solid", type: "button", id: "btnNext", "aria-label": "Next", onclick: forward}, nextLabel())),
+    h("div", {class: "wmain"},
+      h("button", {class: "vp", type: "button", id: "vp", "aria-label": "Slide picture. Press to switch between the picture alone and the picture with its scheme", onclick: vpClick}, screenNode(CUR, true)),
+      h("div", {class: "picnav"},
+        h("button", {class: "btn", type: "button", "aria-label": "Previous slide", onclick: backward}, "‹"),
+        h("span", {class: "count"}, `${pad(CUR)} / ${S.length}`),
+        h("button", {class: "btn", type: "button", "aria-label": "Next slide", onclick: forward}, "›"),
+        h("button", {class: "btn", type: "button", onclick: togglePic}, UI.scheme),
+        h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.console)),
+      h("div", {class: "wtext"},
+        h("div", {class: "eyebrow"}, G[s.g].tag),
+        h("h1", {tabindex: "-1"}, s.name),
+        h("p", {class: "idea"}, s.idea),
+        h("section", {class: "cards"},
+          h("article", {class: "card rem rv", "data-step": N + 1}, h("h3", null, UI.rem), h("span", {class: "hero"}, s.rem[0]), h("p", null, s.rem[1])),
+          h("article", {class: "card ask rv", "data-step": N + 2}, h("h3", null, UI.ask), h("p", null, s.ask))))),
+    chainNode(s),
+    STUDIO
+      ? h("footer", {class: "stu"},
+          h("span", {class: "chk"}, h("b", null, "Check"), (P.note ? P.note + " " : "") + CHECK_ALL),
+          h("button", {class: "linkbtn", type: "button", id: "btnView", onclick: () => openPrompt(CUR)}, "view prompt and tips"))
+      : h("footer", {class: "src"}, s.src.length ? UI.sources : " ",
+          s.src.flatMap((k, i) => [i ? " · " : null, h("a", {href: R[k][1], target: "_blank", rel: "noopener"}, R[k][0])])));
+  applySteps();
+  syncStudio();
+  fitWorld();
+}
+function fitWorld(){   // stage: when a world's text is longer than the slide allows, step the type down instead of losing lines
+  const v = $("#world"), wt = $(".wtext"), scr = $("#vp .scr"), ch = $(".chain"), ft = v && v.lastElementChild;
+  if(!v || !wt || !scr || !ch || !ft) return;
+  delete v.dataset.tight; ch.style.removeProperty("--fs");
+  if(document.documentElement.dataset.mode !== "stage" || PIC) return;
+  for(let t = 1; t <= 3 && wt.scrollHeight > scr.offsetHeight + 1; t++) v.dataset.tight = String(t);
+  let fs = parseFloat(getComputedStyle(ch).getPropertyValue("--fs")) || 14;
+  while(fs > 11.5 && ft.offsetTop + ft.offsetHeight > v.clientHeight - 8){ fs -= 0.5; ch.style.setProperty("--fs", fs + "px"); }
+}
+function applySteps(){
+  document.querySelectorAll("#world .rv").forEach(el => el.classList.toggle("pending", STEPMODE && +el.dataset.step > STEP));
+  const nb = $("#btnNext"); if(nb) nb.textContent = nextLabel();
+}
+function toggleStep(){
+  STEPMODE = !STEPMODE; STEP = STEPMODE ? 0 : MAXSTEP;
+  const b = $("#btnStep"); if(b) b.setAttribute("aria-pressed", String(STEPMODE));
+  applySteps();
+}
+function setPic(on){
+  PIC = on; document.body.dataset.pic = on ? "1" : "0";
+  const b = $("#btnPic"); if(b) b.setAttribute("aria-pressed", String(on));
+  applySteps();
+  if(!on) fitWorld();
+}
+function togglePic(){ if(VIEW === "world") setPic(!PIC); }
+function vpClick(){ if(STUDIO && !PIC && !picOf(CUR)) pickFile(CUR); else togglePic(); }
+function forward(){
+  if(VIEW !== "world") return;
+  if(STEPMODE && !PIC && STEP < MAXSTEP){ STEP++; applySteps(); return; }
+  go(CUR < S.length ? "world-" + pad(CUR + 1) : QUIZ ? "quiz" : "console");
+}
+function backward(){
+  if(VIEW !== "world") return;
+  if(STEPMODE && !PIC && STEP > 0){ STEP--; applySteps(); return; }
+  go(CUR > 1 ? "world-" + pad(CUR - 1) : "console");
+}
+
+/* ===== exit quiz =====
+   Optional: QUIZ in block 1, null for a lesson without one. It opens after the last world and from the EXIT QUIZ
+   button on the wall, at #quiz. One question at a time, one try each. Until a question is answered the picture is
+   the last world's; after the answer it switches to the screen the question comes from, with that screen's
+   Remember card under it, and the screen can be opened and left again with "Back to the quiz". Answers live in this tab until "Try again"; only the best score
+   is kept in the browser. */
+const QZ = {i: 0, picks: [], back: false, best: null};   // i: question on show, or QUIZ.items.length for the result
+try{
+  const b = JSON.parse(localStorage.getItem(KEY + "-quiz") || "null");
+  if(QUIZ && b && b.of === QUIZ.items.length && b.best >= 0 && b.best <= b.of) QZ.best = +b.best;
+}catch(e){}
+const CROSS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const quizScore = () => QUIZ ? QUIZ.items.reduce((k, q, i) => k + (QZ.picks[i] === q.a ? 1 : 0), 0) : 0;
+function quizFocus(id){ const el = $(id || "#qq"); if(el) el.focus({preventScroll: true}); }
+function quizReset(){ QZ.i = 0; QZ.picks = []; renderQuiz(); quizFocus(); }
+function quizPick(k){
+  if(!QUIZ || QZ.i >= QUIZ.items.length || QZ.picks[QZ.i] != null) return;
+  QZ.picks[QZ.i] = k;
+  renderQuiz(); quizFocus("#qNext");
+}
+function quizNext(){
+  if(!QUIZ || QZ.i >= QUIZ.items.length || QZ.picks[QZ.i] == null) return;
+  QZ.i++;
+  if(QZ.i >= QUIZ.items.length){
+    const sc = quizScore();
+    if(QZ.best == null || sc > QZ.best){
+      QZ.best = sc;
+      try{ localStorage.setItem(KEY + "-quiz", JSON.stringify({best: sc, of: QUIZ.items.length})); }catch(e){}
+    }
+  }
+  renderQuiz(); quizFocus();
+}
+function quizOpen(n){ QZ.back = true; go("world-" + pad(n)); }   // look at a screen, with a way back to the quiz
+function quizScreen(n){   // a screen's picture as the quiz illustration; an empty slot never offers an upload here
+  const box = screenNode(n, true), i = box.querySelector(".phtitle i");
+  if(i) i.textContent = UI.slot + " " + pad(n);
+  return box;
+}
+function renderQuiz(){
+  const v = $("#quiz"), N = QUIZ.items.length, home = S.length;
+  const done = QZ.i >= N, it = done ? null : QUIZ.items[QZ.i], pick = done ? null : QZ.picks[QZ.i], answered = pick != null;
+  const shown = answered ? it.world : home, sc = quizScore();
+  v.innerHTML = ""; delete v.dataset.tight; tint(v, S[shown - 1].g);
+  let body;
+  if(done){
+    const rk = UI.qRanks.find(r => sc >= r[0] * N) || UI.qRanks[UI.qRanks.length - 1];
+    body = h("div", {class: "qbody"},
+      h("div", {class: "eyebrow"}, `${UI.quizTitle} · ${UI.qResult}`),
+      h("h1", {class: "qq res", id: "qq", tabindex: "-1"}, h("span", {class: "score"}, `${sc} / ${N}`), h("span", {class: "rank"}, rk[1])),
+      h("p", {class: "idea"}, rk[2]),
+      h("ul", {class: "review"}, QUIZ.items.map((q, i) => {
+        const ok = QZ.picks[i] === q.a;
+        return h("li", {class: ok ? null : "no"},
+          h("span", {class: "mk", role: "img", "aria-label": ok ? UI.qRight : UI.qWrong, html: ok ? CHECK : CROSS}),
+          h("span", {class: "t"}, `${pad(q.world)} · ${S[q.world - 1].name}`),
+          ok ? null : h("button", {class: "linkbtn", type: "button", onclick: () => quizOpen(q.world)}, `${UI.qOpen} ${pad(q.world)} ›`));
+      })),
+      h("div", {class: "qfoot"},
+        h("button", {class: "btn solid", type: "button", id: "qNext", onclick: quizReset}, UI.qAgain),
+        h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.toConsole)));
+  } else {
+    body = h("div", {class: "qbody"},
+      h("div", {class: "eyebrow"}, `${UI.quizTitle} · ${UI.qWord} ${QZ.i + 1} ${UI.qOf} ${N}`),
+      h("h1", {class: "qq", id: "qq", tabindex: "-1"}, it.q),
+      h("div", {class: "opts", role: "group", "aria-label": UI.qAnswers}, it.opts.map((o, k) =>
+        h("button", {class: "opt" + (answered ? (k === it.a ? " right" : k === pick ? " wrong" : " off") : ""), type: "button", disabled: answered,
+            "aria-label": answered && k === it.a ? `${o}. ${UI.qRightA}` : answered && k === pick ? `${o}. ${UI.qWrongA}` : null,
+            onclick: () => quizPick(k)},
+          h("span", {class: "key", "aria-hidden": "true"}, "ABCD"[k]), h("span", {class: "ot"}, o)))),
+      answered ? h("article", {class: "card verdict" + (pick === it.a ? "" : " no"), role: "status"},
+        h("h3", null, pick === it.a ? UI.qRight : UI.qWrong), h("p", null, it.why)) : null,
+      h("div", {class: "qfoot"}, answered
+        ? h("button", {class: "btn solid", type: "button", id: "qNext", onclick: quizNext}, QZ.i + 1 < N ? UI.qNext : UI.qFinish)
+        : h("span", {class: "hint"}, UI.qHint)));
+  }
+  v.append(
+    h("div", {class: "bar"},
+      h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.back),
+      h("span", {class: "count"}, done ? `${sc} / ${N}` : `${pad(QZ.i + 1)} / ${pad(N)}`),
+      h("span", {class: "pips", "aria-hidden": "true"}, QUIZ.items.map((q, i) =>
+        h("i", {class: "pip" + (QZ.picks[i] == null ? (i === QZ.i ? " cur" : "") : QZ.picks[i] === q.a ? " right" : " wrong")}))),
+      h("span", {class: "spacer"}),
+      done ? null : h("span", {class: "hint"}, `${UI.qScore}: ${sc}`)),
+    h("div", {class: "qmain"},
+      h("div", {class: "qside"},
+        quizScreen(shown),
+        h("div", {class: "qcap"}, answered
+          ? [h("b", null, `${UI.qFrom} ${pad(it.world)}`), h("span", null, S[it.world - 1].name),
+             h("button", {class: "linkbtn", type: "button", onclick: () => quizOpen(it.world)}, `${UI.qOpen} ${pad(it.world)} ›`)]
+          : [h("b", null, UI.quizTitle), h("span", null, done ? UI.qCapDone : UI.qCap)]),
+        answered ? h("article", {class: "card rem"}, h("h3", null, UI.rem), h("span", {class: "hero"}, S[it.world - 1].rem[0]), h("p", null, S[it.world - 1].rem[1])) : null),
+      body));
+  fitQuiz();
+}
+function fitQuiz(){   // stage: when a question with its answers is taller than the slide, step the type down
+  const v = $("#quiz"), m = v && v.querySelector(".qmain");
+  if(!v || !m) return;
+  delete v.dataset.tight;
+  if(document.documentElement.dataset.mode !== "stage") return;
+  for(let t = 1; t <= 3 && m.offsetTop + m.offsetHeight > v.clientHeight - 8; t++) v.dataset.tight = String(t);
+}
+
+/* ===== studio =====
+   For people who can edit this page: each world offers its image prompt (block 1) to copy and takes the finished picture
+   back by paste, drop or upload. A picture is cut to 16:9 and stored with the page (two sizes as assets, their
+   ids in the shared collection "pics", one document per slide), after which it shows for every viewer.
+   Other viewers never see these controls. Opening the page with #studio switches Studio on by hand; where the
+   page has no storage, a picture then stays in the tab until reload. */
+const CAP = {db: null, assets: null};
+let PREFIX_ON = true, SSTAT = null, UNDO = null, PICKN = 0, PDN = 0, QUEUE = Promise.resolve(), remoteKey = JSON.stringify(REMOTE), dragT = 0;
+try{ PREFIX_ON = localStorage.getItem(KEY + "-prefix") !== "0"; }catch(e){}
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+const PASTEKEY = MAC ? "⌘V" : "Ctrl+V", COPYKEY = MAC ? "⌘C" : "Ctrl+C";
+const FIX_PHRASE = 'Fix only the label "…" so it reads exactly "…". Change nothing else.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function promptText(n){
+  const p = PROMPTS[n - 1];
+  return (PREFIX_ON && n > 1 ? PROMPT_PREFIX + "\n\n" : "") + PROMPT_STYLE + "\n\n" + p.scene + "\n\n" + p.labels;
+}
+function nextEmpty(from){   // the first slide after `from` that has no picture, wrapping round; 0 when all are in
+  for(let i = 1; i <= S.length; i++){ const n = (from + i - 1) % S.length + 1; if(!picOf(n)) return n; }
+  return 0;
+}
+function tell(msg, kind){
+  SSTAT = {msg, kind: kind || ""};
+  if(VIEW === "world") syncStudio(); else setReadout(msg);
+}
+function syncStudio(){
+  const el = $("#sstat"); if(!el) return;
+  const has = !!picOf(CUR);
+  const st = SSTAT || {msg: has ? "Picture in place. Paste or drop a new one to replace it." : `No picture yet: paste it (${PASTEKEY}), drop the file here, or upload.`, kind: ""};
+  el.textContent = st.msg; el.title = st.msg; el.className = "sstat" + (st.kind ? " " + st.kind : "");
+  const u = $("#btnUndo"); if(u) u.hidden = !(UNDO && UNDO.n === CUR && CAP.db);
+  const nx = $("#btnNextCopy"), n = has ? nextEmpty(CUR) : 0;
+  if(nx){ nx.hidden = !n; if(n) nx.textContent = `Next: copy prompt ${pad(n)} ›`; }
+  const cp = $("#btnCopy"); if(cp) cp.classList.toggle("hot", !n);
+}
+function redrawPics(){
+  if(VIEW === "console"){
+    const a = document.activeElement, f = a && a.classList && a.classList.contains("tile") ? a.dataset.id : null;
+    renderConsole();
+    if(f){ const t = $(`.tile[data-id="${f}"]`); if(t) t.focus({preventScroll: true}); }
+    if(SSTAT) setReadout(SSTAT.msg);
+  } else if(VIEW === "quiz"){
+    renderQuiz();
+  } else {
+    const vp = $("#vp"); if(vp){ vp.innerHTML = ""; vp.append(screenNode(CUR, true)); }
+    syncStudio();
+  }
+}
+
+/* --- prompts --- */
+function copyText(text){   // call from a click or a key press; resolves true when the text is on the clipboard
+  const legacy = () => {
+    try{
+      const back = document.activeElement, t = h("textarea", {readonly: true, tabindex: "-1", "aria-hidden": "true"});
+      Object.assign(t.style, {position: "fixed", left: "0", top: "0", width: "1px", height: "1px", opacity: "0"});
+      t.value = text; (document.querySelector("dialog[open]") || document.body).append(t); t.select();
+      const ok = document.execCommand("copy"); t.remove();
+      if(back && back.focus) back.focus({preventScroll: true});
+      return !!ok;
+    }catch(e){ return false; }
+  };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, legacy); }catch(e){}
+  return Promise.resolve(legacy());
+}
+const refHint = n => /reference/i.test(PROMPTS[n - 1].note) ? " Attach your reference image in the image chat." : "";
+function copyPrompt(n){
+  copyText(promptText(n)).then(ok => { if(ok) tell(`Prompt ${pad(n)} copied.` + refHint(n), "good"); else openPrompt(n, true); });
+}
+function copyNext(){
+  const n = nextEmpty(CUR);
+  if(!n){ tell(`All ${S.length} pictures are in.`, "good"); return; }
+  copyText(promptText(n)).then(ok => {
+    go("world-" + pad(n));
+    if(ok) tell(`Prompt ${pad(n)} copied.` + refHint(n), "good"); else openPrompt(n, true);
+  });
+}
+function openPrompt(n, blocked){
+  const d = $("#pd"); if(!d || !d.showModal) return;
+  PDN = n;
+  $("#pdT").textContent = `Prompt ${pad(n)} · ${S[n - 1].name}`;
+  const note = $("#pdN"), p = PROMPTS[n - 1];
+  note.textContent = blocked ? `Copying is blocked in this view. Select the text and press ${COPYKEY}.` : "Check: " + (p.note ? p.note + " " : "") + CHECK_ALL;
+  note.className = blocked ? "bad" : "";
+  $("#pdP").checked = PREFIX_ON;
+  $("#pdX").value = promptText(n);
+  if(!d.open) d.showModal();
+  if(blocked){ const x = $("#pdX"); x.focus(); x.select(); }
+}
+function buildDialog(){
+  const d = h("dialog", {class: "pd", id: "pd", "aria-labelledby": "pdT"},
+    h("h2", {id: "pdT"}),
+    h("p", {id: "pdN"}),
+    h("textarea", {id: "pdX", readonly: true, spellcheck: "false", "aria-label": "Image prompt"}),
+    h("label", null, h("input", {type: "checkbox", id: "pdP"}),
+      h("span", null, `Start with “${PROMPT_PREFIX}” For slides 02–${pad(S.length)}, when the whole series runs in one chat.`)),
+    h("div", {class: "drow"},
+      h("button", {class: "btn hot", type: "button", id: "pdC"}, "Copy prompt"),
+      h("button", {class: "btn", type: "button", id: "pdF"}, "Copy label-fix phrase"),
+      h("span", {class: "spacer"}),
+      h("button", {class: "btn", type: "button", id: "pdK"}, "Close")),
+    h("ul", null,
+      h("li", null, "A label is misspelled: paste the label-fix phrase into the same chat and fill in its two blanks."),
+      h("li", null, "Gemini refuses the scene: send the same prompt again."),
+      h("li", null, "A character from a known cartoon shows up: regenerate, do not edit."),
+      h("li", null, "Use “Download full size” in Gemini, then drop the file on the picture, or upload it.")));
+  document.body.append(d);
+  const blocked = () => { const x = $("#pdX"), n = $("#pdN"); n.textContent = `Copying is blocked in this view. Select the text and press ${COPYKEY}.`; n.className = "bad"; x.focus(); x.select(); };
+  $("#pdP").addEventListener("change", e => {
+    PREFIX_ON = e.target.checked;
+    try{ localStorage.setItem(KEY + "-prefix", PREFIX_ON ? "1" : "0"); }catch(err){}
+    $("#pdX").value = promptText(PDN);
+  });
+  $("#pdC").addEventListener("click", () => copyText(promptText(PDN)).then(ok => { if(!ok){ blocked(); return; } d.close(); tell(`Prompt ${pad(PDN)} copied.` + refHint(PDN), "good"); }));
+  $("#pdF").addEventListener("click", () => copyText(FIX_PHRASE).then(ok => { if(!ok){ $("#pdX").value = FIX_PHRASE; blocked(); return; } const n = $("#pdN"); n.textContent = "Label-fix phrase copied. Paste it into the same Gemini chat and fill in the two blanks."; n.className = ""; }));
+  $("#pdK").addEventListener("click", () => d.close());
+}
+
+/* --- pictures --- */
+function loadPicture(blob){
+  const viaImg = () => new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("not an image")); };
+    im.src = u;
+  });
+  return window.createImageBitmap ? createImageBitmap(blob).catch(viaImg) : viaImg();
+}
+async function cutPicture(blob){   // centre-crop to 16:9, then two JPEGs: up to 1920 px wide and up to 640 px wide
+  const im = await loadPicture(blob), w = im.width, hgt = im.height;
+  if(!w || !hgt) throw new Error("not an image");
+  let cw = w, ch = Math.round(w * 9 / 16);
+  if(ch > hgt){ ch = hgt; cw = Math.round(hgt * 16 / 9); }
+  const sx = Math.round((w - cw) / 2), sy = Math.round((hgt - ch) / 2);
+  const cut = (tw, q) => new Promise((res, rej) => {
+    const c = document.createElement("canvas"); c.width = tw; c.height = Math.round(tw * 9 / 16);
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(im, sx, sy, cw, ch, 0, 0, c.width, c.height);
+    c.toBlob(b => b ? res(b) : rej(new Error("not an image")), "image/jpeg", q);
+  });
+  const large = await cut(Math.min(1920, cw), 0.86), small = await cut(Math.min(640, cw), 0.82);
+  if(im.close) im.close();
+  return {large, small, w, h: hgt, offRatio: Math.abs(w / hgt - 16 / 9) > 0.04};
+}
+function why(e){
+  const c = e && e.code;
+  if(e && e.message === "not an image") return "that file is not a picture.";
+  if(c === "too_large") return "the file is too large.";
+  if(c === "unsupported_type") return "this file type is not accepted.";
+  if(c === "quota_or_state" || c === "quota_exceeded") return "the page's storage is full.";
+  if(c === "rate_limited" || c === "resource_exhausted") return "too many requests, wait a moment and try again.";
+  if(c === "upstream_auth") return "reload the page or sign in again.";
+  if(c === "invalid_argument") return "this view has no edit rights on the page.";
+  if(c === "not_granted" || c === "capability_disabled" || c === "capability_removed" || c === "revoked") return "saving is not available in this view.";
+  return "try again.";
+}
+async function putAsset(blob){
+  try{ return await CAP.assets.upload(blob, {type: "image/jpeg"}); }
+  catch(e){ if(!e || e.code !== "store_unavailable") throw e; await sleep(900); return await CAP.assets.upload(blob, {type: "image/jpeg"}); }
+}
+function cachePics(){ try{ localStorage.setItem(KEY + "-pics", JSON.stringify(REMOTE)); }catch(e){} }
+function setPicture(n, file){ QUEUE = QUEUE.then(() => savePicture(n, file)).catch(() => {}); }   // one picture at a time
+async function savePicture(n, file){
+  const tag = pad(n), before = LOCAL[n] || null;
+  let p;
+  try{ tell(`Preparing picture ${tag}…`); p = await cutPicture(file); }
+  catch(e){ tell(`Picture ${tag}: ${why(e)}`, "bad"); return; }
+  LOCAL[n] = {l: URL.createObjectURL(p.large), s: URL.createObjectURL(p.small)};
+  redrawPics();
+  const flag = p.w < 1600 ? ` Only ${p.w} px wide: “Download full size” in Gemini gives a sharper slide.` : p.offRatio ? " Not 16:9, so its edges were cropped." : "";
+  if(!(CAP.db && CAP.assets)){ tell(`Picture ${tag} is shown in this tab only: saving is not available in this view.`, "bad"); return; }
+  try{
+    tell(`Saving picture ${tag}…`);
+    const a = await putAsset(p.large), b = await putAsset(p.small);
+    const prev = REMOTE[n] ? Object.assign({}, REMOTE[n]) : null, row = {l: a.id, s: b.id, w: p.w, h: p.h};
+    await CAP.db.doc("pics/" + tag).set(Object.assign({at: Date.now()}, row));
+    REMOTE = Object.assign({}, REMOTE, {[n]: row}); remoteKey = ""; cachePics();
+    UNDO = {n, prev, before};
+    tell(`Picture ${tag} saved · ${picCount()}/${S.length}.` + flag, flag ? "warn" : "good");
+  }catch(e){
+    if(before) LOCAL[n] = before; else delete LOCAL[n];
+    redrawPics();
+    tell(`Picture ${tag} was not saved: ${why(e)}`, "bad");
+  }
+}
+function undoPicture(){   // puts back what the slide showed before the last picture saved in this tab
+  const u = UNDO; if(!u || !CAP.db) return;
+  UNDO = null;
+  const ref = CAP.db.doc("pics/" + pad(u.n));
+  QUEUE = QUEUE.then(() => u.prev ? ref.set(Object.assign({at: Date.now()}, u.prev)) : ref.delete()).then(() => {
+    if(u.before) LOCAL[u.n] = u.before; else delete LOCAL[u.n];
+    const m = Object.assign({}, REMOTE); if(u.prev) m[u.n] = u.prev; else delete m[u.n];
+    REMOTE = m; remoteKey = ""; cachePics(); redrawPics();
+    tell(`Picture ${pad(u.n)}: the change is undone.`, "good");
+  }).catch(e => { tell("Could not undo: " + why(e), "bad"); });
+}
+function pickFile(n){ const inp = $("#pick"); if(!inp) return; PICKN = n; inp.value = ""; inp.click(); }
+$("#pick").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if(f && PICKN) setPicture(PICKN, f); });
+document.addEventListener("paste", e => {
+  if(!STUDIO || document.querySelector("dialog[open]")) return;
+  const dt = e.clipboardData; if(!dt) return;
+  let f = null;
+  for(const it of Array.from(dt.items || [])) if(it.kind === "file" && /^image\//.test(it.type)){ f = it.getAsFile(); break; }
+  if(!f) f = Array.from(dt.files || []).find(x => /^image\//.test(x.type)) || null;
+  if(!f) return;
+  e.preventDefault();
+  if(VIEW === "world") setPicture(CUR, f); else setReadout("Open a screen first, then paste its picture.");
+});
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0;
+document.addEventListener("dragover", e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault();
+  if(!STUDIO) return;
+  e.dataTransfer.dropEffect = "copy"; document.body.dataset.drag = "1";
+  clearTimeout(dragT); dragT = setTimeout(() => { document.body.dataset.drag = "0"; }, 200);
+});
+document.addEventListener("drop", e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault(); document.body.dataset.drag = "0";
+  if(!STUDIO) return;
+  const f = Array.from(e.dataTransfer.files || []).find(x => /^image\//.test(x.type));
+  const tile = VIEW === "console" && e.target && e.target.closest ? e.target.closest(".tile") : null;
+  if(!f) tell("That file is not a picture.", "bad");
+  else if(VIEW === "world") setPicture(CUR, f);
+  else if(tile) setPicture(+tile.dataset.id, f);
+  else setReadout("Drop the picture on a screen, or open a screen and paste it.");
+});
+
+/* --- the page's storage --- */
+function watchPics(){
+  try{
+    CAP.db.collection("pics").onSnapshot(snap => {
+      const m = {};
+      for(const d of snap.docs){ const n = parseInt(d.id, 10), v = keepPic(d.data()); if(v && n >= 1 && n <= S.length) m[n] = v; }
+      const key = JSON.stringify(m);
+      if(key === remoteKey) return;
+      remoteKey = key; REMOTE = m; cachePics(); redrawPics();
+    }, () => {});
+  }catch(e){}
+}
+function enableStudio(byHand){
+  if(STUDIO_OK) return;
+  STUDIO_OK = true;
+  let pref = null; try{ pref = localStorage.getItem(KEY + "-studio"); }catch(e){}
+  STUDIO = byHand || pref !== "0";
+  document.body.dataset.studio = STUDIO ? "1" : "0";
+  render();
+}
+function toggleStudio(){
+  STUDIO = !STUDIO; SSTAT = null;
+  try{ localStorage.setItem(KEY + "-studio", STUDIO ? "1" : "0"); }catch(e){}
+  document.body.dataset.studio = STUDIO ? "1" : "0";
+  render();
+  const b = $("#btnStudio"); if(b) b.focus({preventScroll: true});
+}
+async function initStore(){
+  if(location.hash === "#studio") enableStudio(true);
+  for(let i = 0; i < 25 && !(window.claude && typeof window.claude.use === "function"); i++) await sleep(200);
+  if(!(window.claude && typeof window.claude.use === "function")) return;
+  const use = name => Promise.resolve().then(() => window.claude.use(name)).catch(() => null);
+  const [db, assets] = await Promise.all([use("db"), use("assets")]);
+  CAP.db = db || null; CAP.assets = assets || null;
+  if(CAP.db) watchPics();
+  if(STUDIO_OK) render(); else if(CAP.assets) enableStudio();
+}
+
+/* ===== routing ===== */
+function parseHash(){
+  const name = (location.hash || "").replace(/^#/, "");
+  if(name === "quiz" && QUIZ) return {view: "quiz", id: 0};
+  const w = /^world-(\d{2})$/.exec(name);
+  if(w){ const id = +w[1]; if(id >= 1 && id <= S.length) return {view: "world", id}; }
+  return {view: "console", id: 0};
+}
+function render(){
+  document.body.dataset.view = VIEW;
+  for(const name of ["console", "world", "quiz"]) $("#" + name).hidden = name !== VIEW;
+  if(VIEW === "console") renderConsole(); else if(VIEW === "quiz") renderQuiz(); else renderWorld();
+}
+function route(force){
+  const key = location.hash || "#console";
+  if(!force && key === lastRouted) return;
+  lastRouted = key; SSTAT = null;
+  const prev = CUR, was = VIEW, r = parseHash();
+  VIEW = r.view; CUR = r.id;
+  if(VIEW !== "world") QZ.back = false;
+  if(VIEW === "world"){ VISITED.add(CUR); saveVisited(); STEP = STEPMODE ? 0 : S[CUR - 1].boxes.length + 2; }
+  else if(PIC){ PIC = false; document.body.dataset.pic = "0"; }
+  render();
+  window.scrollTo(0, 0);
+  if(VIEW === "console"){ const back = was === "quiz" ? $("#btnQuiz") : $(`.tile[data-id="${prev}"]`); if(back && force !== "init") back.focus({preventScroll: true}); }
+  else if(VIEW === "quiz") quizFocus();
+  else { const h1 = $("#world h1"); if(h1 && !PIC) h1.focus({preventScroll: true}); else { const vp = $("#vp"); if(vp) vp.focus({preventScroll: true}); } }
+}
+function go(name){
+  const target = "#" + name;
+  if(location.hash === target || (name === "console" && !location.hash)){ route(true); return; }
+  location.hash = name;
+  route();
+}
+window.addEventListener("hashchange", () => route());
+
+/* ===== entering a world ===== */
+function stageRect(){
+  if(document.documentElement.dataset.mode === "stage") return $("#stage").getBoundingClientRect();
+  return {left: 0, top: 0, width: window.innerWidth, height: window.innerHeight};
+}
+let entering = false;
+function enterWorld(n, from){
+  const name = "world-" + pad(n);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce || !from || entering){ go(name); return; }
+  entering = true;
+  const r = (from.querySelector(".scr") || from).getBoundingClientRect(), p = $("#portal"), R0 = stageRect();
+  p.innerHTML = ""; p.className = ""; tint(p, S[n - 1].g);
+  p.append(screenNode(n, true), h("div", {class: "rings"}), h("div", {class: "cap"}, UI.entering + " " + pad(n)));
+  Object.assign(p.style, {left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "12px"});
+  p.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    Object.assign(p.style, {left: R0.left + "px", top: R0.top + "px", width: R0.width + "px", height: R0.height + "px", borderRadius: "0px"});
+  }));
+  setTimeout(() => { go(name); p.classList.add("out"); }, 640);
+  setTimeout(() => { p.hidden = true; p.className = ""; p.innerHTML = ""; entering = false; }, 1000);
+}
+
+/* ===== keyboard ===== */
+document.addEventListener("keydown", e => {
+  if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select") return;
+  const k = e.key;
+  if(VIEW === "quiz"){
+    if(k === "Escape"){ go("console"); return; }
+    if(QZ.i >= QUIZ.items.length) return;
+    if(QZ.picks[QZ.i] == null){
+      const n = {"1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3, "ф": 0, "и": 1, "с": 2, "в": 3}[k.toLowerCase()];
+      if(n != null && n < QUIZ.items[QZ.i].opts.length){ e.preventDefault(); quizPick(n); }
+    } else if(k === "ArrowRight" || k === "PageDown" || ((k === "Enter" || k === " ") && tag !== "button")){ e.preventDefault(); quizNext(); }
+    return;
+  }
+  if(VIEW === "console"){
+    const tiles = Array.from(document.querySelectorAll(".tile")), i = tiles.indexOf(document.activeElement);
+    if(i < 0) return;
+    const cols = Math.max(1, Math.round($(".grid").clientWidth / tiles[0].offsetWidth));
+    const d = k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : k === "ArrowDown" ? cols : k === "ArrowUp" ? -cols : 0;
+    if(d && tiles[i + d]){ e.preventDefault(); tiles[i + d].focus(); }
+    return;
+  }
+  if(k === "Escape"){ go("console"); }
+  else if(k === "ArrowRight" || k === "PageDown" || (k === " " && tag !== "button")){ e.preventDefault(); forward(); }
+  else if(k === "ArrowLeft" || k === "PageUp"){ e.preventDefault(); backward(); }
+  else if(k === "f" || k === "F" || k === "а" || k === "А"){ togglePic(); }
+  else if(k === "s" || k === "S" || k === "ы" || k === "Ы"){ toggleStep(); }
+  else if(STUDIO && !PIC && (k === "c" || k === "C" || k === "с" || k === "С")){ copyPrompt(CUR); }
+  else if(STUDIO && !PIC && (k === "n" || k === "N" || k === "т" || k === "Т")){ copyNext(); }
+});
+
+/* ===== fit the stage ===== */
+let MODE = "";
+function fit(){
+  const d = document.documentElement, w = window.innerWidth, hh = window.innerHeight;
+  const stage = w >= 1000 && hh > 0 && w / hh >= 1.2, mode = stage ? "stage" : "flow";
+  d.dataset.mode = mode;
+  if(stage) d.style.setProperty("--k", Math.min(w / 1280, hh / 720).toFixed(4));
+  if(MODE && mode !== MODE && !PROBLEMS.length){ MODE = mode; if(VIEW === "console") fitGrid(); else if(VIEW === "quiz") fitQuiz(); else fitWorld(); }
+  MODE = mode;
+}
+
+/* ===== check block 1, then start ===== */
+function checkData(){
+  const bad = [];
+  if(PROMPTS.length !== S.length) bad.push(`PROMPTS has ${PROMPTS.length} entries for ${S.length} worlds: one prompt per world, in the same order.`);
+  S.forEach((s, i) => {
+    const n = "World " + pad(i + 1) + ": ";
+    if(!G[s.g]) bad.push(n + `group "${s.g}" is not in G.`);
+    if(["flow", "set", "vs"].indexOf(s.kind) < 0) bad.push(n + `kind is "${s.kind}"; use flow, set or vs.`);
+    if(!Array.isArray(s.boxes) || s.boxes.length < 2 || s.boxes.length > 6) bad.push(n + "boxes takes 2 to 6 items.");
+    else if(s.kind === "vs" && s.boxes.length !== 2) bad.push(n + "a vs scheme takes exactly 2 boxes.");
+    if(!Array.isArray(s.rem) || s.rem.length !== 2) bad.push(n + "rem is [number or phrase, why it matters].");
+    if(!s.name || !s.idea || !s.ask) bad.push(n + "name, idea and ask are all needed.");
+    (s.src || []).forEach(k => { if(!R[k]) bad.push(n + `source "${k}" is not in R.`); });
+    if(!Array.isArray(s.src)) bad.push(n + "src is a list of keys from R; use [] for none.");
+  });
+  PROMPTS.forEach((p, i) => { if(!p || typeof p.scene !== "string" || typeof p.labels !== "string" || typeof p.note !== "string") bad.push("Prompt " + pad(i + 1) + " needs scene, labels and note."); });
+  if(typeof QUIZ !== "object") bad.push("QUIZ is {items: [...]}, or null for a lesson without a quiz.");
+  else if(QUIZ){
+    if(!Array.isArray(QUIZ.items) || !QUIZ.items.length || QUIZ.items.length > 12) bad.push("QUIZ.items takes 1 to 12 questions; use QUIZ = null for no quiz.");
+    else QUIZ.items.forEach((q, i) => {
+      const n = "Quiz question " + (i + 1) + ": ";
+      if(!q || typeof q.q !== "string" || !q.q || typeof q.why !== "string" || !q.why){ bad.push(n + "q and why are both needed."); return; }
+      if(!Array.isArray(q.opts) || q.opts.length < 2 || q.opts.length > 4) bad.push(n + "opts takes 2 to 4 answers.");
+      else if(!(Number.isInteger(q.a) && q.a >= 0 && q.a < q.opts.length)) bad.push(n + "a is the position of the right answer in opts, counted from 0.");
+      if(!(Number.isInteger(q.world) && q.world >= 1 && q.world <= S.length)) bad.push(n + "world is the number of the screen the question comes from.");
+    });
+    if(!Array.isArray(UI.qRanks) || !UI.qRanks.length) bad.push("UI.qRanks is needed for the quiz result: [share, title, one line], best first.");
+  }
+  return bad;
+}
+const PROBLEMS = checkData();
+window.addEventListener("resize", fit);
+fit();
+if(PROBLEMS.length){
+  $("#console").append(h("div", {class: "oops"}, h("h1", null, "The lesson data needs fixing"), h("ul", null, PROBLEMS.slice(0, 14).map(p => h("li", null, p)))));
+} else {
+  buildDialog();
+  route("init");
+  initStore();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(VIEW === "console") fitGrid(); else if(VIEW === "quiz") fitQuiz(); else fitWorld(); });
+}
+</script>
+</body>
+</html>
