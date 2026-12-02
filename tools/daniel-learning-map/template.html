@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a wall map of what has been covered in the lessons. Same build as the
+   Science Maps (tools/goals-map/template.html): one zoomable force-graph canvas,
+   a legend of unit chips above it, a detail panel that slides in on selection.
+   What differs: the nodes are stops (things covered), not learning goals; three
+   node kinds are idea, story and move; a lesson can be lit up on its own; and the
+   page explains itself under the map. There is no sign-in and nothing is sent
+   anywhere. Light white-and-lilac Meridian theme. */
+:root {
+  color-scheme: light;
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --pink-deep:   #B05684;
+  --orange-deep: #D95B12;
+  --blue-deep:   #2563EB;
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--fg);
+  font-family: var(--ui); font-size: 15px; line-height: 1.55; margin: 0;
+}
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(22px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(30px, env(safe-area-inset-bottom, 0px));
+}
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+h1 { font-size: clamp(24px, 4.6vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 0; text-wrap: balance; }
+h1 .hi { color: var(--violet); }
+.lede { margin: 8px 0 0; color: var(--fg-dim); max-width: 132ch; font-size: 14px; }
+.lede b { color: var(--fg); font-weight: 600; }
+.lede a { color: var(--violet); font-weight: 600; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 8px; align-items: center; }
+.uchip {
+  font: 600 12px/1 var(--ui); border-radius: 999px; padding: 7px 12px;
+  border: 1.5px solid; cursor: pointer; background: #fff; white-space: nowrap;
+}
+.uchip.off { opacity: .3; }
+.uchip.started { border-style: dashed; }
+.uchip:focus-visible, .ghost:focus-visible, .lnk:focus-visible, .pick select:focus-visible, .mlesson:focus-visible, .gchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.ghost {
+  font: 600 12px/1 var(--ui); color: var(--fg-dim); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+.ghost[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+.hint { font-size: 12px; color: var(--fg-dim); margin-left: auto; }
+.pick { font: 600 12px/1 var(--ui); color: var(--fg-dim); display: inline-flex; align-items: center; gap: 6px; }
+.pick select {
+  font: 600 12px/1 var(--ui); color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; max-width: 46vw;
+}
+.pick select.on { border-color: var(--violet); color: var(--violet); }
+
+.stage { position: relative; scroll-margin-top: 12px; }
+#graphCard {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; height: min(80vh, 860px, 68vw); min-height: 440px;
+}
+#graph { width: 100%; height: 100%; display: block; cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; }
+#graph text { -webkit-user-select: none; user-select: none; }
+#graph:active { cursor: grabbing; }
+
+.node { cursor: pointer; }
+.node .shape { stroke-width: 2; }
+.node .shape.started { stroke-dasharray: 4 3; }
+.node .shape.ahead { stroke-dasharray: 2 4; }
+.node.ahead { opacity: .5; }
+.node text.emoji { font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.trailpath { fill: none; stroke: var(--violet); stroke-width: 5; stroke-opacity: .35; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 10 8; }
+.trailnum circle { fill: var(--violet); stroke: #fff; stroke-width: 1.5; }
+.trailnum text { fill: #fff; font: 700 10px var(--ui); text-anchor: middle; }
+.node text.lbl  { font-family: var(--ui); font-size: 10.5px; font-weight: 600; fill: var(--fg); text-anchor: middle; pointer-events: none;
+                  paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; }
+.node.dim { opacity: .14; }
+.node.sel .shape { stroke-width: 3.5; }
+.ucap { font-family: var(--ui); font-size: 17px; font-weight: 800; letter-spacing: -.01em; text-anchor: middle; cursor: zoom-in;
+        paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+.ucap.dim { opacity: .2; }
+.badge-link { cursor: pointer; }
+.badge-link .core { fill: var(--violet); stroke: #fff; stroke-width: 1.5; transition: fill .15s; }
+.badge-link:hover .core { fill: #5A1FD6; }
+.badge-link.k-slides .core { fill: var(--mint-deep); }
+.badge-link.k-slides .halo { stroke: var(--mint-deep); }
+.badge-link.k-slides:hover .core { fill: #086a5b; }
+.badge-link.k-reading .core { fill: var(--pink-deep); }
+.badge-link.k-reading .halo { stroke: var(--pink-deep); }
+.badge-link.k-reading:hover .core { fill: #934669; }
+.badge-link.k-sim .core { fill: var(--blue-deep); }
+.badge-link.k-sim .halo { stroke: var(--blue-deep); }
+.badge-link.k-sim:hover .core { fill: #1D4FC4; }
+.badge-link .halo { fill: none; stroke: var(--violet); stroke-width: 2;
+  transform-box: fill-box; transform-origin: center; animation: haloPulse 2.2s ease-out infinite; }
+@keyframes haloPulse { 0% { transform: scale(.7); opacity: .55; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
+
+.link { fill: none; stroke-linecap: round; }
+.link.unit { stroke-width: 1.6; stroke-opacity: .5; }
+.link.cross { stroke: var(--violet); stroke-width: 1.6; stroke-opacity: .55; stroke-dasharray: 5 5; }
+.link.dim { stroke-opacity: .05; }
+.link.sel { stroke-width: 3.2; stroke-opacity: .95; }
+.linkhit { stroke: transparent; stroke-width: 14px; fill: none; cursor: pointer; }
+
+#panel {
+  position: absolute; top: 14px; right: 14px; width: 340px; max-width: calc(100% - 28px);
+  max-height: calc(100% - 28px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 10px 30px rgba(22,25,37,.10); display: none;
+}
+#panel.open { display: block; }
+#panel .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 18px; color: var(--fg-dim); cursor: pointer; line-height: 1; padding: 4px; }
+#panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 24px 8px 0; }
+.chip { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
+.chip.prog { background: #FFF3C4; color: #7A5B00; }
+#panel h3 { margin: 2px 0 6px; font-size: 15px; line-height: 1.35; letter-spacing: -.01em; }
+#panel .goal { font-size: 13.5px; margin: 6px 0; }
+#panel .ev { font-size: 12px; color: var(--fg-dim); margin: 6px 0 0; }
+#panel .ev b { color: var(--fg); font-weight: 600; }
+#panel .ev a { color: var(--violet); font-weight: 600; text-decoration: none; }
+#panel .ev a:hover { text-decoration: underline; }
+#panel .why { font-size: 13px; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+#panel .rsec { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+#panel .rsec h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--violet); }
+.lnk {
+  display: block; font: 600 13px/1.3 var(--ui); color: var(--violet); text-decoration: none;
+  background: var(--violet-soft); border: 1px solid var(--violet); border-radius: 9px;
+  padding: 9px 11px; margin: 6px 0;
+}
+.lnk:hover { background: #E7DBFF; }
+.lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
+.slot { font-size: 12.5px; color: var(--fg-dim); background: var(--paper); border: 1px dashed var(--line); border-radius: 9px; padding: 9px 11px; }
+
+.shapekey { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--fg-dim); }
+.shapekey svg { vertical-align: -3px; margin-right: 5px; }
+.g-trainer { color: var(--violet); } .g-slides { color: var(--mint-deep); } .g-sim { color: var(--blue-deep); } .g-reading { color: var(--pink-deep); }
+
+/* ---------- the text under the map ---------- */
+.sec { margin-top: 34px; }
+.sec h2 { font-size: clamp(19px, 3vw, 24px); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+.sec > p { max-width: 86ch; margin: 8px 0; }
+.sec .sub { color: var(--fg-dim); font-size: 14px; }
+.facts { max-width: 86ch; margin: 10px 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.facts li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; font-size: 14px; }
+
+.ucards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
+.ucard {
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--deep);
+  border-radius: 14px; padding: 14px 16px 16px; display: flex; flex-direction: column; scroll-margin-top: 12px;
+}
+.uhead { display: flex; gap: 8px; align-items: center; }
+.unum { font: 700 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--deep); background: var(--soft); border-radius: 999px; padding: 5px 10px; }
+.ustate { font: 700 10.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #7A5B00; background: #FFF3C4; border-radius: 999px; padding: 5px 9px; }
+.ucard h3 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; margin: 10px 0 0; }
+.uformal { font-size: 12.5px; color: var(--fg-dim); margin: 2px 0 0; }
+.uq { font-size: 14px; font-weight: 600; margin: 10px 0 0; }
+.usum { font-size: 13.5px; margin: 6px 0 0; }
+.umeta { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12.5px; margin: 12px 0 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.umeta dt { color: var(--fg-dim); font-weight: 600; }
+.umeta dd { margin: 0; }
+.gchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.gchip { font: 600 11px/1 var(--mono); color: var(--fg-dim); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; text-decoration: none; white-space: nowrap; }
+.gchip:hover { color: var(--violet); border-color: var(--violet); }
+.ushow { margin-top: auto; align-self: flex-start; }
+
+.mwrap { overflow-x: auto; margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.matrix { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
+.matrix th, .matrix td { padding: 8px 10px; text-align: center; border-top: 1px solid var(--line); }
+.matrix thead th { border-top: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
+.matrix th[scope="row"], .matrix .mcorner { text-align: left; font-weight: 600; white-space: nowrap; }
+.matrix tfoot th, .matrix tfoot td { font-weight: 700; background: var(--paper); }
+.mhead { display: inline-block; font: 700 11px/1 var(--ui); color: var(--deep); background: var(--soft); border-radius: 999px; padding: 5px 9px; letter-spacing: .04em; }
+.mcell { display: inline-block; min-width: 26px; font: 700 12.5px/1 var(--ui); color: var(--deep); background: var(--soft); border-radius: 7px; padding: 6px 7px; }
+.mnone { color: var(--line); }
+.mtot { color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+.mlesson { font: 600 13px/1.2 var(--ui); color: var(--fg); background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: left; border-bottom: 1px dashed var(--fg-dim); }
+.mlesson:hover { color: var(--violet); border-color: var(--violet); }
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; margin-top: 14px; max-width: 86ch; }
+.foot a { color: var(--violet); font-weight: 600; }
+
+@media (max-width: 760px) {
+  #panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 52%; }
+  #graphCard { height: min(70vh, 120vw); }
+  .hint { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Life Sciences · Meridian Learning World</div>
+  <h1>__TITLE_LEAD__ <span class="hi">__TITLE_HI__</span></h1>
+  <p class="lede">__LEDE__ <b>Tap a stop or a link</b> to read it, <b>tap a badge</b> to open the slide,
+    trainer or simulator screen behind it, tap a unit name to zoom in. Pinch or scroll to zoom, drag to pan.
+    How to read the map is explained <a href="#about">under it</a>.</p>
+  <div class="legend" id="legend"></div>
+  <div class="legend" id="trails"><span class="hint" style="margin:0">Trails:</span></div>
+  <div class="legend">
+    <button class="ghost" id="btnCross" aria-pressed="false" type="button">Cross-unit bridges</button>
+    <button class="ghost" id="btnReset" type="button">Reset view</button>
+    <label class="pick">Lesson <select id="lessonSel"><option value="">All lessons</option></select></label>
+    <span class="hint" id="hint"></span>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <div id="graphCard"><svg id="graph" role="img" aria-label="Interactive map of what has been covered in the lessons"></svg></div>
+  <aside id="panel" aria-live="polite">
+    <button class="close" id="panelClose" type="button" aria-label="Close">×</button>
+    <div id="panelBody"></div>
+  </aside>
+</div>
+
+<div class="shapekey" id="shapekey">
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Idea</span>
+  <span><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Story</span>
+  <span><svg width="18" height="18"><rect x="4.5" y="4.5" width="9" height="9" rx="2" fill="#F1EAFF" stroke="#7733FF" stroke-width="2" transform="rotate(45 9 9)"/></svg>Move: a task in the lesson</span>
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#E7EFFD" stroke="#2563EB" stroke-width="2" stroke-dasharray="3 2.5"/></svg>Dashed: lesson in progress</span>
+  <span><b class="g-slides">▶ slide</b> · <b class="g-trainer">⚡ trainer</b> · <b class="g-sim">▦ simulator</b> · <b class="g-reading">≡ reading</b></span>
+</div>
+
+__ABOUT__
+__UNITS__
+__MATRIX__
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+'use strict';
+
+const DATA = __DATA__;
+
+/* ---------- setup ---------- */
+
+const W = 1600, H = 1000;
+const TOP_ROOM = 84;   /* no stop sits higher than this, so a unit name always fits above its cluster */
+const svg = d3.select('#graph').attr('viewBox', [0, 0, W, H]);
+const root = svg.append('g');
+
+const unitOn = {}; Object.keys(DATA.units).forEach(u => unitOn[u] = true);
+/* Whether the bridges between units are drawn when the page opens. Set by
+   build.py; Reset view goes back to this, not to 'on'. */
+const CROSS_DEFAULT = __CROSS_DEFAULT__;
+let crossOn = CROSS_DEFAULT;
+let selected = null;      /* {kind:'node'|'edge', id} */
+let activeTrail = null;   /* id of the trail being followed */
+let activeLesson = null;  /* key of the lesson lit up on its own */
+
+const nodeById = new Map(DATA.nodes.map(n => [n.id, n]));
+const unitNodes = {}; Object.keys(DATA.units).forEach(u => unitNodes[u] = DATA.nodes.filter(n => String(n.unit) === u));
+DATA.edges.forEach((e, i) => { e.eid = 'e' + i; e.source = e.s; e.target = e.t; });
+
+/* ---------- forces ---------- */
+
+/* Every stop starts on a ring around its unit's anchor, in the order the stops
+   are listed in build.py. That order follows the unit's own story, so the solid
+   links start as the rim of the ring and relax without knotting. */
+Object.entries(unitNodes).forEach(([u, ns]) => {
+  const a = DATA.units[u], r = 50 + 11 * ns.length;
+  ns.forEach((n, i) => {
+    const th = -Math.PI / 2 + 2 * Math.PI * i / ns.length;
+    n.x = a.ax + r * 1.25 * Math.cos(th); n.y = a.ay + r * .8 * Math.sin(th);
+  });
+});
+
+const sim = d3.forceSimulation(DATA.nodes)
+  .force('link', d3.forceLink(DATA.edges).id(d => d.id)
+    .distance(e => e.type === 'unit' ? 74 : 150).strength(e => e.type === 'unit' ? .55 : .03))
+  .force('charge', d3.forceManyBody().strength(-190))
+  .force('x', d3.forceX(d => DATA.units[d.unit].ax).strength(.14))
+  .force('y', d3.forceY(d => DATA.units[d.unit].ay).strength(.14))
+  .force('collide', d3.forceCollide(34))
+  .force('rect', rectCollide())
+  .stop();
+/* Bridges barely pull (.03): a unit should stay one clean cluster, and its
+   bridges are drawn across the gaps. The layout is computed in one go, from the
+   same start and the same random numbers every time (see layout() below), so
+   the map looks the same on every visit instead of settling differently. */
+const START = DATA.nodes.map(n => ({ x: n.x, y: n.y }));
+
+/* Rectangle collision on each node's full footprint (icon + label below),
+   so long labels can never sit on a neighbour's label or icon. */
+function rectCollide() {
+  const PADX = 8, TOP = 26, BOT = 44;
+  let nodes = [];
+  function force(alpha) {
+    const k = alpha * .8;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        const aFree = a.fx == null, bFree = b.fx == null;
+        if (!aFree && !bFree) continue;
+        const share = (aFree && bFree) ? .5 : 1;
+        if (ox < oy) {
+          const s = Math.min(ox, 40) * k * share * (dx > 0 || (dx === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vx -= s;
+          if (bFree) b.vx += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = Math.min(oy, 40) * k * share * (dy > 0 || (dy === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vy -= s;
+          if (bFree) b.vy += s;
+        }
+      }
+    }
+  }
+  force.initialize = n => nodes = n;
+  return force;
+}
+
+/* ---------- unit captions ---------- */
+
+/* The name of each unit is written on the canvas above its cluster. While the
+   layout is still moving it simply rides above the top stop. Once the layout
+   has settled, placeCaptions(true) looks for a spot that touches no stop and
+   no other caption: above the cluster first, then below it, sliding sideways. */
+const capG = root.append('g');
+const capSel = capG.selectAll('text').data(Object.entries(DATA.units)).join('text')
+  .attr('class', 'ucap').attr('fill', d => d[1].deep)
+  .text(d => d[1].name)
+  .on('click', (ev, d) => { ev.stopPropagation(); userInteracted = true; fitNodes(unitNodes[d[0]], 1.9); });
+capSel.append('title').text('Zoom in on this unit');
+const capPos = {};
+function measureCaptions() { capSel.each(function (d) { d.w = this.getComputedTextLength(); }); }
+function placeCaptions(final) {
+  const placed = [];
+  const free = b => {
+    if (b.l < 6 || b.r > W - 6 || b.t < 4 || b.b > H - 4) return false;
+    for (const n of DATA.nodes) {
+      const hw = Math.max(27, (n.lw || 54) / 2) + 6;
+      if (b.r > n.x - hw && b.l < n.x + hw && b.b > n.y - 30 && b.t < n.y + 38) return false;
+    }
+    return !placed.some(o => b.r > o.l && b.l < o.r && b.b > o.t && b.t < o.b);
+  };
+  capSel.each(function (d) {
+    const ns = unitNodes[d[0]], w = d.w || 160;
+    const cx = d3.mean(ns, n => n.x), top = d3.min(ns, n => n.y), bot = d3.max(ns, n => n.y);
+    const boxAt = (x, y) => ({ l: x - w / 2 - 8, r: x + w / 2 + 8, t: y - 17, b: y + 7, x, y });
+    let pick = boxAt(cx, Math.max(22, top - 40));
+    if (final) {
+      search:
+      for (const y of [top - 40, bot + 62, top - 62, bot + 84])
+        for (const dx of [0, -50, 50, -100, 100, -150, 150, -200, 200]) {
+          const b = boxAt(cx + dx, y);
+          if (free(b)) { pick = b; break search; }
+        }
+      placed.push(pick);
+    }
+    capPos[d[0]] = pick;
+    d3.select(this).attr('x', pick.x).attr('y', pick.y);
+  });
+}
+
+/* ---------- edges ---------- */
+
+const linkG = root.append('g');
+const linkSel = linkG.selectAll('g').data(DATA.edges).join('g');
+const linkLine = linkSel.append('path')
+  .attr('class', e => 'link ' + e.type)
+  .attr('stroke', e => e.type === 'unit' ? DATA.units[nodeById.get(e.s).unit].deep : null);
+const linkHit = linkSel.append('path').attr('class', 'linkhit')
+  .on('click', (ev, e) => { ev.stopPropagation(); select('edge', e.eid); });
+const KIND_GLYPH = { trainer: '⚡', slides: '▶', reading: '≡', sim: '▦' };
+const KIND_NAME = { trainer: 'trainer', slides: 'slide', reading: 'reading', sim: 'simulator' };
+const kGlyph = l => KIND_GLYPH[l.k] || '⚡';
+const kClass = l => 'badge-link k-' + (l.k || 'trainer');
+
+const edgeBadge = linkSel.filter(e => e.links.length)
+  .append('a')
+  .attr('href', e => e.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', e => kClass(e.links[0]))
+  .on('click', ev => ev.stopPropagation());
+edgeBadge.append('title').text(e => 'Open: ' + e.links[0].t +
+  (e.links.length > 1 ? ` (+${e.links.length - 1} more: tap the link line)` : ''));
+edgeBadge.append('circle').attr('class', 'core').attr('r', 7.5);
+edgeBadge.append('text').attr('y', 3.2).attr('text-anchor', 'middle')
+  .attr('font-size', '8.5px').attr('fill', '#fff').text(e => kGlyph(e.links[0]));
+
+const trailG = root.append('g');
+
+/* ---------- nodes ---------- */
+
+function shapeFor(g, n, deep, soft) {
+  /* a dashed outline = a lesson that is started and not finished */
+  const cls = 'shape' + (n.status === 'done' ? '' : ' ' + n.status);
+  if (n.kind === 'I') g.append('circle').attr('class', cls).attr('r', 14).attr('fill', soft).attr('stroke', deep);
+  else if (n.kind === 'S') g.append('rect').attr('class', cls).attr('x', -12).attr('y', -12)
+    .attr('width', 24).attr('height', 24).attr('rx', 6).attr('fill', soft).attr('stroke', deep);
+  else g.append('rect').attr('class', cls).attr('x', -11).attr('y', -11)
+    .attr('width', 22).attr('height', 22).attr('rx', 4).attr('fill', soft).attr('stroke', deep)
+    .attr('transform', 'rotate(45)');
+}
+
+const nodeG = root.append('g');
+const nodeSel = nodeG.selectAll('g').data(DATA.nodes).join('g')
+  .attr('class', n => 'node' + (n.status === 'ahead' ? ' ahead' : ''))
+  .call(d3.drag()
+    .on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(.25).restart(); d.fx = d.x; d.fy = d.y; })
+    .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y; })
+    .on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+  .on('click', (ev, d) => { ev.stopPropagation(); select('node', d.id); })
+  .on('mouseenter', (ev, d) => hover(d.id))
+  .on('mouseleave', () => hover(null));
+
+nodeSel.each(function (n) {
+  const u = DATA.units[n.unit];
+  shapeFor(d3.select(this), n, u.deep, u.soft);
+});
+nodeSel.append('text').attr('class', 'emoji').text(n => n.emoji);
+nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.label);
+
+/* measure real label widths for the rectangle collision */
+function measureLabels() {
+  nodeSel.select('text.lbl').each(function (n) { n.lw = this.getComputedTextLength(); });
+}
+measureLabels(); measureCaptions();
+const nodeBadge = nodeSel.filter(n => n.links.length).append('a')
+  .attr('href', n => n.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', n => kClass(n.links[0]))
+  .attr('transform', 'translate(14,-14)')
+  .on('click', ev => ev.stopPropagation());
+nodeBadge.append('title').text(n => 'Open: ' + n.links[0].t +
+  (n.links.length > 1 ? ` (+${n.links.length - 1} more: tap the stop)` : ''));
+nodeBadge.append('circle').attr('class', 'halo').attr('r', 12);
+nodeBadge.append('circle').attr('class', 'core').attr('r', 9);
+nodeBadge.append('text').attr('y', 3.6).attr('text-anchor', 'middle')
+  .attr('font-size', '10px').attr('fill', '#fff').text(n => kGlyph(n.links[0]));
+nodeBadge.filter(n => n.links.length > 1).append('circle')
+  .attr('cx', 8).attr('cy', 7).attr('r', 5.5).attr('fill', '#fff')
+  .attr('stroke', 'var(--line)').attr('stroke-width', 1);
+nodeBadge.filter(n => n.links.length > 1).append('text')
+  .attr('x', 8).attr('y', 9.6).attr('text-anchor', 'middle')
+  .attr('font-size', '7.5px').attr('font-weight', '700').attr('fill', 'var(--fg)')
+  .text(n => n.links.length);
+
+const trailNumG = root.append('g');
+
+/* ---------- ticking ---------- */
+
+function ticked() {
+  DATA.nodes.forEach(n => {
+    n.x = Math.max(40, Math.min(W - 40, n.x));
+    n.y = Math.max(TOP_ROOM, Math.min(H - 40, n.y));
+  });
+  const path = e => {
+    const sx = e.source.x, sy = e.source.y, tx = e.target.x, ty = e.target.y;
+    const mx = (sx + tx) / 2 + (ty - sy) * .08, my = (sy + ty) / 2 + (sx - tx) * .08;
+    return `M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+  };
+  linkLine.attr('d', path);
+  linkHit.attr('d', path);
+  edgeBadge.attr('transform', e => {
+    const mx = (e.source.x + e.target.x) / 2 + (e.target.y - e.source.y) * .08;
+    const my = (e.source.y + e.target.y) / 2 + (e.source.x - e.target.x) * .08;
+    return `translate(${mx},${my})`;
+  });
+  nodeSel.attr('transform', n => `translate(${n.x},${n.y})`);
+  placeCaptions(false);
+  if (activeTrail) drawTrail();
+}
+sim.on('tick', ticked);
+
+/* Hard final pass: when the simulation stops, directly push apart any
+   residual footprint overlaps the soft force left behind. */
+function separateLabels() {
+  const PADX = 10, TOP = 28, BOT = 46;
+  for (let it = 0; it < 60; it++) {
+    let moved = false;
+    for (let i = 0; i < DATA.nodes.length; i++) {
+      const a = DATA.nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < DATA.nodes.length; j++) {
+        const b = DATA.nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        moved = true;
+        if (ox < oy) {
+          const s = (dx > 0 || (dx === 0 && i % 2) ? 1 : -1) * (ox / 2 + .5);
+          a.x -= s; b.x += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = (dy > 0 || (dy === 0 && i % 2) ? 1 : -1) * (oy / 2 + .5);
+          a.y -= s; b.y += s;
+        }
+      }
+    }
+    DATA.nodes.forEach(n => {
+      n.x = Math.max(40, Math.min(W - 40, n.x));
+      n.y = Math.max(TOP_ROOM, Math.min(H - 40, n.y));
+    });
+    if (!moved) break;
+  }
+}
+
+/* ---------- zoom ---------- */
+
+let userInteracted = false;
+const zoom = d3.zoom().scaleExtent([.35, 2.6]).on('zoom', ev => {
+  if (ev.sourceEvent) userInteracted = true;
+  root.attr('transform', ev.transform);
+});
+svg.call(zoom);
+svg.on('click', () => select(null));
+/* fit the bounding box of a set of stops (all of them by default), centred, with padding.
+   The svg stretches its W x H viewBox over the card, and the zoom transform works
+   in viewBox units, so the room to fit into is measured in those units. */
+function fitBox(minX, maxX, minY, maxY, maxK) {
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  const box = document.getElementById('graphCard').getBoundingClientRect();
+  const s = Math.min(box.width / W, box.height / H) || 1;
+  const vw = box.width / s, vh = box.height / s;
+  const ox = (W - vw) / 2, oy = (H - vh) / 2;
+  const k = Math.min(vw / bw, vh / bh, maxK || 1.5);
+  svg.transition().duration(450).call(zoom.transform,
+    d3.zoomIdentity
+      .translate(ox + (vw - bw * k) / 2 - minX * k, oy + (vh - bh * k) / 2 - minY * k)
+      .scale(k));
+}
+function fitNodes(list, maxK) {
+  const hw = n => Math.max(27, (n.lw || 54) / 2);
+  const pad = 40;
+  let minX = Math.min(...list.map(n => n.x - hw(n))), maxX = Math.max(...list.map(n => n.x + hw(n)));
+  let minY = Math.min(...list.map(n => n.y)) - 26, maxY = Math.max(...list.map(n => n.y)) + 40;
+  /* the captions of the units in view belong to the picture too */
+  new Set(list.map(n => String(n.unit))).forEach(u => {
+    const c = capPos[u]; if (!c) return;
+    minX = Math.min(minX, c.l); maxX = Math.max(maxX, c.r); minY = Math.min(minY, c.t); maxY = Math.max(maxY, c.b);
+  });
+  fitBox(minX - pad, maxX + pad, minY - pad, maxY + pad, maxK);
+}
+function resetView() { fitNodes(DATA.nodes); }
+function autofit() { if (!userInteracted) resetView(); }
+
+/* ---------- visibility, hover, selection ---------- */
+
+function edgeVisible(e) {
+  const a = nodeById.get(e.s), b = nodeById.get(e.t);
+  if (!unitOn[a.unit] || !unitOn[b.unit]) return false;
+  if (e.type === 'cross' && !crossOn) return false;
+  return true;
+}
+
+function applyState(hoverId) {
+  const trailSet = activeTrail ? new Set(trailById(activeTrail).steps) : null;
+  const lessonSet = !trailSet && activeLesson
+    ? new Set(DATA.nodes.filter(n => n.lesson === activeLesson).map(n => n.id)) : null;
+  const focus = trailSet || lessonSet;
+  const neigh = new Set();
+  if (hoverId) {
+    neigh.add(hoverId);
+    DATA.edges.forEach(e => {
+      if (!edgeVisible(e)) return;
+      if (e.s === hoverId) neigh.add(e.t);
+      if (e.t === hoverId) neigh.add(e.s);
+    });
+  }
+  nodeSel
+    .classed('dim', n => focus ? !focus.has(n.id)
+      : (!unitOn[n.unit] || (hoverId && !neigh.has(n.id))))
+    .classed('sel', n => selected && selected.kind === 'node' && selected.id === n.id);
+  linkSel.style('display', e => edgeVisible(e) ? null : 'none');
+  linkLine
+    .classed('dim', e => trailSet ? true
+      : lessonSet ? !(lessonSet.has(e.s) && lessonSet.has(e.t))
+      : (hoverId && e.s !== hoverId && e.t !== hoverId))
+    .classed('sel', e => selected && selected.kind === 'edge' && selected.id === e.eid);
+  capSel.classed('dim', d => !!focus || !unitOn[d[0]]);
+}
+function hover(id) { applyState(id); }
+
+function esc(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function resourceHtml(links) {
+  return links.map(l =>
+    `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">${kGlyph(l)} ${esc(l.t)}<span class="k">${KIND_NAME[l.k] || l.k}</span></a>`).join('');
+}
+const KIND = { I: 'Idea', S: 'Story', M: 'Move' };
+const STATE = { started: 'In progress', ahead: 'Still ahead' };
+
+function select(kind, id) {
+  if (!kind) { selected = null; document.getElementById('panel').classList.remove('open'); applyState(null); return; }
+  selected = { kind, id };
+  const body = document.getElementById('panelBody');
+  if (kind === 'node') {
+    const n = nodeById.get(id), u = DATA.units[n.unit], les = DATA.lessons[n.lesson];
+    body.innerHTML =
+      `<div class="chips">
+        <span class="chip" style="background:${u.soft};color:${u.deep}">Unit ${n.unit} · ${esc(u.name)}</span>
+        <span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${KIND[n.kind]}</span>
+        ${STATE[n.status] ? `<span class="chip prog">${STATE[n.status]}</span>` : ''}
+      </div>
+      <h3>${n.emoji} ${esc(n.label)}</h3>
+      <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
+      <p class="goal">${esc(n.text)}</p>
+      <p class="ev"><b>Lesson:</b> ${esc(les.name)}, ${esc(n.where)}</p>
+      ${n.review ? `<p class="ev"><b>Review quiz:</b> came back as question ${n.review} of 9</p>` : ''}
+      ${n.goal ? `<p class="ev"><b>Nearest goal:</b> <a href="${esc(n.goal.u)}" target="_blank" rel="noopener">Science Map ${esc(n.goal.map)} · ${esc(n.goal.code)} · ${esc(n.goal.name)}</a></p>` : ''}
+      <div class="rsec"><h4>Open</h4>${n.links.length ? resourceHtml(n.links)
+        : '<div class="slot">The deck of this lesson is not on the site, so there is nothing to open from here.</div>'}</div>`;
+  } else {
+    const e = DATA.edges.find(x => x.eid === id);
+    const a = nodeById.get(e.s), b = nodeById.get(e.t);
+    body.innerHTML =
+      `<div class="chips">
+        <span class="chip" style="background:var(--violet-soft);color:var(--violet)">${e.type === 'unit' ? 'Inside the unit' : 'Cross-unit bridge'}</span>
+      </div>
+      <h3>${esc(a.label)} <span style="color:var(--violet)">→</span> ${esc(b.label)}</h3>
+      <div class="chips">
+        <span class="chip" style="background:${DATA.units[a.unit].soft};color:${DATA.units[a.unit].deep}">${a.id}</span>
+        <span class="chip" style="background:${DATA.units[b.unit].soft};color:${DATA.units[b.unit].deep}">${b.id}</span>
+      </div>
+      <div class="why">${esc(e.reason)}</div>
+      ${e.links.length ? `<div class="rsec"><h4>Open</h4>${resourceHtml(e.links)}</div>` : ''}`;
+  }
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('panel').scrollTop = 0;
+  applyState(null);
+}
+document.getElementById('panelClose').addEventListener('click', () => select(null));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') select(null); });
+
+/* ---------- trails ---------- */
+
+function trailById(id) { return DATA.trails.find(t => t.id === id); }
+function drawTrail() {
+  trailG.selectAll('*').remove();
+  trailNumG.selectAll('*').remove();
+  if (!activeTrail) return;
+  const pts = trailById(activeTrail).steps.map(c => nodeById.get(c));
+  trailG.append('path').attr('class', 'trailpath')
+    .attr('d', 'M' + pts.map(p => `${p.x},${p.y}`).join(' L '));
+  pts.forEach((n, i) => {
+    const g = trailNumG.append('g').attr('class', 'trailnum')
+      .attr('transform', `translate(${n.x - 17},${n.y - 17})`);
+    g.append('circle').attr('r', 9);
+    g.append('text').attr('y', 3.5).text(i + 1);
+  });
+}
+function syncPickers() {
+  document.querySelectorAll('#trails .ghost').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.trail === activeTrail)));
+  const sel = document.getElementById('lessonSel');
+  sel.value = activeLesson || '';
+  sel.classList.toggle('on', !!activeLesson);
+  const t = activeTrail ? trailById(activeTrail) : null;
+  document.getElementById('hint').textContent = t ? `${t.name}: ${t.desc}`
+    : activeLesson ? `${DATA.lessons[activeLesson].name}: ${DATA.nodes.filter(n => n.lesson === activeLesson).length} stops`
+    : COUNT_LINE;
+}
+function setTrail(id) {
+  activeTrail = activeTrail === id ? null : id;
+  if (activeTrail) activeLesson = null;
+  syncPickers(); drawTrail(); applyState(null);
+}
+function setLesson(key) {
+  activeLesson = key || null;
+  if (activeLesson) activeTrail = null;
+  syncPickers(); drawTrail(); applyState(null);
+}
+const trailsRow = document.getElementById('trails');
+DATA.trails.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.type = 'button'; b.dataset.trail = t.id;
+  b.textContent = t.name; b.title = t.desc;
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => setTrail(t.id));
+  trailsRow.appendChild(b);
+});
+const lessonSel = document.getElementById('lessonSel');
+Object.entries(DATA.lessons).forEach(([k, l]) => {
+  const o = document.createElement('option');
+  o.value = k; o.textContent = l.short;
+  lessonSel.appendChild(o);
+});
+lessonSel.addEventListener('change', () => setLesson(lessonSel.value));
+
+/* ---------- legend & controls ---------- */
+
+const legend = document.getElementById('legend');
+function syncChips() {
+  legend.querySelectorAll('.uchip').forEach(b => b.classList.toggle('off', !unitOn[b.dataset.unit]));
+}
+Object.entries(DATA.units).forEach(([u, info]) => {
+  const b = document.createElement('button');
+  b.className = 'uchip' + (info.started ? ' started' : ''); b.type = 'button'; b.dataset.unit = u;
+  b.style.borderColor = info.deep; b.style.color = info.deep; b.style.background = info.soft;
+  b.textContent = `U${u} · ${info.name}` + (info.started ? ' · in progress' : '');
+  b.title = info.q;
+  b.addEventListener('click', () => { unitOn[u] = !unitOn[u]; syncChips(); applyState(null); });
+  legend.appendChild(b);
+});
+
+function syncCross() {
+  const bc = document.getElementById('btnCross');
+  bc.setAttribute('aria-pressed', String(crossOn));
+  bc.textContent = 'Cross-unit bridges: ' + (crossOn ? 'on' : 'off');
+}
+document.getElementById('btnCross').addEventListener('click', () => {
+  crossOn = !crossOn;
+  syncCross();
+  applyState(null);
+});
+function resetAll() {
+  Object.keys(unitOn).forEach(u => unitOn[u] = true);
+  syncChips();
+  crossOn = CROSS_DEFAULT;
+  syncCross();
+  activeTrail = null; activeLesson = null;
+  syncPickers(); drawTrail();
+  select(null);
+  userInteracted = false; resetView();
+}
+document.getElementById('btnReset').addEventListener('click', resetAll);
+
+const COUNT_LINE = (() => {
+  const nUnit = DATA.edges.filter(e => e.type === 'unit').length;
+  return `${DATA.nodes.length} stops · ${nUnit} links · ${DATA.edges.length - nUnit} bridges`;
+})();
+
+/* ---------- the text under the map talks to the map ---------- */
+
+const stage = document.getElementById('stage');
+function toMap() { stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+document.querySelectorAll('.ushow').forEach(b => b.addEventListener('click', () => {
+  const u = b.dataset.unit;
+  Object.keys(unitOn).forEach(k => unitOn[k] = k === u);
+  syncChips();
+  activeTrail = null; activeLesson = null;
+  syncPickers(); drawTrail();
+  select(null);
+  userInteracted = true;
+  fitNodes(unitNodes[u], 1.9);
+  toMap();
+}));
+document.querySelectorAll('.mlesson').forEach(b => b.addEventListener('click', () => {
+  Object.keys(unitOn).forEach(k => unitOn[k] = true);
+  syncChips();
+  select(null);
+  setLesson(b.dataset.lesson);
+  userInteracted = false; resetView();
+  toMap();
+}));
+
+syncCross();
+syncPickers();
+applyState(null);
+
+/* The whole layout at once: back to the starting positions, the same random
+   numbers, then tick until the simulation has cooled. Run once straight away
+   and once more when the web font has arrived, because label widths set the
+   spacing. Dragging a stop afterwards runs the live simulation as usual. */
+function layout() {
+  sim.stop();
+  DATA.nodes.forEach((n, i) => { n.x = START[i].x; n.y = START[i].y; n.vx = 0; n.vy = 0; n.fx = null; n.fy = null; });
+  sim.randomSource(d3.randomLcg(7)).alpha(1);
+  while (sim.alpha() > sim.alphaMin()) sim.tick();
+  separateLabels(); ticked(); placeCaptions(true);
+}
+let ready = false;
+layout();
+/* Ask for the two faces the labels are set in and wait for exactly those:
+   document.fonts.ready can resolve before any face has started loading, and the
+   layout would then be measured in the fallback font on one visit and in Inter
+   on the next. If the font never comes, the first layout stands. */
+(document.fonts && document.fonts.load
+  ? Promise.race([
+      Promise.all([document.fonts.load('600 10.5px Inter'), document.fonts.load('800 17px Inter')]).catch(() => {}),
+      new Promise(r => setTimeout(r, 4000))])
+  : Promise.resolve()
+).then(() => {
+  measureLabels(); measureCaptions(); layout(); ready = true;
+  userInteracted = false; resetView();
+});
+
+window.addEventListener('resize', autofit);
+setTimeout(autofit, 60);
+sim.on('end', () => { separateLabels(); ticked(); placeCaptions(true); });
+
+window.__S = () => ({ nodes: DATA.nodes.length, edges: DATA.edges.length, selected, crossOn, activeTrail, activeLesson,
+  settled: ready && sim.alpha() <= sim.alphaMin() });
+</script>
+</body>
+</html>

@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Daniel Learning Map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a wall map of what has been covered in the lessons. Same build as the
+   Science Maps (tools/goals-map/template.html): one zoomable force-graph canvas,
+   a legend of unit chips above it, a detail panel that slides in on selection.
+   What differs: the nodes are stops (things covered), not learning goals; three
+   node kinds are idea, story and move; a lesson can be lit up on its own; and the
+   page explains itself under the map. There is no sign-in and nothing is sent
+   anywhere. Light white-and-lilac Meridian theme. */
+:root {
+  color-scheme: light;
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --pink-deep:   #B05684;
+  --orange-deep: #D95B12;
+  --blue-deep:   #2563EB;
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--fg);
+  font-family: var(--ui); font-size: 15px; line-height: 1.55; margin: 0;
+}
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(22px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(30px, env(safe-area-inset-bottom, 0px));
+}
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+h1 { font-size: clamp(24px, 4.6vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 0; text-wrap: balance; }
+h1 .hi { color: var(--violet); }
+.lede { margin: 8px 0 0; color: var(--fg-dim); max-width: 132ch; font-size: 14px; }
+.lede b { color: var(--fg); font-weight: 600; }
+.lede a { color: var(--violet); font-weight: 600; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 8px; align-items: center; }
+.uchip {
+  font: 600 12px/1 var(--ui); border-radius: 999px; padding: 7px 12px;
+  border: 1.5px solid; cursor: pointer; background: #fff; white-space: nowrap;
+}
+.uchip.off { opacity: .3; }
+.uchip.started { border-style: dashed; }
+.uchip:focus-visible, .ghost:focus-visible, .lnk:focus-visible, .pick select:focus-visible, .mlesson:focus-visible, .gchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.ghost {
+  font: 600 12px/1 var(--ui); color: var(--fg-dim); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+.ghost[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+.hint { font-size: 12px; color: var(--fg-dim); margin-left: auto; }
+.pick { font: 600 12px/1 var(--ui); color: var(--fg-dim); display: inline-flex; align-items: center; gap: 6px; }
+.pick select {
+  font: 600 12px/1 var(--ui); color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; max-width: 46vw;
+}
+.pick select.on { border-color: var(--violet); color: var(--violet); }
+
+.stage { position: relative; scroll-margin-top: 12px; }
+#graphCard {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; height: min(80vh, 860px, 68vw); min-height: 440px;
+}
+#graph { width: 100%; height: 100%; display: block; cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; }
+#graph text { -webkit-user-select: none; user-select: none; }
+#graph:active { cursor: grabbing; }
+
+.node { cursor: pointer; }
+.node .shape { stroke-width: 2; }
+.node .shape.started { stroke-dasharray: 4 3; }
+.node .shape.ahead { stroke-dasharray: 2 4; }
+.node.ahead { opacity: .5; }
+.node text.emoji { font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.trailpath { fill: none; stroke: var(--violet); stroke-width: 5; stroke-opacity: .35; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 10 8; }
+.trailnum circle { fill: var(--violet); stroke: #fff; stroke-width: 1.5; }
+.trailnum text { fill: #fff; font: 700 10px var(--ui); text-anchor: middle; }
+.node text.lbl  { font-family: var(--ui); font-size: 10.5px; font-weight: 600; fill: var(--fg); text-anchor: middle; pointer-events: none;
+                  paint-order: stroke; stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; }
+.node.dim { opacity: .14; }
+.node.sel .shape { stroke-width: 3.5; }
+.ucap { font-family: var(--ui); font-size: 17px; font-weight: 800; letter-spacing: -.01em; text-anchor: middle; cursor: zoom-in;
+        paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
+.ucap.dim { opacity: .2; }
+.badge-link { cursor: pointer; }
+.badge-link .core { fill: var(--violet); stroke: #fff; stroke-width: 1.5; transition: fill .15s; }
+.badge-link:hover .core { fill: #5A1FD6; }
+.badge-link.k-slides .core { fill: var(--mint-deep); }
+.badge-link.k-slides .halo { stroke: var(--mint-deep); }
+.badge-link.k-slides:hover .core { fill: #086a5b; }
+.badge-link.k-reading .core { fill: var(--pink-deep); }
+.badge-link.k-reading .halo { stroke: var(--pink-deep); }
+.badge-link.k-reading:hover .core { fill: #934669; }
+.badge-link.k-sim .core { fill: var(--blue-deep); }
+.badge-link.k-sim .halo { stroke: var(--blue-deep); }
+.badge-link.k-sim:hover .core { fill: #1D4FC4; }
+.badge-link .halo { fill: none; stroke: var(--violet); stroke-width: 2;
+  transform-box: fill-box; transform-origin: center; animation: haloPulse 2.2s ease-out infinite; }
+@keyframes haloPulse { 0% { transform: scale(.7); opacity: .55; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
+
+.link { fill: none; stroke-linecap: round; }
+.link.unit { stroke-width: 1.6; stroke-opacity: .5; }
+.link.cross { stroke: var(--violet); stroke-width: 1.6; stroke-opacity: .55; stroke-dasharray: 5 5; }
+.link.dim { stroke-opacity: .05; }
+.link.sel { stroke-width: 3.2; stroke-opacity: .95; }
+.linkhit { stroke: transparent; stroke-width: 14px; fill: none; cursor: pointer; }
+
+#panel {
+  position: absolute; top: 14px; right: 14px; width: 340px; max-width: calc(100% - 28px);
+  max-height: calc(100% - 28px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 10px 30px rgba(22,25,37,.10); display: none;
+}
+#panel.open { display: block; }
+#panel .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 18px; color: var(--fg-dim); cursor: pointer; line-height: 1; padding: 4px; }
+#panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 24px 8px 0; }
+.chip { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
+.chip.prog { background: #FFF3C4; color: #7A5B00; }
+#panel h3 { margin: 2px 0 6px; font-size: 15px; line-height: 1.35; letter-spacing: -.01em; }
+#panel .goal { font-size: 13.5px; margin: 6px 0; }
+#panel .ev { font-size: 12px; color: var(--fg-dim); margin: 6px 0 0; }
+#panel .ev b { color: var(--fg); font-weight: 600; }
+#panel .ev a { color: var(--violet); font-weight: 600; text-decoration: none; }
+#panel .ev a:hover { text-decoration: underline; }
+#panel .why { font-size: 13px; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+#panel .rsec { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+#panel .rsec h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--violet); }
+.lnk {
+  display: block; font: 600 13px/1.3 var(--ui); color: var(--violet); text-decoration: none;
+  background: var(--violet-soft); border: 1px solid var(--violet); border-radius: 9px;
+  padding: 9px 11px; margin: 6px 0;
+}
+.lnk:hover { background: #E7DBFF; }
+.lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
+.slot { font-size: 12.5px; color: var(--fg-dim); background: var(--paper); border: 1px dashed var(--line); border-radius: 9px; padding: 9px 11px; }
+
+.shapekey { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--fg-dim); }
+.shapekey svg { vertical-align: -3px; margin-right: 5px; }
+.g-trainer { color: var(--violet); } .g-slides { color: var(--mint-deep); } .g-sim { color: var(--blue-deep); } .g-reading { color: var(--pink-deep); }
+
+/* ---------- the text under the map ---------- */
+.sec { margin-top: 34px; }
+.sec h2 { font-size: clamp(19px, 3vw, 24px); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+.sec > p { max-width: 86ch; margin: 8px 0; }
+.sec .sub { color: var(--fg-dim); font-size: 14px; }
+.facts { max-width: 86ch; margin: 10px 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.facts li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; font-size: 14px; }
+
+.ucards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 12px; }
+.ucard {
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--deep);
+  border-radius: 14px; padding: 14px 16px 16px; display: flex; flex-direction: column; scroll-margin-top: 12px;
+}
+.uhead { display: flex; gap: 8px; align-items: center; }
+.unum { font: 700 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--deep); background: var(--soft); border-radius: 999px; padding: 5px 10px; }
+.ustate { font: 700 10.5px/1 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #7A5B00; background: #FFF3C4; border-radius: 999px; padding: 5px 9px; }
+.ucard h3 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; margin: 10px 0 0; }
+.uformal { font-size: 12.5px; color: var(--fg-dim); margin: 2px 0 0; }
+.uq { font-size: 14px; font-weight: 600; margin: 10px 0 0; }
+.usum { font-size: 13.5px; margin: 6px 0 0; }
+.umeta { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12.5px; margin: 12px 0 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.umeta dt { color: var(--fg-dim); font-weight: 600; }
+.umeta dd { margin: 0; }
+.gchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.gchip { font: 600 11px/1 var(--mono); color: var(--fg-dim); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; text-decoration: none; white-space: nowrap; }
+.gchip:hover { color: var(--violet); border-color: var(--violet); }
+.ushow { margin-top: auto; align-self: flex-start; }
+
+.mwrap { overflow-x: auto; margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.matrix { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
+.matrix th, .matrix td { padding: 8px 10px; text-align: center; border-top: 1px solid var(--line); }
+.matrix thead th { border-top: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
+.matrix th[scope="row"], .matrix .mcorner { text-align: left; font-weight: 600; white-space: nowrap; }
+.matrix tfoot th, .matrix tfoot td { font-weight: 700; background: var(--paper); }
+.mhead { display: inline-block; font: 700 11px/1 var(--ui); color: var(--deep); background: var(--soft); border-radius: 999px; padding: 5px 9px; letter-spacing: .04em; }
+.mcell { display: inline-block; min-width: 26px; font: 700 12.5px/1 var(--ui); color: var(--deep); background: var(--soft); border-radius: 7px; padding: 6px 7px; }
+.mnone { color: var(--line); }
+.mtot { color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+.mlesson { font: 600 13px/1.2 var(--ui); color: var(--fg); background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: left; border-bottom: 1px dashed var(--fg-dim); }
+.mlesson:hover { color: var(--violet); border-color: var(--violet); }
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; margin-top: 14px; max-width: 86ch; }
+.foot a { color: var(--violet); font-weight: 600; }
+
+@media (max-width: 760px) {
+  #panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 52%; }
+  #graphCard { height: min(70vh, 120vw); }
+  .hint { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Life Sciences · Meridian Learning World</div>
+  <h1>Daniel <span class="hi">Learning Map</span></h1>
+  <p class="lede">Everything covered in the lessons so far, as one connected map: 60 stops from nine lessons, grouped into seven units by the question they answer. <b>Tap a stop or a link</b> to read it, <b>tap a badge</b> to open the slide,
+    trainer or simulator screen behind it, tap a unit name to zoom in. Pinch or scroll to zoom, drag to pan.
+    How to read the map is explained <a href="#about">under it</a>.</p>
+  <div class="legend" id="legend"></div>
+  <div class="legend" id="trails"><span class="hint" style="margin:0">Trails:</span></div>
+  <div class="legend">
+    <button class="ghost" id="btnCross" aria-pressed="false" type="button">Cross-unit bridges</button>
+    <button class="ghost" id="btnReset" type="button">Reset view</button>
+    <label class="pick">Lesson <select id="lessonSel"><option value="">All lessons</option></select></label>
+    <span class="hint" id="hint"></span>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <div id="graphCard"><svg id="graph" role="img" aria-label="Interactive map of what has been covered in the lessons"></svg></div>
+  <aside id="panel" aria-live="polite">
+    <button class="close" id="panelClose" type="button" aria-label="Close">×</button>
+    <div id="panelBody"></div>
+  </aside>
+</div>
+
+<div class="shapekey" id="shapekey">
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Idea</span>
+  <span><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Story</span>
+  <span><svg width="18" height="18"><rect x="4.5" y="4.5" width="9" height="9" rx="2" fill="#F1EAFF" stroke="#7733FF" stroke-width="2" transform="rotate(45 9 9)"/></svg>Move: a task in the lesson</span>
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#E7EFFD" stroke="#2563EB" stroke-width="2" stroke-dasharray="3 2.5"/></svg>Dashed: lesson in progress</span>
+  <span><b class="g-slides">▶ slide</b> · <b class="g-trainer">⚡ trainer</b> · <b class="g-sim">▦ simulator</b> · <b class="g-reading">≡ reading</b></span>
+</div>
+
+
+<section class="sec" id="about">
+  <h2>What this map shows</h2>
+  <p>A map of what has actually been covered so far, not of what a syllabus says should be covered.
+  It was built backwards. The eight lesson decks and the Copy the Code Simulator were read slide by slide,
+  and every idea, story and task in them became a <b>stop</b>. The stops were then grouped by the question they answer.
+  Seven groups came out, and those are the <b>units</b>.</p>
+  <ul class="facts">
+    <li><b>60 stops.</b> A circle is an idea: how something works. A rounded square is a story:
+      a real case, person or experiment. A diamond is a move: a task done by hand in the lesson.
+      44 ideas, 11 stories, 5 moves.</li>
+    <li><b>55 solid links</b> stay inside a unit and show how one stop leads to the next.</li>
+    <li><b>26 dashed bridges</b> join stops from different units: the same idea, germ or person
+      turning up again in another lesson.</li>
+    <li><b>5 trails</b> each follow one story across several units.</li>
+    <li><b>Badges</b> open the material itself: <b class="g-slides">▶</b> the slide,
+      <b class="g-trainer">⚡</b> a trainer, <b class="g-sim">▦</b> the simulator screen, <b class="g-reading">≡</b> something to read.</li>
+    <li><b>A dashed outline</b> marks a lesson that has been started and not finished.</li>
+  </ul>
+  <p>Units and lessons are not the same thing. Three lessons
+  (Cosmic Epidemics, Inner Space: Malaria, The Code of Life) each feed two units, and the review quiz went back to
+  nine stops in four units. The busiest crossroads are “One cell = one factory” and “A gene = one recipe”, with three bridges each.</p>
+</section>
+
+<section class="sec" id="unitsSec">
+  <h2>Seven units, formed from what was covered</h2>
+  <p class="sub">Each unit has a question, and every stop in it helps to answer that question. “Nearest goals”
+  point to the closest learning goal on the Science Maps. They are signposts, not a checklist: they show where
+  a unit sits next to the school’s own goals.</p>
+  <div class="ucards">
+    <article class="ucard" style="--deep:#64748B;--soft:#EEF2F6">
+      <div class="uhead"><span class="unum">Unit 1</span></div>
+      <h3>Catch an invisible killer</h3>
+      <p class="uformal">Evidence and investigation</p>
+      <p class="uq">How do you find a cause you cannot see, and how do you know you are not fooling yourself?</p>
+      <p class="usum">A way of working. Map where, who and when. Test a theory exactly where it should break. Change one thing and compare. Never take a good story for proof.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>8: 6 ideas, 1 story, 1 move</dd>
+        <dt>Built from</dt><dd>Soho 1854 (6) · Cosmic Epidemics (2)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Plan a fair test">11–14 · U9.A1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Don’t get fooled">11–14 · U9.A3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The detective of Broad Street">11–14 · U9.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Does it really cause it?">11–14 · U9.K2</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="1">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#C2374B;--soft:#FDEDEF">
+      <div class="uhead"><span class="unum">Unit 2</span></div>
+      <h3>How a germ travels</h3>
+      <p class="uformal">Germs, their routes and vaccines</p>
+      <p class="uq">How does a germ get in, where does it go, and where can it be stopped?</p>
+      <p class="usum">Every germ has a route. Rabies climbs the nerves. Malaria goes from mosquito to liver to blood. Salmonella waits for the calm of the gut. Knowing the route shows where to cut it: drain the water, or vaccinate in time.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>9: 7 ideas, 2 stories</dd>
+        <dt>Built from</dt><dd>Cosmic Epidemics (2) · Rabies 1885 (5) · Inner Space: Malaria (2)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="A mosquito’s four lives">11–14 · U3.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Ride along with a germ">11–14 · U4.A3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Vaccine or antibiotic?">11–14 · U4.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Does it really cause it?">11–14 · U9.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Salmonella goes to space">15–18 · U7.K1</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="2">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#B05684;--soft:#FBEFF5">
+      <div class="uhead"><span class="unum">Unit 3</span></div>
+      <h3>The recipe book in every cell</h3>
+      <p class="uformal">Cells, genes and inheritance</p>
+      <p class="uq">What is written inside a cell, what happens when one letter changes, and how is it handed on?</p>
+      <p class="usum">A cell is a factory run from a book of recipes. One changed letter can break a machine, or, in the right place, protect you. Recipes are dealt like cards, one from each parent.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>7: 6 ideas, 1 story</dd>
+        <dt>Built from</dt><dd>Inner Space: Malaria (2) · The Code of Life (5)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="What’s inside a cell?">11–14 · U1.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The book written inside you">11–14 · U2.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The gene that fights malaria">11–14 · U2.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Why are we all different?">11–14 · U2.K3</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="3">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#E8590C;--soft:#FFEFE3">
+      <div class="uhead"><span class="unum">Unit 4</span></div>
+      <h3>Rewriting life: where is the line?</h3>
+      <p class="uformal">Reproductive and gene technology</p>
+      <p class="uq">What can people already change at the start of a life, and what should they?</p>
+      <p class="usum">Four things that get mixed up: where an embryo starts (IVF), whose genes it carries (cloning), what the genes say (editing) and which batteries power it (mitochondrial donation). The line that matters: does the change stay in one person, or pass to every generation?</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>6: 3 ideas, 2 stories, 1 move</dd>
+        <dt>Built from</dt><dd>The Code of Life (4) · Review quiz (2)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Judge the edit">15–18 · U3.A3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Edits that outlive you">15–18 · U3.K4</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="4">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#5B9E22;--soft:#E2FDC7">
+      <div class="uhead"><span class="unum">Unit 5</span></div>
+      <h3>One tree for all life</h3>
+      <p class="uformal">Classification and the tree of life</p>
+      <p class="uq">How can a bacterium, a worm and you be put on one family tree?</p>
+      <p class="usum">Looks do not work: these organisms share no parts. But every cell carries the same protein-building machine, and it was built only once. Read its letters, count the differences, and a tree comes out. A virus has no machine, so it has no place on the tree.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>8: 5 ideas, 1 story, 2 moves</dd>
+        <dt>Built from</dt><dd>Tree of Life (8)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Meet the microbes">11–14 · U4.K4</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Who eats whom?">11–14 · U6.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The tree of all life">11–14 · U6.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Draw the family tree of life">15–18 · U6.A2</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="5">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#7733FF;--soft:#F1EAFF">
+      <div class="uhead"><span class="unum">Unit 6</span></div>
+      <h3>Reading DNA</h3>
+      <p class="uformal">DNA sequencing</p>
+      <p class="uq">How is a DNA text read, and what can it tell about someone who died centuries ago?</p>
+      <p class="usum">Old DNA survives as broken pieces. A machine reads the fragments, the text is put back in order, and it gives clues such as eye colour and ancestry. Reading one genome once took 13 years; now millions of pieces are read at once.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>9: 6 ideas, 3 stories</dd>
+        <dt>Built from</dt><dd>What DNA Remembers (9)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Cells with superpowers">11–14 · U1.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Extract DNA in the kitchen">11–14 · U2.A3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The book written inside you">11–14 · U2.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="Don’t get fooled">11–14 · U9.A3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Switches, scissors, photocopiers">15–18 · U3.K3</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="6">Show on the map</button>
+    </article>
+    <article class="ucard" style="--deep:#2563EB;--soft:#E7EFFD">
+      <div class="uhead"><span class="unum">Unit 7</span><span class="ustate">in progress</span></div>
+      <h3>Copying DNA</h3>
+      <p class="uformal">DNA replication, mutation and PCR</p>
+      <p class="uq">How does a cell copy six billion letters in hours, and what happens when the copier slips?</p>
+      <p class="usum">Every copy is half old, half new. A team of machines unzips, pairs, welds and proofreads. The rare mistake that escapes is a mutation, mutations tick like a clock, and the same copier run in a test tube is PCR.</p>
+      <dl class="umeta">
+        <dt>Stops</dt><dd>13: 11 ideas, 1 story, 1 move</dd>
+        <dt>Built from</dt><dd>Copy the Code Simulator (13)</dd>
+        <dt>Nearest goals</dt><dd class="gchips"><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The gene that fights malaria">11–14 · U2.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-11-14.html" target="_blank" rel="noopener" title="The detective of Broad Street">11–14 · U9.K1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="One letter from disaster">15–18 · U3.A1</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Typos, fixes and bookmarks">15–18 · U3.K2</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Switches, scissors, photocopiers">15–18 · U3.K3</a><a class="gchip" href="https://meridian-one-jet.vercel.app/goals-map-15-18.html" target="_blank" rel="noopener" title="Draw the family tree of life">15–18 · U6.A2</a></dd>
+      </dl>
+      <button class="ghost ushow" type="button" data-unit="7">Show on the map</button>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="matrixSec">
+  <h2>Which lesson fed which unit</h2>
+  <p class="sub">Rows are lessons, columns are units, numbers are stops. Press a lesson to light up its stops on the map.</p>
+  <div class="mwrap"><table class="matrix">
+    <thead><tr><th scope="col" class="mcorner">Lesson</th><th scope="col"><span class="mhead" style="--deep:#64748B;--soft:#EEF2F6" title="Catch an invisible killer">U1</span></th><th scope="col"><span class="mhead" style="--deep:#C2374B;--soft:#FDEDEF" title="How a germ travels">U2</span></th><th scope="col"><span class="mhead" style="--deep:#B05684;--soft:#FBEFF5" title="The recipe book in every cell">U3</span></th><th scope="col"><span class="mhead" style="--deep:#E8590C;--soft:#FFEFE3" title="Rewriting life: where is the line?">U4</span></th><th scope="col"><span class="mhead" style="--deep:#5B9E22;--soft:#E2FDC7" title="One tree for all life">U5</span></th><th scope="col"><span class="mhead" style="--deep:#7733FF;--soft:#F1EAFF" title="Reading DNA">U6</span></th><th scope="col"><span class="mhead" style="--deep:#2563EB;--soft:#E7EFFD" title="Copying DNA">U7</span></th><th scope="col" class="mtot">Stops</th></tr></thead>
+    <tbody><tr><th scope="row"><button class="mlesson" type="button" data-lesson="soho">Soho 1854</button></th><td><span class="mcell" style="--deep:#64748B;--soft:#EEF2F6">6</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">6</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="cosmic">Cosmic Epidemics</button></th><td><span class="mcell" style="--deep:#64748B;--soft:#EEF2F6">2</span></td><td><span class="mcell" style="--deep:#C2374B;--soft:#FDEDEF">2</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">4</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="rabies">Rabies 1885</button></th><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#C2374B;--soft:#FDEDEF">5</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">5</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="malaria">Inner Space: Malaria</button></th><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#C2374B;--soft:#FDEDEF">2</span></td><td><span class="mcell" style="--deep:#B05684;--soft:#FBEFF5">2</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">4</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="code">The Code of Life</button></th><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#B05684;--soft:#FBEFF5">5</span></td><td><span class="mcell" style="--deep:#E8590C;--soft:#FFEFE3">4</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">9</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="review">Review quiz</button></th><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#E8590C;--soft:#FFEFE3">2</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">2</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="tree">Tree of Life</button></th><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#5B9E22;--soft:#E2FDC7">8</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td class="mtot">8</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="reading">What DNA Remembers</button></th><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#7733FF;--soft:#F1EAFF">9</span></td><td><span class="mnone">·</span></td><td class="mtot">9</td></tr><tr><th scope="row"><button class="mlesson" type="button" data-lesson="copy">Copy the Code Simulator</button></th><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mnone">·</span></td><td><span class="mcell" style="--deep:#2563EB;--soft:#E7EFFD">13</span></td><td class="mtot">13</td></tr></tbody>
+    <tfoot><tr><th scope="row">All lessons</th><td class="mtot">8</td><td class="mtot">9</td><td class="mtot">7</td><td class="mtot">6</td><td class="mtot">8</td><td class="mtot">9</td><td class="mtot">13</td><td class="mtot">60</td></tr></tfoot>
+  </table></div>
+  <p class="foot">Stops from What DNA Remembers and from the review quiz carry no slide badge: those two decks are not on this site.
+  See also the <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11–14</a> and the <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15–18</a>.</p>
+</section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+'use strict';
+
+const DATA = {"units": {"1": {"name": "Catch an invisible killer", "formal": "Evidence and investigation", "q": "How do you find a cause you cannot see, and how do you know you are not fooling yourself?", "sum": "A way of working. Map where, who and when. Test a theory exactly where it should break. Change one thing and compare. Never take a good story for proof.", "deep": "#64748B", "soft": "#EEF2F6", "ax": 410, "ay": 190, "started": false}, "2": {"name": "How a germ travels", "formal": "Germs, their routes and vaccines", "q": "How does a germ get in, where does it go, and where can it be stopped?", "sum": "Every germ has a route. Rabies climbs the nerves. Malaria goes from mosquito to liver to blood. Salmonella waits for the calm of the gut. Knowing the route shows where to cut it: drain the water, or vaccinate in time.", "deep": "#C2374B", "soft": "#FDEDEF", "ax": 235, "ay": 505, "started": false}, "3": {"name": "The recipe book in every cell", "formal": "Cells, genes and inheritance", "q": "What is written inside a cell, what happens when one letter changes, and how is it handed on?", "sum": "A cell is a factory run from a book of recipes. One changed letter can break a machine, or, in the right place, protect you. Recipes are dealt like cards, one from each parent.", "deep": "#B05684", "soft": "#FBEFF5", "ax": 790, "ay": 500, "started": false}, "4": {"name": "Rewriting life: where is the line?", "formal": "Reproductive and gene technology", "q": "What can people already change at the start of a life, and what should they?", "sum": "Four things that get mixed up: where an embryo starts (IVF), whose genes it carries (cloning), what the genes say (editing) and which batteries power it (mitochondrial donation). The line that matters: does the change stay in one person, or pass to every generation?", "deep": "#E8590C", "soft": "#FFEFE3", "ax": 510, "ay": 815, "started": false}, "5": {"name": "One tree for all life", "formal": "Classification and the tree of life", "q": "How can a bacterium, a worm and you be put on one family tree?", "sum": "Looks do not work: these organisms share no parts. But every cell carries the same protein-building machine, and it was built only once. Read its letters, count the differences, and a tree comes out. A virus has no machine, so it has no place on the tree.", "deep": "#5B9E22", "soft": "#E2FDC7", "ax": 1140, "ay": 190, "started": false}, "6": {"name": "Reading DNA", "formal": "DNA sequencing", "q": "How is a DNA text read, and what can it tell about someone who died centuries ago?", "sum": "Old DNA survives as broken pieces. A machine reads the fragments, the text is put back in order, and it gives clues such as eye colour and ancestry. Reading one genome once took 13 years; now millions of pieces are read at once.", "deep": "#7733FF", "soft": "#F1EAFF", "ax": 1370, "ay": 505, "started": false}, "7": {"name": "Copying DNA", "formal": "DNA replication, mutation and PCR", "q": "How does a cell copy six billion letters in hours, and what happens when the copier slips?", "sum": "Every copy is half old, half new. A team of machines unzips, pairs, welds and proofreads. The rare mistake that escapes is a mutation, mutations tick like a clock, and the same copier run in a test tube is PCR.", "deep": "#2563EB", "soft": "#E7EFFD", "ax": 1150, "ay": 805, "started": true}}, "lessons": {"soho": {"name": "Epidemic Forensics, Case 1: Soho, London, 1854", "short": "Soho 1854"}, "cosmic": {"name": "Cosmic Epidemics: Is It Real?", "short": "Cosmic Epidemics"}, "rabies": {"name": "Rabies 1885: Can a Boy Be Saved?", "short": "Rabies 1885"}, "malaria": {"name": "Inner Space: Malaria", "short": "Inner Space: Malaria"}, "code": {"name": "The Code of Life: Who Wrote You?", "short": "The Code of Life"}, "review": {"name": "What Has Been Learned: the review quiz", "short": "Review quiz"}, "tree": {"name": "Tree of Life", "short": "Tree of Life"}, "reading": {"name": "What DNA Remembers", "short": "What DNA Remembers"}, "copy": {"name": "Copy the Code Simulator", "short": "Copy the Code Simulator"}}, "nodes": [{"id": "U1.S1", "unit": 1, "kind": "S", "emoji": "🕵️", "label": "The killer nobody saw", "formal": "The Broad Street cholera outbreak, 1854", "lesson": "soho", "where": "slides 2–4", "text": "Soho, London, 1854. More than 500 people die in ten days. No weapon, no fingerprints, no witnesses. The question of the whole case: how do you catch a killer you cannot see?", "goal": {"map": "11–14", "code": "U9.K1", "name": "The detective of Broad Street", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Soho 1854: open slides 2–4", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=2", "k": "slides"}]}, {"id": "U1.M1", "unit": 1, "kind": "M", "emoji": "🗺️", "label": "One bar per death", "formal": "Reading John Snow’s map", "lesson": "soho", "where": "slides 5–7", "text": "John Snow’s map of the outbreak. Each small black bar is one death; each dot marked PUMP is a water pump. The task: circle the cluster, then mark the pump, the workhouse and the brewery. The deaths crowd around one pump, in Broad Street.", "goal": {"map": "11–14", "code": "U9.K1", "name": "The detective of Broad Street", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 2, "status": "done", "links": [{"t": "Soho 1854: open slides 5–7", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=5", "k": "slides"}]}, {"id": "U1.I1", "unit": 1, "kind": "I", "emoji": "🧩", "label": "Anomaly: your theory’s exam", "formal": "Testing a theory against its exceptions", "lesson": "soho", "where": "slides 8–9", "text": "Go where your theory should break. The brewery beside the pump: the men drank beer, not pump water. The workhouse: it had its own well. The widow who died miles away: she had Broad Street water delivered. Three cases that looked like exceptions, and each one ended up backing the pump theory.", "goal": {"map": "11–14", "code": "U9.K1", "name": "The detective of Broad Street", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 1, "status": "done", "links": [{"t": "Soho 1854: open slides 8–9", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=8", "k": "slides"}]}, {"id": "U1.I2", "unit": 1, "kind": "I", "emoji": "💨", "label": "A whole era had the wrong map", "formal": "Miasma, the bad-air theory", "lesson": "soho", "where": "slide 10", "text": "What everyone believed at the time: disease comes from bad smells. The word malaria still says it: mala aria, bad air. A whole era was reading the wrong map.", "goal": {"map": "11–14", "code": "U9.K1", "name": "The detective of Broad Street", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Soho 1854: open slide 10", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=10", "k": "slides"}]}, {"id": "U1.I3", "unit": 1, "kind": "I", "emoji": "🚰", "label": "A good story isn’t proof", "formal": "The pump handle and the fading outbreak", "lesson": "soho", "where": "slide 10", "text": "The famous ending: the handle is taken off the pump and the deaths stop. But the outbreak was already fading before that. A good story is not proof.", "goal": {"map": "11–14", "code": "U9.K2", "name": "Does it really cause it?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Soho 1854: open slide 10", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=10", "k": "slides"}]}, {"id": "U1.I4", "unit": 1, "kind": "I", "emoji": "🔎", "label": "Where? Who? When?", "formal": "Place, person, time", "lesson": "soho", "where": "slide 11", "text": "The detective’s three questions, no microscope needed: where, who, when. And the rule that goes with them: don’t ask what your map says, ask how it could fool you.", "goal": {"map": "11–14", "code": "U9.A3", "name": "Don’t get fooled", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Soho 1854: open slide 11", "u": "https://meridian-one-jet.vercel.app/materials/soho-1854-slides.pdf#page=11", "k": "slides"}]}, {"id": "U1.I5", "unit": 1, "kind": "I", "emoji": "🐭", "label": "The mice never went to space", "formal": "A fair test and the half-sick dose", "lesson": "cosmic", "where": "slide 4", "text": "How to test whether space germs are meaner. The same bacteria are grown in space and on the ground, and both are brought back. Mice on Earth get 1, 10, 100 or 1,000 germs and are watched for 30 days. The measure is the dose that makes half the group sick: the lower it is, the scarier the germ. The mice never went to space. Only the bacteria did.", "goal": {"map": "11–14", "code": "U9.A1", "name": "Plan a fair test", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 5, "status": "done", "links": [{"t": "Cosmic Epidemics: open slide 4", "u": "https://meridian-one-jet.vercel.app/materials/cosmic-epidemics-slides.pdf#page=4", "k": "slides"}]}, {"id": "U1.I6", "unit": 1, "kind": "I", "emoji": "🧪", "label": "Not space magic", "formal": "Finding the cause: the surroundings", "lesson": "cosmic", "where": "slide 3", "text": "Is it space itself? Two checks say no. Copy the calm, still liquid on Earth, and the bacteria change in the same way. Add phosphate ions to the liquid, and the effect is blocked. The trigger is the environment, not space magic.", "goal": {"map": "11–14", "code": "U9.K2", "name": "Does it really cause it?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Cosmic Epidemics: open slide 3", "u": "https://meridian-one-jet.vercel.app/materials/cosmic-epidemics-slides.pdf#page=3", "k": "slides"}]}, {"id": "U2.I1", "unit": 2, "kind": "I", "emoji": "🧠", "label": "The slow climb to the brain", "formal": "How rabies travels in the body", "lesson": "rabies", "where": "slide 2", "text": "Rabies does not use the blood. It crawls up the nerves from the bite to the brain, and that takes weeks to months: the head start. A bite near the head means a shorter trip and less time. Once the virus reaches the brain, the disease is almost always deadly. That is why a vaccine can still work after the bite.", "goal": {"map": "11–14", "code": "U4.A3", "name": "Ride along with a germ", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 7, "status": "done", "links": [{"t": "Rabies 1885: open slide 2", "u": "https://meridian-one-jet.vercel.app/materials/rabies-slides.pdf#page=2", "k": "slides"}]}, {"id": "U2.I2", "unit": 2, "kind": "I", "emoji": "🐇", "label": "Weaken the monster first", "formal": "How Pasteur made the rabies vaccine", "lesson": "rabies", "where": "slide 3", "text": "How Pasteur built the vaccine. Step 1: grow the virus in rabbits, so it becomes predictable. Step 2: dry a piece of spinal cord in a flask. The longer it dries, the weaker the virus. Step 3: vaccinate about 50 dogs, then expose them to rabies. They did not get sick. Weaken the monster first, then show it to the body.", "goal": {"map": "11–14", "code": "U4.K2", "name": "Vaccine or antibiotic?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Rabies 1885: open slide 3", "u": "https://meridian-one-jet.vercel.app/materials/rabies-slides.pdf#page=3", "k": "slides"}]}, {"id": "U2.S1", "unit": 2, "kind": "S", "emoji": "💉", "label": "The boy with 14 bites", "formal": "Joseph Meister, 6 July 1885", "lesson": "rabies", "where": "slide 4", "text": "6 July 1885. Joseph Meister, nine years old, had been bitten 14 times two days earlier. He got a series of shots over ten days, each stronger than the last, starting with cord dried for 15 days. Pasteur was not a doctor and could not inject, so Dr Grancher gave the shots. Roux thought it too risky and refused. The boy never got rabies.", "goal": {"map": "11–14", "code": "U4.K2", "name": "Vaccine or antibiotic?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Rabies 1885: open slide 4", "u": "https://meridian-one-jet.vercel.app/materials/rabies-slides.pdf#page=4", "k": "slides"}]}, {"id": "U2.S2", "unit": 2, "kind": "S", "emoji": "📰", "label": "Two boys = a method", "formal": "Jean-Baptiste Jupille and the Institut Pasteur", "lesson": "rabies", "where": "slide 5", "text": "October 1885. Jean-Baptiste Jupille, 15, is badly bitten while saving his friends, gets the same treatment and lives. Pasteur had kept the first case quiet; this one he told the world. Bitten people came from everywhere, and the Institut Pasteur opened in 1888. One boy is an experiment. Two boys are a method.", "goal": {"map": "11–14", "code": "U9.K2", "name": "Does it really cause it?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Rabies 1885: open slide 5", "u": "https://meridian-one-jet.vercel.app/materials/rabies-slides.pdf#page=5", "k": "slides"}]}, {"id": "U2.I3", "unit": 2, "kind": "I", "emoji": "🛡️", "label": "The shields every kid gets", "formal": "Childhood vaccines", "lesson": "rabies", "where": "slide 6", "text": "The vaccines every child now gets: measles (MMR), polio, DTaP (diphtheria, tetanus, whooping cough), Hib, pneumococcus, hepatitis B, chickenpox, and HPV for teenagers, which blocks a cancer later in life. Vaccines account for 40% of the drop in baby deaths over 50 years. Smallpox is gone. Polio is almost gone.", "goal": {"map": "11–14", "code": "U4.K2", "name": "Vaccine or antibiotic?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Rabies 1885: open slide 6", "u": "https://meridian-one-jet.vercel.app/materials/rabies-slides.pdf#page=6", "k": "slides"}]}, {"id": "U2.I4", "unit": 2, "kind": "I", "emoji": "🦟", "label": "The mosquito’s four lives", "formal": "The Anopheles life cycle", "lesson": "malaria", "where": "slide 2", "text": "Egg, larva, pupa, adult. Three of the four lives are spent in still water: no water, no mosquitoes. Only the female bites, because she needs blood to make eggs. The parasite needs 10 to 18 days inside her before she can infect anyone. Worked out by Ronald Ross in India in 1897 and by Grassi’s team in Italy in 1898.", "goal": {"map": "11–14", "code": "U3.K1", "name": "A mosquito’s four lives", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Inner Space: Malaria: open slide 2", "u": "https://meridian-one-jet.vercel.app/materials/malaria-slides.pdf#page=2", "k": "slides"}]}, {"id": "U2.I5", "unit": 2, "kind": "I", "emoji": "🩸", "label": "Four stages inside you", "formal": "The malaria parasite in the body", "lesson": "malaria", "where": "slides 3–6", "text": "The malaria parasite’s trip through the body. Stage 1: injected with the mosquito’s bite. Stage 2: the factory, where it multiplies in the liver. Stage 3: the red raft, where it moves into red blood cells and feeds. Stage 4: the burst, when the cell breaks open and releases a new wave of parasites.", "goal": {"map": "11–14", "code": "U4.A3", "name": "Ride along with a germ", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Inner Space: Malaria: open slides 3–6", "u": "https://meridian-one-jet.vercel.app/materials/malaria-slides.pdf#page=3", "k": "slides"}]}, {"id": "U2.I6", "unit": 2, "kind": "I", "emoji": "🛰️", "label": "Salmonella’s space switch", "formal": "Salmonella virulence in microgravity", "lesson": "cosmic", "where": "slides 2–3", "text": "Salmonella grown in orbit came back about three times more deadly to mice. On Earth, gravity keeps the liquid around a bacterium moving. In space the liquid is calm and still, and to the bacterium that feels like the gut. A switch called Hfq flips, and the genes that make the germ dangerous turn on.", "goal": {"map": "15–18", "code": "U7.K1", "name": "Salmonella goes to space", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": 4, "status": "done", "links": [{"t": "Cosmic Epidemics: open slides 2–3", "u": "https://meridian-one-jet.vercel.app/materials/cosmic-epidemics-slides.pdf#page=2", "k": "slides"}]}, {"id": "U2.I7", "unit": 2, "kind": "I", "emoji": "🧫", "label": "Stowaway microbes", "formal": "Microbes and biofilm on space stations", "lesson": "cosmic", "where": "slides 5–6", "text": "On the Mir station (1986–2001) the moulds Penicillium and Aspergillus and the bacterium Bacillus ate a window seal, cables and a communications unit. In the water system of the ISS live Ralstonia, Burkholderia and Cupriavidus. They build biofilm: a city of microbes in slime, hard to clean, able to eat into metal. It is not life from space. Inside a station there is air, warmth and water, so microbes thrive just as on Earth.", "goal": {"map": "15–18", "code": "U7.K1", "name": "Salmonella goes to space", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": 6, "status": "done", "links": [{"t": "Cosmic Epidemics: open slides 5–6", "u": "https://meridian-one-jet.vercel.app/materials/cosmic-epidemics-slides.pdf#page=5", "k": "slides"}]}, {"id": "U3.I1", "unit": 3, "kind": "I", "emoji": "🏭", "label": "One cell = one factory", "formal": "The parts of a cell", "lesson": "code", "where": "slide 2", "text": "A cell as a factory. The membrane is the fence with security gates: it decides who gets in. The nucleus is where the blueprints live and never leave. Mitochondria are the power plants, and they keep their own small set of blueprints. Ribosomes print the proteins. The lysosome recycles. The DNA from one cell, stretched out, is 2 metres long, and almost every cell carries the whole blueprint.", "goal": {"map": "11–14", "code": "U1.K1", "name": "What’s inside a cell?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 9, "status": "done", "links": [{"t": "The Code of Life: open slide 2", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=2", "k": "slides"}]}, {"id": "U3.I2", "unit": 3, "kind": "I", "emoji": "🌱", "label": "Plant cell vs animal cell", "formal": "Plant and animal cells compared", "lesson": "code", "where": "slide 3", "text": "A plant cell has a cell wall (a stiff box), chloroplasts (solar panels) and one big vacuole (a water tank). An animal cell has no wall and no chloroplasts, so it eats instead, and only tiny vacuoles. Both have a nucleus, mitochondria, a membrane and cytoplasm. Plants build their own food. Animals go and get it.", "goal": {"map": "11–14", "code": "U1.K1", "name": "What’s inside a cell?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 3", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=3", "k": "slides"}, {"t": "Eat the Sun: plant cells, animal cells and their energy", "u": "https://meridian-one-jet.vercel.app/eatsun.html", "k": "trainer"}]}, {"id": "U3.I3", "unit": 3, "kind": "I", "emoji": "📖", "label": "A gene = one recipe", "formal": "Genome, gene, DNA, protein", "lesson": "code", "where": "slide 4", "text": "The genome is the entire cookbook: about 20,000 recipes. A gene is a single recipe. DNA is the alphabet it is written in, and it has just four letters. A protein is the machine the recipe builds. A typo in the recipe can mean a broken machine, and a broken machine can mean disease. Most typos do nothing. Some break a machine.", "goal": {"map": "11–14", "code": "U2.K1", "name": "The book written inside you", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 4", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=4", "k": "slides"}]}, {"id": "U3.I4", "unit": 3, "kind": "I", "emoji": "🌙", "label": "Why it sickles", "formal": "Sickle haemoglobin and malaria", "lesson": "malaria", "where": "slide 7", "text": "A normal red blood cell next to a sickle one. When the malaria parasite burns the oxygen inside a cell with sickle haemoglobin (HbS), the haemoglobin forms stiff rods and the cell bends into a sickle. The parasite is stuck and cannot grow, its sticky anchors break so it cannot hide, and the spleen filter traps and destroys the cell. Result: up to 90% less severe malaria. One sickle gene is a malaria shield.", "goal": {"map": "11–14", "code": "U2.K2", "name": "The gene that fights malaria", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Inner Space: Malaria: open slide 7", "u": "https://meridian-one-jet.vercel.app/materials/malaria-slides.pdf#page=7", "k": "slides"}]}, {"id": "U3.I5", "unit": 3, "kind": "I", "emoji": "⚖️", "label": "The gene that won’t die", "formal": "Why the sickle gene stays common", "lesson": "malaria", "where": "slide 8", "text": "Why doesn’t a harmful gene disappear? With no sickle gene, malaria wins. With one, a person is shielded and healthy. With two, the person has sickle cell disease. So where malaria lives, the gene stays common. Same gene: one copy shields you, two copies make you sick.", "goal": {"map": "11–14", "code": "U2.K2", "name": "The gene that fights malaria", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": 3, "status": "done", "links": [{"t": "Inner Space: Malaria: open slide 8", "u": "https://meridian-one-jet.vercel.app/materials/malaria-slides.pdf#page=8", "k": "slides"}]}, {"id": "U3.I6", "unit": 3, "kind": "I", "emoji": "🃏", "label": "Two cards, one shows", "formal": "Dominant and recessive", "lesson": "code", "where": "slide 9", "text": "Mendel’s rule as a card game. You get one card from each parent. One loud card is enough to show; a quiet card shows only when you hold two. So a card can hide for a whole generation and still be dealt: two purple-flowered parents can have a white-flowered child, about one time in four.", "goal": {"map": "11–14", "code": "U2.K3", "name": "Why are we all different?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 9", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=9", "k": "slides"}]}, {"id": "U3.S1", "unit": 3, "kind": "S", "emoji": "🫛", "label": "28,000 pea plants", "formal": "Gregor Mendel and his three rules", "lesson": "code", "where": "slide 10", "text": "Gregor Mendel, a monk, worked in a monastery garden in Brno from 1856 to 1863. He pollinated about 28,000 pea plants by hand, counted the results and published in 1866. His three rules: pure parents matter; the hidden trait returns in the next generation, three to one; and different traits, such as flower colour and seed shape, are dealt separately. Nobody noticed for 34 years.", "goal": {"map": "11–14", "code": "U2.K3", "name": "Why are we all different?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 10", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=10", "k": "slides"}]}, {"id": "U4.I1", "unit": 4, "kind": "I", "emoji": "❓", "label": "Where? Whose? What?", "formal": "IVF, cloning and gene editing", "lesson": "code", "where": "slide 5", "text": "Three things people always mix up. IVF changes WHERE a new life starts: egg and sperm meet in a dish, and the genes are not changed. Cloning changes WHOSE genes it carries: the nucleus of a body cell goes into an empty egg, and the genes are copied, not changed. Gene editing changes WHAT the genes say: molecular scissors with a small GPS find one address in the DNA and cut there. The genes are rewritten.", "goal": {"map": "15–18", "code": "U3.K4", "name": "Edits that outlive you", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": 8, "status": "done", "links": [{"t": "The Code of Life: open slide 5", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=5", "k": "slides"}]}, {"id": "U4.S1", "unit": 4, "kind": "S", "emoji": "📅", "label": "It already happened", "formal": "1978, 1996, 2018, 2023", "lesson": "code", "where": "slide 6", "text": "Four stops on a timeline. 1978: the first baby conceived in a dish; more than 12 million IVF children since. 1996: the copied lamb, cloned from an adult cell after 277 tries. 2018: embryos were edited in secret; the rules were broken and the work was condemned. 2023: the first approved CRISPR medicine, for sickle cell disease. Same tool, very different choices.", "goal": {"map": "15–18", "code": "U3.K4", "name": "Edits that outlive you", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 6", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=6", "k": "slides"}]}, {"id": "U4.I2", "unit": 4, "kind": "I", "emoji": "🚧", "label": "Where’s the line?", "formal": "Somatic and germline editing", "lesson": "code", "where": "slide 7", "text": "Somatic editing fixes one person: blood stem cells are taken out, edited and put back. The change is not passed on, and this is allowed in medicine today. Germline editing changes an embryo, and with it every future descendant: passed on forever, and banned in most countries. The question on the slide: who asks permission from people not born yet?", "goal": {"map": "15–18", "code": "U3.K4", "name": "Edits that outlive you", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 7", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=7", "k": "slides"}]}, {"id": "U4.M1", "unit": 4, "kind": "M", "emoji": "✋", "label": "Hands up: is this OK?", "formal": "Four cases, one vote each", "lesson": "code", "where": "slide 8", "text": "A vote on four cases. Edit a 14-year-old’s blood stem cells to treat sickle cell disease. Edit an embryo to remove a gene that kills children before the age of five. Edit an embryo to protect it from HIV (the 2018 case). Edit an embryo so the child grows taller. Then the real question: where did this room draw the line?", "goal": {"map": "15–18", "code": "U3.A3", "name": "Judge the edit", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": [{"t": "The Code of Life: open slide 8", "u": "https://meridian-one-jet.vercel.app/materials/dna-slides.pdf#page=8", "k": "slides"}]}, {"id": "U4.I3", "unit": 4, "kind": "I", "emoji": "🔋", "label": "Swap the batteries", "formal": "Mitochondrial donation", "lesson": "review", "where": "slide 10", "text": "A fourth option next to where, whose and what. Mitochondrial donation changes the batteries. Same book, new power supply: the text of the recipes is not rewritten.", "goal": {"map": "15–18", "code": "U3.K4", "name": "Edits that outlive you", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": []}, {"id": "U4.S2", "unit": 4, "kind": "S", "emoji": "🏥", "label": "The battery clinic", "formal": "Newcastle Fertility Centre", "lesson": "review", "where": "slides 11–13", "text": "Newcastle, UK. The problem: faulty batteries (mitochondria) passed down from the mother. What it causes: the organs that need the most energy fail. What the clinic does: swap the batteries and keep the book. Legal in the UK since 2015. Eight babies have been born, none showing signs of the disease; the results were published in 2025 in the New England Journal of Medicine.", "goal": {"map": "15–18", "code": "U3.A3", "name": "Judge the edit", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": [{"t": "Newcastle University: eight babies born after mitochondrial donation", "u": "https://www.ncl.ac.uk/press/articles/archive/2025/07/mitochondrialdonationtreatment/", "k": "reading"}, {"t": "McFarland et al. 2025, New England Journal of Medicine (free copy)", "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7617939", "k": "reading"}]}, {"id": "U5.M1", "unit": 5, "kind": "M", "emoji": "🫙", "label": "Four mystery organisms", "formal": "A bacterium, a virus and two parasites", "lesson": "tree", "where": "slides 1–7", "text": "Four jars, four mystery organisms. First question: which ones are alive? Opened one by one, they turn out to be a bacterium, a virus and two parasites.", "goal": {"map": "11–14", "code": "U4.K4", "name": "Meet the microbes", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slides 1–7", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=1", "k": "slides"}]}, {"id": "U5.I1", "unit": 5, "kind": "I", "emoji": "🧰", "label": "Parasite: a job, not a family", "formal": "Way of life is not relationship", "lesson": "tree", "where": "slide 8", "text": "Two of the four are parasites: the malaria parasite, a single cell, and the tapeworm, an animal that can grow metres long. They do the same job, living off a host, and they are not relatives. Parasite is a job, not a family.", "goal": {"map": "11–14", "code": "U6.K1", "name": "Who eats whom?", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slide 8", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=8", "k": "slides"}]}, {"id": "U5.I2", "unit": 5, "kind": "I", "emoji": "⚙️", "label": "Every cell, the same machine", "formal": "The ribosome", "lesson": "tree", "where": "slides 9–10", "text": "The four share no parts, so there is nothing to measure on the outside. But inside every living cell, whether bacterium, parasite, plant or animal, sits the same machine: the ribosome, the one that builds proteins.", "goal": {"map": "11–14", "code": "U6.K2", "name": "The tree of all life", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slides 9–10", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=9", "k": "slides"}]}, {"id": "U5.I3", "unit": 5, "kind": "I", "emoji": "🌳", "label": "Built only once: LUCA", "formal": "The last universal common ancestor", "lesson": "tree", "where": "slides 11–12", "text": "Wings were invented many times: bird, bat, insect. Separate inventions never come out identical. The machine is the same everywhere, so it was built only once. That means every living thing shares one ancestor, LUCA.", "goal": {"map": "11–14", "code": "U6.K2", "name": "The tree of all life", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slides 11–12", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=11", "k": "slides"}, {"t": "Read the Tree: three domains, LUCA and where viruses go", "u": "https://meridian-one-jet.vercel.app/readthetree.html", "k": "trainer"}]}, {"id": "U5.S1", "unit": 5, "kind": "S", "emoji": "🔍", "label": "Read the machine", "formal": "Carl Woese, 1977", "lesson": "tree", "where": "slide 13", "text": "Carl Woese, 1977: stop looking at bodies, read the machine. He compared the letters of the machine’s code from one organism to the next and drew the tree from the differences.", "goal": {"map": "11–14", "code": "U6.K2", "name": "The tree of all life", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slide 13", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=13", "k": "slides"}, {"t": "What DNA Remembers: the king in the jar, the barcode, the tree", "u": "https://meridian-one-jet.vercel.app/fourjars.html", "k": "trainer"}]}, {"id": "U5.I4", "unit": 5, "kind": "I", "emoji": "🚫", "label": "No machine, no place", "formal": "Why viruses sit outside the tree", "lesson": "tree", "where": "slide 14", "text": "A virus has no machine of its own, so there is nothing to read and nothing to compare. No machine, no place on the tree.", "goal": {"map": "11–14", "code": "U6.K2", "name": "The tree of all life", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slide 14", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=14", "k": "slides"}, {"t": "Read the Tree: three domains, LUCA and where viruses go", "u": "https://meridian-one-jet.vercel.app/readthetree.html", "k": "trainer"}]}, {"id": "U5.M2", "unit": 5, "kind": "M", "emoji": "🔢", "label": "Count the differences", "formal": "Building a tree from sequence differences", "lesson": "tree", "where": "slides 15–16", "text": "Build a tree in seven minutes, no software. Four organisms, twenty letters each: the cholera bacterium, a seawater cousin, a gut bacterium and the malaria parasite. Count the differences for all six pairs: 2, 6, 6, 12, 12, 12. The smallest number marks the closest pair (1 and 2). The one that is far from everybody is the odd one out (4). The tree: ((1, 2), 3), 4.", "goal": {"map": "15–18", "code": "U6.A2", "name": "Draw the family tree of life", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slides 15–16", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=15", "k": "slides"}, {"t": "Build a Tree: count differences, build the tree", "u": "https://meridian-one-jet.vercel.app/", "k": "trainer"}, {"t": "What DNA Remembers: the king in the jar, the barcode, the tree", "u": "https://meridian-one-jet.vercel.app/fourjars.html", "k": "trainer"}]}, {"id": "U5.I5", "unit": 5, "kind": "I", "emoji": "🪱", "label": "Your cousin the tapeworm", "formal": "Where you sit on the tree", "lesson": "tree", "where": "slide 17", "text": "A tapeworm is a closer relative of yours than cholera is of malaria. You and the tapeworm are both animals. Cholera is a bacterium, and the malaria parasite is a cell with a nucleus: they sit on different main branches of the tree.", "goal": {"map": "11–14", "code": "U6.K2", "name": "The tree of all life", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Tree of Life: open slide 17", "u": "https://meridian-one-jet.vercel.app/materials/tree-of-life-slides.pdf#page=17", "k": "slides"}, {"t": "What DNA Remembers: the king in the jar, the barcode, the tree", "u": "https://meridian-one-jet.vercel.app/fourjars.html", "k": "trainer"}]}, {"id": "U6.S1", "unit": 6, "kind": "S", "emoji": "🏺", "label": "The blood in the gourd", "formal": "Paris, 1793: the handkerchief", "lesson": "reading", "where": "slides 1–2", "text": "Paris, 1793. At the execution of King Louis XVI a witness dips a handkerchief in the blood. It is kept in a decorated gourd, sealed in 1793; scientists first took DNA from it in 2010. Can DNA say whose blood it is?", "goal": null, "review": null, "status": "done", "links": [{"t": "What DNA Remembers: the king in the jar, the barcode, the tree", "u": "https://meridian-one-jet.vercel.app/fourjars.html", "k": "trainer"}]}, {"id": "U6.I1", "unit": 6, "kind": "I", "emoji": "🔴", "label": "Red cells: no DNA", "formal": "Which blood cells carry DNA", "lesson": "reading", "where": "slide 3", "text": "What was inside the dried blood. Red blood cells carry no DNA: they have no nucleus. The DNA comes from the white cells.", "goal": {"map": "11–14", "code": "U1.K2", "name": "Cells with superpowers", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": []}, {"id": "U6.I2", "unit": 6, "kind": "I", "emoji": "🧤", "label": "Broken pieces, stray DNA", "formal": "Extracting old DNA", "lesson": "reading", "where": "slide 4", "text": "Extraction. After two hundred years the DNA comes out as short broken pieces. Mixed in with it is contamination: DNA from everything and everyone that has touched the sample since.", "goal": {"map": "11–14", "code": "U2.A3", "name": "Extract DNA in the kitchen", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": []}, {"id": "U6.I3", "unit": 6, "kind": "I", "emoji": "🖨️", "label": "Fragments in, letters out", "formal": "Sequencing and assembly", "lesson": "reading", "where": "slides 5–6", "text": "Sequencing: fragments go in, letters come out. Then the pieces have to be put back in the right order. Every stretch is read several times over, so the overlaps show where each piece belongs and mistakes can be spotted.", "goal": {"map": "15–18", "code": "U3.K3", "name": "Switches, scissors, photocopiers", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": []}, {"id": "U6.I4", "unit": 6, "kind": "I", "emoji": "👁️", "label": "What the letters said", "formal": "Traits and ancestry from a genome", "lesson": "reading", "where": "slide 7", "text": "What the finished text can tell about a person nobody alive has seen: eye colour, height, where the family came from, and the father’s line.", "goal": {"map": "11–14", "code": "U2.K1", "name": "The book written inside you", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": []}, {"id": "U6.S2", "unit": 6, "kind": "S", "emoji": "🖼️", "label": "Photofit vs portrait", "formal": "The result: no match", "lesson": "reading", "where": "slide 8", "text": "The verdict. The genome works like a photofit, and held next to the king’s portrait it did not match. It pointed to brown eyes; the king’s were blue. The famous relic most likely does not hold the king’s blood.", "goal": {"map": "11–14", "code": "U9.A3", "name": "Don’t get fooled", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "done", "links": [{"t": "Olalde et al. 2014: the blood attributed to Louis XVI", "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3998215", "k": "reading"}]}, {"id": "U6.S3", "unit": 6, "kind": "S", "emoji": "⏱️", "label": "From 13 years to millions", "formal": "From 1977 to modern sequencers", "lesson": "reading", "where": "slides 9–11", "text": "1977: DNA is read by hand, one letter at a time. Reading one human genome, 3 billion letters, took 13 years. Today machines read millions of pieces at once, and the cost has fallen off a cliff.", "goal": {"map": "15–18", "code": "U3.K3", "name": "Switches, scissors, photocopiers", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "done", "links": []}, {"id": "U6.I5", "unit": 6, "kind": "I", "emoji": "🗝️", "label": "What reading unlocked", "formal": "What sequencing is used for", "lesson": "reading", "where": "slide 12", "text": "Four doors that cheap, fast reading opened: ancient DNA, tracking outbreaks, the microbes that live in and on you, and cancer.", "goal": null, "review": null, "status": "done", "links": []}, {"id": "U6.I6", "unit": 6, "kind": "I", "emoji": "✍️", "label": "Reading it, writing it", "formal": "From reading to writing", "lesson": "reading", "where": "slides 13–14", "text": "Reading DNA and writing DNA use the same four letters. The lesson ends at an arcade with three machines: Sequence It, Copy the Code, Build a Tree.", "goal": null, "review": null, "status": "done", "links": []}, {"id": "U7.I1", "unit": 7, "kind": "I", "emoji": "🥚", "label": "You were one cell", "formal": "Why cells copy their DNA", "lesson": "copy", "where": "screen 03", "text": "You began as a single cell. An adult body has about 30 trillion. Before every split a cell copies its whole DNA book, 6 billion letters, in about 8 hours. Reading that book for the first time took people 13 years.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 03", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-03", "k": "sim"}]}, {"id": "U7.I2", "unit": 7, "kind": "I", "emoji": "🎭", "label": "Three suspects", "formal": "Three models of DNA copying", "lesson": "copy", "where": "screen 04", "text": "1953: DNA is two paired strands, and the shape hints at how it copies. Nobody had proof. Three ideas were on the table. Keep the original: the old double strand stays whole. Half and half: each old strand gets a new partner. Patchwork: every strand ends up a mix of old and new pieces.", "goal": {"map": "11–14", "code": "U9.K1", "name": "The detective of Broad Street", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 04", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-04", "k": "sim"}]}, {"id": "U7.S1", "unit": 7, "kind": "S", "emoji": "🌀", "label": "Pasadena, 1958", "formal": "The Meselson–Stahl experiment", "lesson": "copy", "where": "screen 05", "text": "Caltech, 1958. Matthew Meselson and Franklin Stahl fed bacteria heavy nitrogen, then switched them to normal food. After each generation they spun the DNA in a centrifuge. Heavy DNA settles lower than light DNA, so the height of a band shows what the DNA is made of.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 05", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-05", "k": "sim"}]}, {"id": "U7.I3", "unit": 7, "kind": "I", "emoji": "🧬", "label": "Half old, half new", "formal": "Semi-conservative replication", "lesson": "copy", "where": "screen 06", "text": "Generation 1: one band, exactly in the middle. Generation 2: two bands, middle and light. Only “half and half” predicts both. Every DNA double helix is one old strand plus one new strand.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 06", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-06", "k": "sim"}]}, {"id": "U7.I4", "unit": 7, "kind": "I", "emoji": "🤐", "label": "Unzip", "formal": "Helicase", "lesson": "copy", "where": "screen 07", "text": "Copying starts by opening the ladder. Helicase, a wedge-shaped motor, forces the two strands apart and burns ATP to keep moving. The rungs are weak hydrogen bonds: two between A and T, three between G and C.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 07", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-07", "k": "sim"}]}, {"id": "U7.I5", "unit": 7, "kind": "I", "emoji": "🔗", "label": "Pair", "formal": "Base pairing", "lesson": "copy", "where": "screen 08", "text": "Each open strand is a template. Only the right partner fits: A with T, G with C. So one strand holds everything needed to rebuild the other.", "goal": {"map": "15–18", "code": "U3.A1", "name": "One letter from disaster", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 08", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-08", "k": "sim"}, {"t": "What DNA Remembers: the king in the jar, the barcode, the tree", "u": "https://meridian-one-jet.vercel.app/fourjars.html", "k": "trainer"}]}, {"id": "U7.I6", "unit": 7, "kind": "I", "emoji": "🔥", "label": "Weld", "formal": "DNA polymerase and ligase", "lesson": "copy", "where": "screen 09", "text": "DNA polymerase welds each letter into the new strand with a strong bond. It can build in one direction only, so one new strand is made in pieces, and ligase stitches them together. One fork copies about 50 letters a second in a human cell, which is why thousands of forks work at once.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 09", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-09", "k": "sim"}]}, {"id": "U7.I7", "unit": 7, "kind": "I", "emoji": "✅", "label": "Proofread", "formal": "Proofreading and repair", "lesson": "copy", "where": "screen 10", "text": "The welder checks every letter it has just added. If the pair sits crooked, it backs up one step, cuts the wrong letter out and tries again. After proofreading and a second repair crew, fewer than 1 letter in a billion is wrong.", "goal": {"map": "15–18", "code": "U3.K2", "name": "Typos, fixes and bookmarks", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 10", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-10", "k": "sim"}]}, {"id": "U7.I8", "unit": 7, "kind": "I", "emoji": "🐞", "label": "The typo that got away", "formal": "Mutation", "lesson": "copy", "where": "screen 11", "text": "A few mistakes slip past every check. At the next round of copying the wrong letter gets a matching partner, and nothing looks wrong any more. That is a mutation. Each baby carries about 70 that neither parent has. Most have no visible effect.", "goal": {"map": "11–14", "code": "U2.K2", "name": "The gene that fights malaria", "u": "https://meridian-one-jet.vercel.app/goals-map-11-14.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 11", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-11", "k": "sim"}]}, {"id": "U7.I9", "unit": 7, "kind": "I", "emoji": "⏰", "label": "Typos tick like a clock", "formal": "The molecular clock", "lesson": "copy", "where": "screen 12", "text": "Two groups split and stop mixing. Each collects its own typos, generation after generation. Count the differences today and you can estimate how long ago they split. Human and chimpanzee DNA differ at about 1 letter in 100.", "goal": {"map": "15–18", "code": "U6.A2", "name": "Draw the family tree of life", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 12", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-12", "k": "sim"}, {"t": "Build a Tree: count differences, build the tree", "u": "https://meridian-one-jet.vercel.app/", "k": "trainer"}]}, {"id": "U7.I10", "unit": 7, "kind": "I", "emoji": "♨️", "label": "Copier in a tube", "formal": "PCR", "lesson": "copy", "where": "screen 13", "text": "PCR is the cell’s copier run in a test tube, the idea of the chemist Kary Mullis in the 1980s. Heat separates the strands. Cooling lets short starter pieces find the stretch you want. A heat-proof polymerase copies it. Every round doubles the copies: 30 rounds give about a billion.", "goal": {"map": "15–18", "code": "U3.K3", "name": "Switches, scissors, photocopiers", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 13", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-13", "k": "sim"}]}, {"id": "U7.I11", "unit": 7, "kind": "I", "emoji": "🚪", "label": "What the copier unlocked", "formal": "What PCR is used for", "lesson": "copy", "where": "screen 14", "text": "What a billion copies made possible: virus tests such as the COVID-19 PCR test, DNA fingerprints from a tiny trace, checking one gene for a harmful change, and the first tests on the king’s 1793 handkerchief.", "goal": {"map": "15–18", "code": "U3.K3", "name": "Switches, scissors, photocopiers", "u": "https://meridian-one-jet.vercel.app/goals-map-15-18.html"}, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 14", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-14", "k": "sim"}]}, {"id": "U7.M1", "unit": 7, "kind": "M", "emoji": "🎯", "label": "Exit quiz: six questions", "formal": "The simulator’s exit quiz", "lesson": "copy", "where": "screen 15", "text": "The way out of the simulator: six questions, on the verdict, pairing, the unzipping motor, proofreading, the clock and PCR. After each answer the quiz shows the screen it comes from.", "goal": null, "review": null, "status": "started", "links": [{"t": "Copy the Code Simulator: open screen 15", "u": "https://meridian-one-jet.vercel.app/copycode-simulator.html#world-15", "k": "sim"}, {"t": "Copy the Code: the copying machine, reaction by reaction", "u": "https://meridian-one-jet.vercel.app/copycode.html", "k": "trainer"}]}], "edges": [{"s": "U1.S1", "t": "U1.M1", "type": "unit", "reason": "No weapon and no witness, so every death goes on a map.", "links": []}, {"s": "U1.M1", "t": "U1.I1", "type": "unit", "reason": "The cluster points at one pump. Now check the places where that should fail.", "links": []}, {"s": "U1.S1", "t": "U1.I2", "type": "unit", "reason": "Why nobody could catch it: everyone was chasing a smell.", "links": []}, {"s": "U1.I1", "t": "U1.I3", "type": "unit", "reason": "The pump theory passed its exam. Its famous ending still proves nothing.", "links": []}, {"s": "U1.I3", "t": "U1.I4", "type": "unit", "reason": "So the habit is to ask how your own evidence could fool you.", "links": []}, {"s": "U1.I4", "t": "U1.I5", "type": "unit", "reason": "The same habit, used on a claim from orbit: what exactly was tested?", "links": []}, {"s": "U1.I5", "t": "U1.I6", "type": "unit", "reason": "The mice showed a real difference. The next test finds what causes it.", "links": []}, {"s": "U2.I1", "t": "U2.I2", "type": "unit", "reason": "Weeks of warning are enough time for a vaccine, if the virus is weakened first.", "links": []}, {"s": "U2.I2", "t": "U2.S1", "type": "unit", "reason": "It worked on dogs. Then a boy with 14 bites arrived.", "links": []}, {"s": "U2.S1", "t": "U2.S2", "type": "unit", "reason": "One saved boy could be luck. The second made it a method.", "links": []}, {"s": "U2.S2", "t": "U2.I3", "type": "unit", "reason": "From two boys in 1885 to the shields every child gets today.", "links": []}, {"s": "U2.I4", "t": "U2.I5", "type": "unit", "reason": "Her bite is how the parasite gets in. Then its four stages begin.", "links": []}, {"s": "U2.I1", "t": "U2.I5", "type": "unit", "reason": "Two routes into the body: along the nerves, or through the liver and the blood.", "links": []}, {"s": "U2.I5", "t": "U2.I6", "type": "unit", "reason": "Germs sense where they are. For Salmonella, calm liquid means: you have reached the gut.", "links": []}, {"s": "U2.I6", "t": "U2.I7", "type": "unit", "reason": "In orbit microbes do more than change their behaviour. Some move in.", "links": []}, {"s": "U3.I1", "t": "U3.I2", "type": "unit", "reason": "One factory plan, two builds: one makes its own food, one goes and gets it.", "links": []}, {"s": "U3.I1", "t": "U3.I3", "type": "unit", "reason": "The nucleus keeps the blueprints. Open one, and it is a recipe.", "links": []}, {"s": "U3.I3", "t": "U3.I4", "type": "unit", "reason": "One typo in one recipe, and the haemoglobin machine comes out stiff.", "links": []}, {"s": "U3.I4", "t": "U3.I5", "type": "unit", "reason": "A typo that harms and protects. Does it disappear or stay?", "links": []}, {"s": "U3.I5", "t": "U3.I6", "type": "unit", "reason": "Zero, one or two copies: Mendel’s cards explain the counting.", "links": []}, {"s": "U3.I6", "t": "U3.S1", "type": "unit", "reason": "The rule came from one monk, one garden and a great deal of counting.", "links": []}, {"s": "U4.I1", "t": "U4.S1", "type": "unit", "reason": "Three ideas that sound like science fiction. All three have already been done.", "links": []}, {"s": "U4.S1", "t": "U4.I2", "type": "unit", "reason": "2018 and 2023 used the same scissors. What made one a scandal and the other a medicine?", "links": []}, {"s": "U4.I2", "t": "U4.M1", "type": "unit", "reason": "Now you draw the line: four cases, one vote each.", "links": []}, {"s": "U4.I1", "t": "U4.I3", "type": "unit", "reason": "Where, whose, what, and a fourth answer: the batteries.", "links": []}, {"s": "U4.I3", "t": "U4.S2", "type": "unit", "reason": "Not a thought experiment: a clinic in Newcastle does it.", "links": []}, {"s": "U4.I2", "t": "U4.I3", "type": "unit", "reason": "A new case for the line: the book is not rewritten, but the batteries are swapped in the very first cell.", "links": []}, {"s": "U5.M1", "t": "U5.I1", "type": "unit", "reason": "Two of the four jars hold parasites, and they look nothing alike.", "links": []}, {"s": "U5.M1", "t": "U5.I2", "type": "unit", "reason": "Four organisms with no parts in common. So what can you compare?", "links": []}, {"s": "U5.I2", "t": "U5.I3", "type": "unit", "reason": "The same machine everywhere means it was built once and inherited.", "links": []}, {"s": "U5.I2", "t": "U5.I4", "type": "unit", "reason": "The virus jar holds no machine at all.", "links": []}, {"s": "U5.I3", "t": "U5.S1", "type": "unit", "reason": "If every cell inherited it, compare it. That was Woese’s move in 1977.", "links": []}, {"s": "U5.S1", "t": "U5.M2", "type": "unit", "reason": "Now read it yourself: twenty letters each, and count.", "links": []}, {"s": "U5.M2", "t": "U5.I5", "type": "unit", "reason": "The count puts the malaria parasite far from the bacteria, on your side of the tree.", "links": []}, {"s": "U5.I1", "t": "U5.I5", "type": "unit", "reason": "Job or family? The tapeworm does a parasite’s job, and it is family.", "links": []}, {"s": "U6.S1", "t": "U6.I1", "type": "unit", "reason": "A handkerchief dipped in blood. Which blood cells still hold any DNA?", "links": []}, {"s": "U6.I1", "t": "U6.I2", "type": "unit", "reason": "The DNA is there, but it is two centuries old: in pieces, and mixed with other DNA.", "links": []}, {"s": "U6.I2", "t": "U6.I3", "type": "unit", "reason": "Broken pieces go into the sequencer. Letters come out.", "links": []}, {"s": "U6.I3", "t": "U6.I4", "type": "unit", "reason": "Once the text is back in order, it can be read for clues.", "links": []}, {"s": "U6.I4", "t": "U6.S2", "type": "unit", "reason": "Put the clues together as a photofit and hold it next to the portrait.", "links": []}, {"s": "U6.I3", "t": "U6.S3", "type": "unit", "reason": "Reading used to be handwork. Then it became a machine’s job.", "links": []}, {"s": "U6.S3", "t": "U6.I5", "type": "unit", "reason": "Cheap, fast reading opened four doors.", "links": []}, {"s": "U6.I5", "t": "U6.I6", "type": "unit", "reason": "After reading comes writing, with the same four letters.", "links": []}, {"s": "U7.I1", "t": "U7.I2", "type": "unit", "reason": "Every split needs a copy. In 1953 nobody knew how the copy is made.", "links": []}, {"s": "U7.I2", "t": "U7.S1", "type": "unit", "reason": "Three ideas, three different predictions. One experiment to tell them apart.", "links": []}, {"s": "U7.S1", "t": "U7.I3", "type": "unit", "reason": "The bands gave the verdict.", "links": []}, {"s": "U7.I3", "t": "U7.I4", "type": "unit", "reason": "Half old, half new means the two strands have to come apart first.", "links": []}, {"s": "U7.I4", "t": "U7.I5", "type": "unit", "reason": "Each open strand is a template for its partner.", "links": []}, {"s": "U7.I5", "t": "U7.I6", "type": "unit", "reason": "Pairing only holds a letter in place. Welding makes it stay.", "links": []}, {"s": "U7.I6", "t": "U7.I7", "type": "unit", "reason": "The welder checks its own work, letter by letter.", "links": []}, {"s": "U7.I7", "t": "U7.I8", "type": "unit", "reason": "Almost every mistake is caught. A few are not.", "links": []}, {"s": "U7.I8", "t": "U7.I9", "type": "unit", "reason": "Missed typos pile up with time, so they can be counted like ticks.", "links": []}, {"s": "U7.I6", "t": "U7.I10", "type": "unit", "reason": "Take the welder out of the cell and run it in a tube.", "links": []}, {"s": "U7.I10", "t": "U7.I11", "type": "unit", "reason": "A billion copies from one piece: what that made possible.", "links": []}, {"s": "U7.I11", "t": "U7.M1", "type": "unit", "reason": "Four worlds done. Six questions at the exit.", "links": []}, {"s": "U1.S1", "t": "U5.M1", "type": "cross", "reason": "The Soho killer sits in the first jar: the cholera bacterium.", "links": []}, {"s": "U1.I2", "t": "U2.I4", "type": "cross", "reason": "“Mala aria” means bad air. In 1897 Ronald Ross found the real carrier: a mosquito.", "links": []}, {"s": "U1.I3", "t": "U2.S2", "type": "cross", "reason": "One saved boy makes a good story. It took a second before anyone could call it a method.", "links": []}, {"s": "U1.I5", "t": "U2.I2", "type": "cross", "reason": "Animals first, and a comparison: Pasteur’s 50 dogs, and the mice that got the space germs.", "links": []}, {"s": "U1.I6", "t": "U2.I6", "type": "cross", "reason": "What the tests found, and the switch behind it.", "links": []}, {"s": "U1.I3", "t": "U6.S2", "type": "cross", "reason": "A relic with a wonderful story. The DNA said: no match.", "links": []}, {"s": "U1.I4", "t": "U6.I5", "type": "cross", "reason": "Tracking outbreaks today asks the same three questions, with DNA letters as the clues.", "links": []}, {"s": "U1.I1", "t": "U7.I2", "type": "cross", "reason": "The same move again: find the place where each theory should fail.", "links": []}, {"s": "U2.I5", "t": "U3.I4", "type": "cross", "reason": "Stage 3, the red raft, is exactly where a sickle cell traps the parasite.", "links": []}, {"s": "U2.I5", "t": "U5.M2", "type": "cross", "reason": "The malaria parasite is organism 4 in your tree: twelve letters from every bacterium.", "links": []}, {"s": "U2.I1", "t": "U5.I4", "type": "cross", "reason": "Rabies is a virus: no machine of its own, so no place on the tree.", "links": []}, {"s": "U2.I6", "t": "U3.I3", "type": "cross", "reason": "Same recipe book, different recipes switched on: the surroundings decide which genes a microbe uses.", "links": []}, {"s": "U3.I5", "t": "U4.S1", "type": "cross", "reason": "2023: the first approved gene-editing medicine treats sickle cell disease.", "links": []}, {"s": "U3.I4", "t": "U4.M1", "type": "cross", "reason": "Vote 1 is about this very gene: editing a 14-year-old’s blood stem cells to treat sickle cell disease.", "links": []}, {"s": "U3.I1", "t": "U4.I3", "type": "cross", "reason": "Mitochondria keep their own small blueprints. That is why swapping them changes the batteries and not the book.", "links": []}, {"s": "U3.I1", "t": "U5.I2", "type": "cross", "reason": "The ribosome, the factory’s protein printer, is the machine every cell shares.", "links": []}, {"s": "U3.I1", "t": "U6.I1", "type": "cross", "reason": "Almost every cell carries the whole blueprint. Red blood cells are the “almost”.", "links": []}, {"s": "U3.I3", "t": "U6.I3", "type": "cross", "reason": "An alphabet of four letters, and a machine that reads it.", "links": []}, {"s": "U3.I3", "t": "U7.I8", "type": "cross", "reason": "Where typos come from: a copying mistake that slipped past every check.", "links": []}, {"s": "U4.I1", "t": "U6.I6", "type": "cross", "reason": "Writing DNA is what gene editing does: it changes WHAT.", "links": []}, {"s": "U4.I3", "t": "U7.I4", "type": "cross", "reason": "Helicase runs on ATP. Most of it is made in the mitochondria, the batteries the clinic swaps.", "links": []}, {"s": "U5.S1", "t": "U6.S3", "type": "cross", "reason": "Both stories start in 1977: Woese reads the machine, and DNA is first read letter by letter.", "links": []}, {"s": "U5.M2", "t": "U7.I9", "type": "cross", "reason": "Why counting differences works: typos pile up with time.", "links": []}, {"s": "U6.I6", "t": "U7.I1", "type": "cross", "reason": "You have read DNA. Next: how a cell copies it.", "links": []}, {"s": "U6.I1", "t": "U7.I1", "type": "cross", "reason": "Thirty trillion cells with one book each, except the red cells, which threw theirs away.", "links": []}, {"s": "U6.S1", "t": "U7.I11", "type": "cross", "reason": "The first tests on the king’s handkerchief copied small pieces of its DNA by PCR.", "links": []}], "trails": [{"id": "review", "name": "🧩 The review quiz", "desc": "The nine questions of the review quiz in order, then the new case it ended with", "steps": ["U1.I1", "U1.M1", "U3.I5", "U2.I6", "U1.I5", "U2.I7", "U2.I1", "U4.I1", "U3.I1", "U4.I3", "U4.S2"]}, {"id": "sickle", "name": "🩸 The sickle-cell thread", "desc": "One changed letter, followed through four lessons", "steps": ["U3.I3", "U3.I4", "U3.I5", "U4.S1", "U4.I2", "U4.M1", "U7.I8"]}, {"id": "detective", "name": "🕵️ The detective thread", "desc": "Every time a theory was put on trial", "steps": ["U1.S1", "U1.M1", "U1.I1", "U1.I3", "U1.I5", "U1.I6", "U2.S2", "U6.S2", "U7.I2", "U7.I3"]}, {"id": "dna", "name": "🧬 The DNA road", "desc": "Read it, compare it, copy it", "steps": ["U3.I3", "U6.I1", "U6.I3", "U6.I4", "U5.M2", "U7.I9", "U7.I5", "U7.I10", "U7.I11"]}, {"id": "germs", "name": "🦠 Four germs, one tree", "desc": "Meet each germ in its own lesson, then find it on the tree", "steps": ["U1.S1", "U2.I1", "U2.I5", "U2.I6", "U5.M1", "U5.I4", "U5.M2", "U5.I5"]}]};
+
+/* ---------- setup ---------- */
+
+const W = 1600, H = 1000;
+const TOP_ROOM = 84;   /* no stop sits higher than this, so a unit name always fits above its cluster */
+const svg = d3.select('#graph').attr('viewBox', [0, 0, W, H]);
+const root = svg.append('g');
+
+const unitOn = {}; Object.keys(DATA.units).forEach(u => unitOn[u] = true);
+/* Whether the bridges between units are drawn when the page opens. Set by
+   build.py; Reset view goes back to this, not to 'on'. */
+const CROSS_DEFAULT = false;
+let crossOn = CROSS_DEFAULT;
+let selected = null;      /* {kind:'node'|'edge', id} */
+let activeTrail = null;   /* id of the trail being followed */
+let activeLesson = null;  /* key of the lesson lit up on its own */
+
+const nodeById = new Map(DATA.nodes.map(n => [n.id, n]));
+const unitNodes = {}; Object.keys(DATA.units).forEach(u => unitNodes[u] = DATA.nodes.filter(n => String(n.unit) === u));
+DATA.edges.forEach((e, i) => { e.eid = 'e' + i; e.source = e.s; e.target = e.t; });
+
+/* ---------- forces ---------- */
+
+/* Every stop starts on a ring around its unit's anchor, in the order the stops
+   are listed in build.py. That order follows the unit's own story, so the solid
+   links start as the rim of the ring and relax without knotting. */
+Object.entries(unitNodes).forEach(([u, ns]) => {
+  const a = DATA.units[u], r = 50 + 11 * ns.length;
+  ns.forEach((n, i) => {
+    const th = -Math.PI / 2 + 2 * Math.PI * i / ns.length;
+    n.x = a.ax + r * 1.25 * Math.cos(th); n.y = a.ay + r * .8 * Math.sin(th);
+  });
+});
+
+const sim = d3.forceSimulation(DATA.nodes)
+  .force('link', d3.forceLink(DATA.edges).id(d => d.id)
+    .distance(e => e.type === 'unit' ? 74 : 150).strength(e => e.type === 'unit' ? .55 : .03))
+  .force('charge', d3.forceManyBody().strength(-190))
+  .force('x', d3.forceX(d => DATA.units[d.unit].ax).strength(.14))
+  .force('y', d3.forceY(d => DATA.units[d.unit].ay).strength(.14))
+  .force('collide', d3.forceCollide(34))
+  .force('rect', rectCollide())
+  .stop();
+/* Bridges barely pull (.03): a unit should stay one clean cluster, and its
+   bridges are drawn across the gaps. The layout is computed in one go, from the
+   same start and the same random numbers every time (see layout() below), so
+   the map looks the same on every visit instead of settling differently. */
+const START = DATA.nodes.map(n => ({ x: n.x, y: n.y }));
+
+/* Rectangle collision on each node's full footprint (icon + label below),
+   so long labels can never sit on a neighbour's label or icon. */
+function rectCollide() {
+  const PADX = 8, TOP = 26, BOT = 44;
+  let nodes = [];
+  function force(alpha) {
+    const k = alpha * .8;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        const aFree = a.fx == null, bFree = b.fx == null;
+        if (!aFree && !bFree) continue;
+        const share = (aFree && bFree) ? .5 : 1;
+        if (ox < oy) {
+          const s = Math.min(ox, 40) * k * share * (dx > 0 || (dx === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vx -= s;
+          if (bFree) b.vx += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = Math.min(oy, 40) * k * share * (dy > 0 || (dy === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vy -= s;
+          if (bFree) b.vy += s;
+        }
+      }
+    }
+  }
+  force.initialize = n => nodes = n;
+  return force;
+}
+
+/* ---------- unit captions ---------- */
+
+/* The name of each unit is written on the canvas above its cluster. While the
+   layout is still moving it simply rides above the top stop. Once the layout
+   has settled, placeCaptions(true) looks for a spot that touches no stop and
+   no other caption: above the cluster first, then below it, sliding sideways. */
+const capG = root.append('g');
+const capSel = capG.selectAll('text').data(Object.entries(DATA.units)).join('text')
+  .attr('class', 'ucap').attr('fill', d => d[1].deep)
+  .text(d => d[1].name)
+  .on('click', (ev, d) => { ev.stopPropagation(); userInteracted = true; fitNodes(unitNodes[d[0]], 1.9); });
+capSel.append('title').text('Zoom in on this unit');
+const capPos = {};
+function measureCaptions() { capSel.each(function (d) { d.w = this.getComputedTextLength(); }); }
+function placeCaptions(final) {
+  const placed = [];
+  const free = b => {
+    if (b.l < 6 || b.r > W - 6 || b.t < 4 || b.b > H - 4) return false;
+    for (const n of DATA.nodes) {
+      const hw = Math.max(27, (n.lw || 54) / 2) + 6;
+      if (b.r > n.x - hw && b.l < n.x + hw && b.b > n.y - 30 && b.t < n.y + 38) return false;
+    }
+    return !placed.some(o => b.r > o.l && b.l < o.r && b.b > o.t && b.t < o.b);
+  };
+  capSel.each(function (d) {
+    const ns = unitNodes[d[0]], w = d.w || 160;
+    const cx = d3.mean(ns, n => n.x), top = d3.min(ns, n => n.y), bot = d3.max(ns, n => n.y);
+    const boxAt = (x, y) => ({ l: x - w / 2 - 8, r: x + w / 2 + 8, t: y - 17, b: y + 7, x, y });
+    let pick = boxAt(cx, Math.max(22, top - 40));
+    if (final) {
+      search:
+      for (const y of [top - 40, bot + 62, top - 62, bot + 84])
+        for (const dx of [0, -50, 50, -100, 100, -150, 150, -200, 200]) {
+          const b = boxAt(cx + dx, y);
+          if (free(b)) { pick = b; break search; }
+        }
+      placed.push(pick);
+    }
+    capPos[d[0]] = pick;
+    d3.select(this).attr('x', pick.x).attr('y', pick.y);
+  });
+}
+
+/* ---------- edges ---------- */
+
+const linkG = root.append('g');
+const linkSel = linkG.selectAll('g').data(DATA.edges).join('g');
+const linkLine = linkSel.append('path')
+  .attr('class', e => 'link ' + e.type)
+  .attr('stroke', e => e.type === 'unit' ? DATA.units[nodeById.get(e.s).unit].deep : null);
+const linkHit = linkSel.append('path').attr('class', 'linkhit')
+  .on('click', (ev, e) => { ev.stopPropagation(); select('edge', e.eid); });
+const KIND_GLYPH = { trainer: '⚡', slides: '▶', reading: '≡', sim: '▦' };
+const KIND_NAME = { trainer: 'trainer', slides: 'slide', reading: 'reading', sim: 'simulator' };
+const kGlyph = l => KIND_GLYPH[l.k] || '⚡';
+const kClass = l => 'badge-link k-' + (l.k || 'trainer');
+
+const edgeBadge = linkSel.filter(e => e.links.length)
+  .append('a')
+  .attr('href', e => e.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', e => kClass(e.links[0]))
+  .on('click', ev => ev.stopPropagation());
+edgeBadge.append('title').text(e => 'Open: ' + e.links[0].t +
+  (e.links.length > 1 ? ` (+${e.links.length - 1} more: tap the link line)` : ''));
+edgeBadge.append('circle').attr('class', 'core').attr('r', 7.5);
+edgeBadge.append('text').attr('y', 3.2).attr('text-anchor', 'middle')
+  .attr('font-size', '8.5px').attr('fill', '#fff').text(e => kGlyph(e.links[0]));
+
+const trailG = root.append('g');
+
+/* ---------- nodes ---------- */
+
+function shapeFor(g, n, deep, soft) {
+  /* a dashed outline = a lesson that is started and not finished */
+  const cls = 'shape' + (n.status === 'done' ? '' : ' ' + n.status);
+  if (n.kind === 'I') g.append('circle').attr('class', cls).attr('r', 14).attr('fill', soft).attr('stroke', deep);
+  else if (n.kind === 'S') g.append('rect').attr('class', cls).attr('x', -12).attr('y', -12)
+    .attr('width', 24).attr('height', 24).attr('rx', 6).attr('fill', soft).attr('stroke', deep);
+  else g.append('rect').attr('class', cls).attr('x', -11).attr('y', -11)
+    .attr('width', 22).attr('height', 22).attr('rx', 4).attr('fill', soft).attr('stroke', deep)
+    .attr('transform', 'rotate(45)');
+}
+
+const nodeG = root.append('g');
+const nodeSel = nodeG.selectAll('g').data(DATA.nodes).join('g')
+  .attr('class', n => 'node' + (n.status === 'ahead' ? ' ahead' : ''))
+  .call(d3.drag()
+    .on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(.25).restart(); d.fx = d.x; d.fy = d.y; })
+    .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y; })
+    .on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+  .on('click', (ev, d) => { ev.stopPropagation(); select('node', d.id); })
+  .on('mouseenter', (ev, d) => hover(d.id))
+  .on('mouseleave', () => hover(null));
+
+nodeSel.each(function (n) {
+  const u = DATA.units[n.unit];
+  shapeFor(d3.select(this), n, u.deep, u.soft);
+});
+nodeSel.append('text').attr('class', 'emoji').text(n => n.emoji);
+nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.label);
+
+/* measure real label widths for the rectangle collision */
+function measureLabels() {
+  nodeSel.select('text.lbl').each(function (n) { n.lw = this.getComputedTextLength(); });
+}
+measureLabels(); measureCaptions();
+const nodeBadge = nodeSel.filter(n => n.links.length).append('a')
+  .attr('href', n => n.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', n => kClass(n.links[0]))
+  .attr('transform', 'translate(14,-14)')
+  .on('click', ev => ev.stopPropagation());
+nodeBadge.append('title').text(n => 'Open: ' + n.links[0].t +
+  (n.links.length > 1 ? ` (+${n.links.length - 1} more: tap the stop)` : ''));
+nodeBadge.append('circle').attr('class', 'halo').attr('r', 12);
+nodeBadge.append('circle').attr('class', 'core').attr('r', 9);
+nodeBadge.append('text').attr('y', 3.6).attr('text-anchor', 'middle')
+  .attr('font-size', '10px').attr('fill', '#fff').text(n => kGlyph(n.links[0]));
+nodeBadge.filter(n => n.links.length > 1).append('circle')
+  .attr('cx', 8).attr('cy', 7).attr('r', 5.5).attr('fill', '#fff')
+  .attr('stroke', 'var(--line)').attr('stroke-width', 1);
+nodeBadge.filter(n => n.links.length > 1).append('text')
+  .attr('x', 8).attr('y', 9.6).attr('text-anchor', 'middle')
+  .attr('font-size', '7.5px').attr('font-weight', '700').attr('fill', 'var(--fg)')
+  .text(n => n.links.length);
+
+const trailNumG = root.append('g');
+
+/* ---------- ticking ---------- */
+
+function ticked() {
+  DATA.nodes.forEach(n => {
+    n.x = Math.max(40, Math.min(W - 40, n.x));
+    n.y = Math.max(TOP_ROOM, Math.min(H - 40, n.y));
+  });
+  const path = e => {
+    const sx = e.source.x, sy = e.source.y, tx = e.target.x, ty = e.target.y;
+    const mx = (sx + tx) / 2 + (ty - sy) * .08, my = (sy + ty) / 2 + (sx - tx) * .08;
+    return `M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+  };
+  linkLine.attr('d', path);
+  linkHit.attr('d', path);
+  edgeBadge.attr('transform', e => {
+    const mx = (e.source.x + e.target.x) / 2 + (e.target.y - e.source.y) * .08;
+    const my = (e.source.y + e.target.y) / 2 + (e.source.x - e.target.x) * .08;
+    return `translate(${mx},${my})`;
+  });
+  nodeSel.attr('transform', n => `translate(${n.x},${n.y})`);
+  placeCaptions(false);
+  if (activeTrail) drawTrail();
+}
+sim.on('tick', ticked);
+
+/* Hard final pass: when the simulation stops, directly push apart any
+   residual footprint overlaps the soft force left behind. */
+function separateLabels() {
+  const PADX = 10, TOP = 28, BOT = 46;
+  for (let it = 0; it < 60; it++) {
+    let moved = false;
+    for (let i = 0; i < DATA.nodes.length; i++) {
+      const a = DATA.nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < DATA.nodes.length; j++) {
+        const b = DATA.nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        moved = true;
+        if (ox < oy) {
+          const s = (dx > 0 || (dx === 0 && i % 2) ? 1 : -1) * (ox / 2 + .5);
+          a.x -= s; b.x += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = (dy > 0 || (dy === 0 && i % 2) ? 1 : -1) * (oy / 2 + .5);
+          a.y -= s; b.y += s;
+        }
+      }
+    }
+    DATA.nodes.forEach(n => {
+      n.x = Math.max(40, Math.min(W - 40, n.x));
+      n.y = Math.max(TOP_ROOM, Math.min(H - 40, n.y));
+    });
+    if (!moved) break;
+  }
+}
+
+/* ---------- zoom ---------- */
+
+let userInteracted = false;
+const zoom = d3.zoom().scaleExtent([.35, 2.6]).on('zoom', ev => {
+  if (ev.sourceEvent) userInteracted = true;
+  root.attr('transform', ev.transform);
+});
+svg.call(zoom);
+svg.on('click', () => select(null));
+/* fit the bounding box of a set of stops (all of them by default), centred, with padding.
+   The svg stretches its W x H viewBox over the card, and the zoom transform works
+   in viewBox units, so the room to fit into is measured in those units. */
+function fitBox(minX, maxX, minY, maxY, maxK) {
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  const box = document.getElementById('graphCard').getBoundingClientRect();
+  const s = Math.min(box.width / W, box.height / H) || 1;
+  const vw = box.width / s, vh = box.height / s;
+  const ox = (W - vw) / 2, oy = (H - vh) / 2;
+  const k = Math.min(vw / bw, vh / bh, maxK || 1.5);
+  svg.transition().duration(450).call(zoom.transform,
+    d3.zoomIdentity
+      .translate(ox + (vw - bw * k) / 2 - minX * k, oy + (vh - bh * k) / 2 - minY * k)
+      .scale(k));
+}
+function fitNodes(list, maxK) {
+  const hw = n => Math.max(27, (n.lw || 54) / 2);
+  const pad = 40;
+  let minX = Math.min(...list.map(n => n.x - hw(n))), maxX = Math.max(...list.map(n => n.x + hw(n)));
+  let minY = Math.min(...list.map(n => n.y)) - 26, maxY = Math.max(...list.map(n => n.y)) + 40;
+  /* the captions of the units in view belong to the picture too */
+  new Set(list.map(n => String(n.unit))).forEach(u => {
+    const c = capPos[u]; if (!c) return;
+    minX = Math.min(minX, c.l); maxX = Math.max(maxX, c.r); minY = Math.min(minY, c.t); maxY = Math.max(maxY, c.b);
+  });
+  fitBox(minX - pad, maxX + pad, minY - pad, maxY + pad, maxK);
+}
+function resetView() { fitNodes(DATA.nodes); }
+function autofit() { if (!userInteracted) resetView(); }
+
+/* ---------- visibility, hover, selection ---------- */
+
+function edgeVisible(e) {
+  const a = nodeById.get(e.s), b = nodeById.get(e.t);
+  if (!unitOn[a.unit] || !unitOn[b.unit]) return false;
+  if (e.type === 'cross' && !crossOn) return false;
+  return true;
+}
+
+function applyState(hoverId) {
+  const trailSet = activeTrail ? new Set(trailById(activeTrail).steps) : null;
+  const lessonSet = !trailSet && activeLesson
+    ? new Set(DATA.nodes.filter(n => n.lesson === activeLesson).map(n => n.id)) : null;
+  const focus = trailSet || lessonSet;
+  const neigh = new Set();
+  if (hoverId) {
+    neigh.add(hoverId);
+    DATA.edges.forEach(e => {
+      if (!edgeVisible(e)) return;
+      if (e.s === hoverId) neigh.add(e.t);
+      if (e.t === hoverId) neigh.add(e.s);
+    });
+  }
+  nodeSel
+    .classed('dim', n => focus ? !focus.has(n.id)
+      : (!unitOn[n.unit] || (hoverId && !neigh.has(n.id))))
+    .classed('sel', n => selected && selected.kind === 'node' && selected.id === n.id);
+  linkSel.style('display', e => edgeVisible(e) ? null : 'none');
+  linkLine
+    .classed('dim', e => trailSet ? true
+      : lessonSet ? !(lessonSet.has(e.s) && lessonSet.has(e.t))
+      : (hoverId && e.s !== hoverId && e.t !== hoverId))
+    .classed('sel', e => selected && selected.kind === 'edge' && selected.id === e.eid);
+  capSel.classed('dim', d => !!focus || !unitOn[d[0]]);
+}
+function hover(id) { applyState(id); }
+
+function esc(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function resourceHtml(links) {
+  return links.map(l =>
+    `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">${kGlyph(l)} ${esc(l.t)}<span class="k">${KIND_NAME[l.k] || l.k}</span></a>`).join('');
+}
+const KIND = { I: 'Idea', S: 'Story', M: 'Move' };
+const STATE = { started: 'In progress', ahead: 'Still ahead' };
+
+function select(kind, id) {
+  if (!kind) { selected = null; document.getElementById('panel').classList.remove('open'); applyState(null); return; }
+  selected = { kind, id };
+  const body = document.getElementById('panelBody');
+  if (kind === 'node') {
+    const n = nodeById.get(id), u = DATA.units[n.unit], les = DATA.lessons[n.lesson];
+    body.innerHTML =
+      `<div class="chips">
+        <span class="chip" style="background:${u.soft};color:${u.deep}">Unit ${n.unit} · ${esc(u.name)}</span>
+        <span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${KIND[n.kind]}</span>
+        ${STATE[n.status] ? `<span class="chip prog">${STATE[n.status]}</span>` : ''}
+      </div>
+      <h3>${n.emoji} ${esc(n.label)}</h3>
+      <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
+      <p class="goal">${esc(n.text)}</p>
+      <p class="ev"><b>Lesson:</b> ${esc(les.name)}, ${esc(n.where)}</p>
+      ${n.review ? `<p class="ev"><b>Review quiz:</b> came back as question ${n.review} of 9</p>` : ''}
+      ${n.goal ? `<p class="ev"><b>Nearest goal:</b> <a href="${esc(n.goal.u)}" target="_blank" rel="noopener">Science Map ${esc(n.goal.map)} · ${esc(n.goal.code)} · ${esc(n.goal.name)}</a></p>` : ''}
+      <div class="rsec"><h4>Open</h4>${n.links.length ? resourceHtml(n.links)
+        : '<div class="slot">The deck of this lesson is not on the site, so there is nothing to open from here.</div>'}</div>`;
+  } else {
+    const e = DATA.edges.find(x => x.eid === id);
+    const a = nodeById.get(e.s), b = nodeById.get(e.t);
+    body.innerHTML =
+      `<div class="chips">
+        <span class="chip" style="background:var(--violet-soft);color:var(--violet)">${e.type === 'unit' ? 'Inside the unit' : 'Cross-unit bridge'}</span>
+      </div>
+      <h3>${esc(a.label)} <span style="color:var(--violet)">→</span> ${esc(b.label)}</h3>
+      <div class="chips">
+        <span class="chip" style="background:${DATA.units[a.unit].soft};color:${DATA.units[a.unit].deep}">${a.id}</span>
+        <span class="chip" style="background:${DATA.units[b.unit].soft};color:${DATA.units[b.unit].deep}">${b.id}</span>
+      </div>
+      <div class="why">${esc(e.reason)}</div>
+      ${e.links.length ? `<div class="rsec"><h4>Open</h4>${resourceHtml(e.links)}</div>` : ''}`;
+  }
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('panel').scrollTop = 0;
+  applyState(null);
+}
+document.getElementById('panelClose').addEventListener('click', () => select(null));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') select(null); });
+
+/* ---------- trails ---------- */
+
+function trailById(id) { return DATA.trails.find(t => t.id === id); }
+function drawTrail() {
+  trailG.selectAll('*').remove();
+  trailNumG.selectAll('*').remove();
+  if (!activeTrail) return;
+  const pts = trailById(activeTrail).steps.map(c => nodeById.get(c));
+  trailG.append('path').attr('class', 'trailpath')
+    .attr('d', 'M' + pts.map(p => `${p.x},${p.y}`).join(' L '));
+  pts.forEach((n, i) => {
+    const g = trailNumG.append('g').attr('class', 'trailnum')
+      .attr('transform', `translate(${n.x - 17},${n.y - 17})`);
+    g.append('circle').attr('r', 9);
+    g.append('text').attr('y', 3.5).text(i + 1);
+  });
+}
+function syncPickers() {
+  document.querySelectorAll('#trails .ghost').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.trail === activeTrail)));
+  const sel = document.getElementById('lessonSel');
+  sel.value = activeLesson || '';
+  sel.classList.toggle('on', !!activeLesson);
+  const t = activeTrail ? trailById(activeTrail) : null;
+  document.getElementById('hint').textContent = t ? `${t.name}: ${t.desc}`
+    : activeLesson ? `${DATA.lessons[activeLesson].name}: ${DATA.nodes.filter(n => n.lesson === activeLesson).length} stops`
+    : COUNT_LINE;
+}
+function setTrail(id) {
+  activeTrail = activeTrail === id ? null : id;
+  if (activeTrail) activeLesson = null;
+  syncPickers(); drawTrail(); applyState(null);
+}
+function setLesson(key) {
+  activeLesson = key || null;
+  if (activeLesson) activeTrail = null;
+  syncPickers(); drawTrail(); applyState(null);
+}
+const trailsRow = document.getElementById('trails');
+DATA.trails.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'ghost'; b.type = 'button'; b.dataset.trail = t.id;
+  b.textContent = t.name; b.title = t.desc;
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => setTrail(t.id));
+  trailsRow.appendChild(b);
+});
+const lessonSel = document.getElementById('lessonSel');
+Object.entries(DATA.lessons).forEach(([k, l]) => {
+  const o = document.createElement('option');
+  o.value = k; o.textContent = l.short;
+  lessonSel.appendChild(o);
+});
+lessonSel.addEventListener('change', () => setLesson(lessonSel.value));
+
+/* ---------- legend & controls ---------- */
+
+const legend = document.getElementById('legend');
+function syncChips() {
+  legend.querySelectorAll('.uchip').forEach(b => b.classList.toggle('off', !unitOn[b.dataset.unit]));
+}
+Object.entries(DATA.units).forEach(([u, info]) => {
+  const b = document.createElement('button');
+  b.className = 'uchip' + (info.started ? ' started' : ''); b.type = 'button'; b.dataset.unit = u;
+  b.style.borderColor = info.deep; b.style.color = info.deep; b.style.background = info.soft;
+  b.textContent = `U${u} · ${info.name}` + (info.started ? ' · in progress' : '');
+  b.title = info.q;
+  b.addEventListener('click', () => { unitOn[u] = !unitOn[u]; syncChips(); applyState(null); });
+  legend.appendChild(b);
+});
+
+function syncCross() {
+  const bc = document.getElementById('btnCross');
+  bc.setAttribute('aria-pressed', String(crossOn));
+  bc.textContent = 'Cross-unit bridges: ' + (crossOn ? 'on' : 'off');
+}
+document.getElementById('btnCross').addEventListener('click', () => {
+  crossOn = !crossOn;
+  syncCross();
+  applyState(null);
+});
+function resetAll() {
+  Object.keys(unitOn).forEach(u => unitOn[u] = true);
+  syncChips();
+  crossOn = CROSS_DEFAULT;
+  syncCross();
+  activeTrail = null; activeLesson = null;
+  syncPickers(); drawTrail();
+  select(null);
+  userInteracted = false; resetView();
+}
+document.getElementById('btnReset').addEventListener('click', resetAll);
+
+const COUNT_LINE = (() => {
+  const nUnit = DATA.edges.filter(e => e.type === 'unit').length;
+  return `${DATA.nodes.length} stops · ${nUnit} links · ${DATA.edges.length - nUnit} bridges`;
+})();
+
+/* ---------- the text under the map talks to the map ---------- */
+
+const stage = document.getElementById('stage');
+function toMap() { stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+document.querySelectorAll('.ushow').forEach(b => b.addEventListener('click', () => {
+  const u = b.dataset.unit;
+  Object.keys(unitOn).forEach(k => unitOn[k] = k === u);
+  syncChips();
+  activeTrail = null; activeLesson = null;
+  syncPickers(); drawTrail();
+  select(null);
+  userInteracted = true;
+  fitNodes(unitNodes[u], 1.9);
+  toMap();
+}));
+document.querySelectorAll('.mlesson').forEach(b => b.addEventListener('click', () => {
+  Object.keys(unitOn).forEach(k => unitOn[k] = true);
+  syncChips();
+  select(null);
+  setLesson(b.dataset.lesson);
+  userInteracted = false; resetView();
+  toMap();
+}));
+
+syncCross();
+syncPickers();
+applyState(null);
+
+/* The whole layout at once: back to the starting positions, the same random
+   numbers, then tick until the simulation has cooled. Run once straight away
+   and once more when the web font has arrived, because label widths set the
+   spacing. Dragging a stop afterwards runs the live simulation as usual. */
+function layout() {
+  sim.stop();
+  DATA.nodes.forEach((n, i) => { n.x = START[i].x; n.y = START[i].y; n.vx = 0; n.vy = 0; n.fx = null; n.fy = null; });
+  sim.randomSource(d3.randomLcg(7)).alpha(1);
+  while (sim.alpha() > sim.alphaMin()) sim.tick();
+  separateLabels(); ticked(); placeCaptions(true);
+}
+let ready = false;
+layout();
+/* Ask for the two faces the labels are set in and wait for exactly those:
+   document.fonts.ready can resolve before any face has started loading, and the
+   layout would then be measured in the fallback font on one visit and in Inter
+   on the next. If the font never comes, the first layout stands. */
+(document.fonts && document.fonts.load
+  ? Promise.race([
+      Promise.all([document.fonts.load('600 10.5px Inter'), document.fonts.load('800 17px Inter')]).catch(() => {}),
+      new Promise(r => setTimeout(r, 4000))])
+  : Promise.resolve()
+).then(() => {
+  measureLabels(); measureCaptions(); layout(); ready = true;
+  userInteracted = false; resetView();
+});
+
+window.addEventListener('resize', autofit);
+setTimeout(autofit, 60);
+sim.on('end', () => { separateLabels(); ticked(); placeCaptions(true); });
+
+window.__S = () => ({ nodes: DATA.nodes.length, edges: DATA.edges.length, selected, crossOn, activeTrail, activeLesson,
+  settled: ready && sim.alpha() <= sim.alphaMin() });
+</script>
+</body>
+</html>
