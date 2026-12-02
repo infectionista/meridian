@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="flow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>HIV in 2026: Simulator Grid Lecture</title>
+<script>
+(function(){var d=document.documentElement,w=window.innerWidth,h=window.innerHeight;
+if(w>=1000&&h>0&&w/h>=1.2){d.setAttribute('data-mode','stage');d.style.setProperty('--k',Math.min(w/1280,h/720).toFixed(4));}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Dark cosmic house style of the slide series: a simulator console in deep space.
+     One fixed dark theme by choice. Each world group has its own glow colour (--g), set from G in the script.
+     Layout: a 1280x720 stage scaled to the window on wide screens; a single flowing column on phones. */
+  --void:#0a0620; --deep:#120a34; --panel:#1b1149; --line:rgba(169,139,255,.32);
+  --ink:#f2edff; --dim:#aba3d6;
+  --teal:#35e8d6; --acid:#b8ff4a; --violet:#a98bff; --magenta:#ff62ba; --amber:#ffc857;
+  --display:"Exo 2","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --g:var(--teal);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--void);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{font:inherit;color:inherit}
+a{color:var(--teal)}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--acid);outline-offset:2px}
+[hidden]{display:none !important}
+svg{user-select:none}
+
+.frame{min-height:100%;display:flex;justify-content:center}
+.stage{flex:1;min-width:0;max-width:780px;display:flex;flex-direction:column;position:relative;
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(126,72,255,.42),transparent 62%),
+    radial-gradient(760px 480px at 100% 108%,rgba(53,232,214,.17),transparent 60%),
+    radial-gradient(520px 360px at 78% 12%,rgba(255,98,186,.11),transparent 65%),
+    var(--deep)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(1.2px 1.2px at 23px 31px,#fff 50%,transparent 52%),
+    radial-gradient(1px 1px at 97px 143px,#cfc6ff 50%,transparent 52%),
+    radial-gradient(1.4px 1.4px at 171px 67px,#9ff3ea 50%,transparent 52%),
+    radial-gradient(1px 1px at 61px 211px,#fff 50%,transparent 52%),
+    radial-gradient(1px 1px at 213px 187px,#e7ddff 50%,transparent 52%);
+  background-size:260px 260px}
+.view{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+
+/* ---------- console: the wall of screens ---------- */
+.console{padding:18px 16px 16px;gap:14px}
+.chead{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.console h1{font-family:var(--display);font-size:26px;line-height:1.12;font-weight:800;letter-spacing:.01em;text-wrap:balance}
+.console h1 .acc{color:var(--acid)}
+.lede{font-size:14px;color:var(--dim);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.chip{white-space:nowrap;border:1px solid var(--line);background:rgba(27,17,73,.6);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--g)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);flex:none}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+@media (min-width:540px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--ink);transition:opacity .2s}
+.tile.dim{opacity:.2}
+.scr{display:block;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#07041a;
+  box-shadow:0 0 0 1.5px var(--line),0 4px 14px rgba(0,0,0,.45);transition:box-shadow .18s,transform .18s}
+.scr svg,.scr img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr img{object-fit:cover}
+.scr img.hi{opacity:0;transition:opacity .25s}
+.scr img.hi.on{opacity:1}
+.num{position:absolute;left:6px;top:6px;z-index:2;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1.35;color:#0a0620;background:var(--g);padding:0 5px;border-radius:4px}
+.ok{position:absolute;right:5px;top:4px;z-index:2;width:20px;height:20px;color:var(--teal);filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+.tile:hover .scr,.tile:focus-visible .scr{box-shadow:0 0 0 2.5px var(--g),0 0 20px -2px var(--g);transform:translateY(-2px)}
+.tile:focus-visible{outline:none}
+.plate{display:block;min-width:0}
+.plate .nm{display:block;font-size:12.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+
+.go{grid-column:span 2;appearance:none;border:0;cursor:pointer;border-radius:12px;padding:10px 14px;min-height:64px;align-self:start;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-family:var(--display);color:#fff;
+  background:linear-gradient(180deg,#7b4dff,#4a23c9);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),0 5px 0 #2a127a,0 0 26px rgba(123,77,255,.55)}
+.go b{font-size:15px;font-weight:800;letter-spacing:.08em;text-align:center;line-height:1.15}
+.go span{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#dcd2ff}
+.go:hover{filter:brightness(1.14)}
+.go:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2),0 2px 0 #2a127a}
+
+.status{display:flex;justify-content:space-between;gap:8px 16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.readout{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--teal);min-width:0;flex:1 1 260px}
+.sright{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--dim);font-family:var(--mono);font-size:10.5px;font-weight:500}
+.linkbtn{appearance:none;border:0;background:none;padding:0;cursor:pointer;color:var(--dim);font-family:var(--mono);font-size:10.5px;font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.linkbtn:hover{color:var(--ink)}
+
+/* ---------- world: one slide and its scheme ---------- */
+.world{padding:12px 16px 18px;gap:12px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:rgba(27,17,73,.72);color:var(--ink);border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.3}
+.btn:hover{border-color:var(--teal)}
+.btn.solid{background:var(--teal);color:#06231f;border-color:var(--teal);font-family:var(--mono);font-weight:700}
+.btn.solid:hover{filter:brightness(1.1)}
+.btn[aria-pressed="true"]{background:var(--violet);color:#120a34;border-color:var(--violet)}
+.count{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--dim);font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+
+.wmain{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;position:relative}
+.vp{appearance:none;border:0;padding:0;background:none;cursor:zoom-in;display:block;width:100%;border-radius:12px}
+.vp .scr{border-radius:12px;box-shadow:0 0 0 2px var(--g),0 0 26px -6px var(--g)}
+.phtitle{position:absolute;left:0;right:0;bottom:9%;z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:0 8%}
+.phtitle b{font-family:var(--display);font-weight:800;font-size:clamp(15px,3.2vw,26px);letter-spacing:.06em;line-height:1.15;text-wrap:balance}
+.phtitle i{font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.picnav{display:none}
+.wtext{min-width:0;display:flex;flex-direction:column;gap:9px}
+.wtext .eyebrow{color:var(--g)}
+.wtext h1{font-family:var(--display);font-size:24px;line-height:1.12;font-weight:800;letter-spacing:.005em;text-wrap:balance;outline:none}
+.idea{font-size:15px;line-height:1.46}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:auto}
+.card{border-radius:12px;padding:9px 12px 10px;background:rgba(27,17,73,.86);border:1px solid var(--line);min-width:0}
+.card h3{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+.card p{font-size:14px;line-height:1.42;overflow-wrap:break-word}
+.card.rem{border-left:3px solid var(--acid)}
+.card.rem h3{color:var(--acid)}
+.card.rem .hero{display:block;font-family:var(--display);font-size:23px;font-weight:800;line-height:1.1;color:var(--acid);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.card.ask{border-left:3px solid var(--amber)}
+.card.ask h3{color:var(--amber)}
+
+.chain{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.sbox{background:rgba(27,17,73,.86);border:1px solid var(--line);border-top:2px solid var(--g);border-radius:10px;padding:8px 11px 9px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sbox .k{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;line-height:1.25;text-transform:uppercase;color:var(--g)}
+.sbox p{font-size:14px;line-height:1.4;overflow-wrap:break-word}
+.conn{display:flex;align-items:center;justify-content:center;color:var(--g)}
+.conn svg{width:30px;height:16px;transform:rotate(90deg)}
+.conn.vs{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:.1em}
+.src{font-size:11.5px;color:var(--dim);line-height:1.5}
+.src a{color:var(--teal);text-underline-offset:2px}
+.src sup,.refs sup{color:var(--amber);font-weight:700;line-height:0}
+.rv.pending{visibility:hidden}
+
+/* ---------- deep dive: the detailed scheme behind a picture, for reading on your own ---------- */
+.deep{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dhead .eyebrow{color:var(--g)}
+.dhead h2{font-family:var(--display);font-size:20px;font-weight:800;line-height:1.15}
+.figcol{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0}
+.figbox{border-radius:12px;background:#0b0626;box-shadow:0 0 0 1.5px var(--line);overflow-x:auto}
+.figbox svg{display:block;width:100%;min-width:660px;height:auto}
+.figcap{font-size:12px;color:var(--dim);line-height:1.45}
+.notes{display:flex;flex-direction:column;gap:9px;min-width:0}
+.note h3{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--g);margin-bottom:2px}
+.note p{font-size:14px;line-height:1.46;overflow-wrap:break-word}
+.refs{display:flex;flex-direction:column;gap:10px;min-width:0}
+.refs h3{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--g);margin:2px 0 4px}
+.refs ol{margin:0;padding-left:20px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+.refs li{margin:0 0 5px;overflow-wrap:anywhere;break-inside:avoid}
+.refs li i{font-style:normal;color:var(--dim)}
+.refs .legend{font-size:12.5px;color:var(--dim);line-height:1.5}
+
+/* the figures: one palette, one type ladder (17 / 14 / 12.5 px on the 1280 stage) */
+.fig text{font-family:var(--body);font-size:14px;fill:var(--ink)}
+.fig .th{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:.01em}
+.fig .tk{font-family:var(--mono);font-weight:700;font-size:12.5px;letter-spacing:.07em}
+.fig .ts{font-size:12.5px}
+.fig .tn{font-family:var(--display);font-weight:800;font-size:27px}
+.fig .tb{font-weight:700}
+.fig .bx{fill:rgba(27,17,73,.9);stroke:var(--line);stroke-width:1.4}
+.fig .ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fig .f-ink{fill:var(--ink)} .fig .f-dim{fill:var(--dim)} .fig .f-teal{fill:var(--teal)} .fig .f-acid{fill:var(--acid)}
+.fig .f-violet{fill:var(--violet)} .fig .f-magenta{fill:var(--magenta)} .fig .f-amber{fill:var(--amber)} .fig .f-void{fill:#0b0626} .fig .f-none{fill:none}
+.fig .s-ink{stroke:var(--ink)} .fig .s-dim{stroke:var(--dim)} .fig .s-teal{stroke:var(--teal)} .fig .s-acid{stroke:var(--acid)}
+.fig .s-violet{stroke:var(--violet)} .fig .s-magenta{stroke:var(--magenta)} .fig .s-amber{stroke:var(--amber)} .fig .s-line{stroke:var(--line)}
+
+/* phones: one column in reading order - picture, title, idea, scheme, number, question, deep dive, sources */
+html[data-mode="flow"] .wmain,html[data-mode="flow"] .wtext{display:contents}
+html[data-mode="flow"] .vp{order:1}
+html[data-mode="flow"] .wtext > *{order:2}
+html[data-mode="flow"] .wtext > h1{margin-top:-6px}
+html[data-mode="flow"] .wtext > .idea{margin-top:-4px}
+html[data-mode="flow"] .chain{order:3}
+html[data-mode="flow"] .wtext > .cards{order:4}
+html[data-mode="flow"] .deep{order:5;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+html[data-mode="flow"] .src,html[data-mode="flow"] .stu{order:6}
+html[data-mode="flow"] #btnDeep{display:none}
+
+/* picture only (phones): the picture with the navigation bar */
+html body[data-pic="1"] .wtext,body[data-pic="1"] .chain,body[data-pic="1"] .deep,body[data-pic="1"] .src,body[data-pic="1"] .stu{display:none}
+body[data-pic="1"] .vp{cursor:zoom-out}
+
+/* ---------- studio: image prompts and picture slots, shown only to people who can edit the page ---------- */
+.btn.hot{background:var(--acid);color:#14230a;border-color:var(--acid);font-weight:700}
+.btn.hot:hover{border-color:var(--acid);filter:brightness(1.08)}
+.sstat{flex:1 1 150px;min-width:0;font-family:var(--mono);font-size:11px;font-weight:500;line-height:1.3;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sstat.good{color:var(--teal)}
+.sstat.warn{color:var(--amber)}
+.sstat.bad{color:#ff8f9c}
+.stu{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;font-size:12px;line-height:1.42;color:var(--dim)}
+.stu .chk{flex:1 1 300px;min-width:0}
+.stu b{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acid);margin-right:7px}
+.linkbtn[aria-pressed="true"]{color:var(--acid)}
+body[data-drag="1"] .vp .scr,body[data-drag="1"] .tile .scr{box-shadow:0 0 0 2.5px var(--acid),0 0 26px -4px var(--acid)}
+.pd{width:min(720px,94vw);max-height:92vh;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45}
+.pd::backdrop{background:rgba(6,3,22,.74)}
+.pd h2{font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:6px}
+.pd p{color:var(--dim);font-size:13px;margin-bottom:10px}
+.pd p.bad{color:#ff8f9c}
+.pd textarea{display:block;width:100%;height:min(290px,36vh);resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0c0728;color:var(--ink);font:500 12.5px/1.5 var(--mono)}
+.pd label{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px}
+.pd input[type="checkbox"]{accent-color:var(--acid);margin-top:3px}
+.pd .drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pd ul{margin:12px 0 0;padding-left:18px;color:var(--dim);font-size:12.5px}
+
+/* ---------- gate (entering a world) ---------- */
+#gate{position:fixed;z-index:50;overflow:hidden;background:#07041a;border-radius:12px;
+  transition:left .58s cubic-bezier(.7,0,.2,1),top .58s cubic-bezier(.7,0,.2,1),width .58s cubic-bezier(.7,0,.2,1),height .58s cubic-bezier(.7,0,.2,1),border-radius .58s}
+#gate.out{opacity:0;transition:opacity .34s ease}
+#gate .scr{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#gate .phtitle{display:none}
+#gate .rings{position:absolute;inset:-60%;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,rgba(169,139,255,0) 0 26px,rgba(169,139,255,.34) 26px 29px);
+  animation:rings .72s ease-in both}
+#gate .cap{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:var(--ink);font-family:var(--mono);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+@keyframes rings{from{transform:scale(.15);opacity:0}35%{opacity:1}to{transform:scale(1.5);opacity:0}}
+
+/* ---------- stage mode: one 1280x720 slide ---------- */
+html[data-mode="stage"] body{overflow:hidden;font-size:13px}
+html[data-mode="stage"] .frame{display:block;height:100%;min-height:0;position:relative}
+html[data-mode="stage"] .stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;max-width:none;overflow:hidden;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:center}
+html[data-mode="stage"] .view{position:absolute;inset:0}
+html[data-mode="stage"] .console{padding:13px 28px 9px;gap:9px}
+html[data-mode="stage"] .console > *{flex:none}
+html[data-mode="stage"] .chead{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:20px}
+html[data-mode="stage"] .console h1{font-size:24px}
+html[data-mode="stage"] .lede{display:none}
+html[data-mode="stage"] .chips{flex-wrap:nowrap}
+html[data-mode="stage"] .grid{grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));gap:7px 10px;margin:auto 0}
+html[data-mode="stage"] .tile{gap:3px}
+html[data-mode="stage"] .plate .nm{font-size:11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html[data-mode="stage"] .go{min-height:0;padding:6px 12px}
+.go.one b{font-size:11.5px;letter-spacing:.04em}
+.go.one span{display:none}
+html[data-mode="stage"] .status{margin-top:0;padding-top:7px}
+html[data-mode="stage"] .readout{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mode="stage"] .world{padding:10px 28px 9px;gap:8px}
+html[data-mode="stage"] .world > *{flex:none}
+html[data-mode="stage"] .wmain{grid-template-columns:832px minmax(0,1fr);gap:20px}
+html[data-mode="stage"] .wtext{gap:8px}
+html[data-mode="stage"] .wtext h1{font-size:30px}
+html[data-mode="stage"] .idea{font-size:16px;line-height:1.42}
+html[data-mode="stage"] .card p{font-size:14px;line-height:1.4}
+html[data-mode="stage"] .card.rem .hero{font-size:26px}
+html[data-mode="stage"] .phtitle b{font-size:30px}
+html[data-mode="stage"] .chain{grid-template-columns:var(--cols);gap:0 8px}
+html[data-mode="stage"] .conn svg{transform:none}
+html[data-mode="stage"] .sbox{padding:9px 12px 10px}
+html[data-mode="stage"] .sbox .k{font-size:12px}
+html[data-mode="stage"] .sbox p{font-size:var(--fs,14px);line-height:1.36}
+.chain.n2,.chain.n3{--fs:17px}
+.chain.n4{--fs:16px}
+.chain.n5{--fs:15px}
+.chain.n6{--fs:14.5px}
+html[data-mode="stage"] .src{margin-top:auto;font-size:11px;line-height:1.4;max-height:2.8em;overflow:hidden}
+html[data-mode="stage"] .stu{margin-top:auto}
+
+/* deep dive (stage): the scheme takes the slide; the picture and the short scheme step aside */
+html[data-mode="stage"] .deep{display:none}
+html[data-mode="stage"] body[data-deep="1"] .wmain,html[data-mode="stage"] body[data-deep="1"] .chain{display:none}
+html[data-mode="stage"] body[data-deep="1"] .deep{display:grid;grid-template-columns:800px minmax(0,1fr);gap:6px 20px;align-items:start}
+html[data-mode="stage"] .deep .dhead{grid-column:1 / -1}
+html[data-mode="stage"] .dhead h2{font-size:24px}
+html[data-mode="stage"] .figbox svg{min-width:0}
+html[data-mode="stage"] .figcap{font-size:11.5px;line-height:1.4}
+html[data-mode="stage"] .notes{max-height:566px;overflow-y:auto;padding-right:4px;gap:8px}
+html[data-mode="stage"] .note p{font-size:var(--nf,15px);line-height:1.42}
+html[data-mode="stage"] .deep .refs{grid-column:1 / -1;max-height:560px;overflow-y:auto;padding-right:6px}
+html[data-mode="stage"] .refs ol{columns:2;column-gap:28px;font-size:12px}
+html[data-mode="stage"] body[data-deep="1"] .src{white-space:normal}
+
+/* picture only (stage): the slide fills the whole stage */
+html[data-mode="stage"] body[data-pic="1"] .world{padding:0}
+html[data-mode="stage"] body[data-pic="1"] .bar{display:none}
+html[data-mode="stage"] body[data-pic="1"] .wmain{display:block;position:absolute;inset:0}
+html[data-mode="stage"] body[data-pic="1"] .vp{position:absolute;inset:0;width:100%;height:100%;outline:none}
+html[data-mode="stage"] body[data-pic="1"] .vp .scr{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+html[data-mode="stage"] body[data-pic="1"] .phtitle b{font-size:46px}
+html[data-mode="stage"] body[data-pic="1"] .picnav{display:flex;position:absolute;right:14px;bottom:12px;z-index:3;gap:6px;align-items:center;opacity:.5;transition:opacity .2s}
+html[data-mode="stage"] body[data-pic="1"] .picnav:hover,html[data-mode="stage"] body[data-pic="1"] .picnav:focus-within{opacity:1}
+.picnav .btn{background:rgba(10,6,32,.82)}
+.picnav .count{background:rgba(10,6,32,.82);border:1px solid var(--line);border-radius:8px;padding:5px 9px;color:var(--ink)}
+
+/* stage: type steps down when a world's text is longer than the slide allows (set by fitWorld) */
+html[data-mode="stage"] .world[data-tight] .idea{font-size:15px}
+html[data-mode="stage"] .world[data-tight="2"] .idea,html[data-mode="stage"] .world[data-tight="3"] .idea{font-size:14px;line-height:1.4}
+html[data-mode="stage"] .world[data-tight="2"] .card p,html[data-mode="stage"] .world[data-tight="3"] .card p{font-size:13px}
+html[data-mode="stage"] .world[data-tight="3"] .wtext h1{font-size:25px}
+html[data-mode="stage"] .world[data-tight="3"] .idea{font-size:13px}
+html[data-mode="stage"] .world[data-tight="3"] .card p{font-size:12px;line-height:1.36}
+html[data-mode="stage"] .world[data-tight="3"] .card.rem .hero{font-size:21px}
+
+/* shown instead of the page when the lesson data has a mistake */
+.oops{padding:32px;max-width:760px;font-size:15px;line-height:1.5}
+.oops h1{font-family:var(--display);font-size:26px;margin-bottom:10px;color:var(--amber)}
+.oops li{margin:4px 0}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body data-view="console" data-pic="0" data-deep="0">
+<div class="frame"><div class="stage" id="stage">
+  <section class="view console" id="console"></section>
+  <section class="view world" id="world" hidden></section>
+</div></div>
+<div id="gate" hidden aria-hidden="true"></div>
+<input type="file" id="pick" accept="image/*" hidden>
+<noscript><p style="color:#f2edff;padding:24px;font-family:sans-serif">This page needs JavaScript: it shows a wall of slides, each with a short scheme and a detailed one.</p></noscript>
+
+<script>
+"use strict";
+/* ================================================================================================
+   SIMULATOR GRID · LECTURE "HIV IN 2026"
+   A lesson as a wall of screens. Every tile is one slide picture; a click opens its "world": the picture,
+   a short scheme, one thing to remember, one question and the sources. Behind every picture there is also a
+   "deep dive": a detailed scheme with reading notes, for studying on your own (key D on the stage; always shown
+   on phones). Dark cosmic style, 1280x720 stage that scales to the window; one column on phones. Studio, shown
+   to people who can edit the page, copies each slide's image prompt and takes the finished picture back.
+
+   This file is built on the Simulator Grid Kit. What it adds: the deep dive (deep in S, FIG, the figure kit fx),
+   sources with a kind and a read-depth mark (R), a last world that lists all sources, and pictures found as
+   plain files in one folder beside the page (PICDIR), so the page also runs on any web host.
+
+   TO MAKE A NEW LESSON FROM THIS FILE
+   1. Copy the file. Change <title> and block 1 below. Leave block 2 (the engine) alone.
+   2. As a Claude artifact: publish it as a NEW artifact, then declare exactly these capabilities for it:
+        {"assets": {}, "db": {"rules": [{"path": "", "read": "view", "write": "admin"}]}, "downloads": true}
+      Without them the page still works as slides; Studio then opens only with #studio and keeps a picture
+      until reload.
+   3. The owner opens the page. Studio is on: open a screen, Copy prompt, generate the picture, paste it back.
+   4. When every picture is in, copy the ids from collection "pics" into BAKED, so they show without the store.
+   ON A PLAIN WEB HOST (Vercel, GitHub Pages, a folder on disk)
+   1. Put this file there, under any name. It needs nothing else to run.
+   2. Pictures: in Studio, on the console, press "export pictures (.zip)" and unzip the result beside this file.
+      It holds the folder named in PICDIR (block 2; "slides/" unless changed) with slide-NN-1920.jpg and
+      slide-NN-640.jpg; the page finds these files itself. Where several lessons share one host, give each
+      lesson its own PICDIR, and list its slides in PICS so the pictures show without the check.
+      Studio also opens on the host itself with #studio; pictures added there live in the tab until exported.
+   The page checks block 1 when it starts and, if something is wrong, names it instead of showing the wall.
+   ================================================================================================ */
+
+/* LESSON:BEGIN ===== block 1: the lesson. Everything a new lesson changes is here. ===== */
+
+/* A short unique name for this page. It prefixes what the page remembers in the browser. */
+const KEY = "sim-hiv-2026";
+
+/* ----- every visible string of the lesson -----
+   h1 may hold one <span class="acc">…</span>: the acid-green part. Keep the count in h1 and status0 right. */
+const UI = {
+  eyebrow: "Simulator · State: HIV, December 2026",
+  h1: 'HIV in 2026: what works, what blocks, what is next · <span class="acc">14 worlds</span>',
+  lede: "A 60-minute lecture as a wall of screens. Pick a screen to step inside: every world is one slide with a short scheme, one number to remember, one question, and a detailed scheme for reading on your own.",
+  status0: "STATE: HIV 2026 · 14 worlds · pick a screen to step inside",
+  start: "CONFIRM SIMULATION STATE", startSub: "enter world 01",
+  all: "All", entering: "Entering world", slot: "picture slot",
+  back: "← Console", picOnly: "Picture only", steps: "Step by step", reveal: "Reveal ›", toConsole: "Console ›",
+  deep: "Deep dive", deepTag: "Deep dive · read it yourself",
+  scheme: "Scheme", console: "Console", rem: "Remember", ask: "Think", sources: "Sources: ", clear: "clear checkmarks",
+  hint: "Keys: ← → slides · D deep dive · F picture only · S steps · Esc console",
+  hintStudio: "In a world: C copy prompt · N next empty + copy · paste the picture",
+  /* the mark ° on a source, and the last world's list */
+  markNote: "Cited from its abstract, database record or a search snippet; the full text was not read for this lecture",
+  markText: "(not read in full)",
+  refsLegend: "Numbers after each entry are the worlds that use it. The mark ° means that for this lecture only the abstract, the database record or a search snippet was read, or that the item was taken from the published article's own source list without opening it again. Check such a source yourself before you quote its numbers.",
+  kinds: {paper: "Research papers", report: "Reports, official data and documents", news: "Journalism and press releases"}
+};
+
+/* ----- world groups -----
+   key: {name on the filter chip, tag above a world's title, glow colour}.
+   Colours of the house palette: var(--teal) var(--violet) var(--acid) var(--magenta) var(--amber). */
+const G = {
+  basics:   {name: "Basics",        tag: "World 1 · What you need to know first", color: "var(--teal)"},
+  works:    {name: "What works",    tag: "World 2 · What already works",          color: "var(--acid)"},
+  blocks:   {name: "What blocks",   tag: "World 3 · What stands in the way",      color: "var(--amber)"},
+  frontier: {name: "The frontier",  tag: "World 4 · Cure and vaccine research",   color: "var(--violet)"},
+  verdict:  {name: "Verdict",       tag: "World 5 · Verdict, bonus, sources",     color: "var(--magenta)"}
+};
+
+/* ----- sources -----
+   key: [label shown under the scheme, https address, kind (paper | report | news), mark, full reference for the last world].
+   mark 1 puts ° after the label: only the abstract, record or a snippet was read. Use only links that were opened and checked.
+   An optional sixth item lists further links of the same source, [[label, https address], ...]; the last world shows them. */
+const R = {
+  /* reports, official data, documents */
+  unaids:   ["UNAIDS 2026 report", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report_0.pdf", "report", 0, "UNAIDS. Ending AIDS starts with access. World AIDS Day report 2026 (data for 2025)."],
+  whofs:    ["WHO fact sheet", "https://www.who.int/news-room/fact-sheets/detail/hiv-aids", "report", 0, "World Health Organization. HIV and AIDS: fact sheet, 27 July 2026."],
+  nih:      ["NIH: HIV life cycle", "https://hivinfo.nih.gov/understanding-hiv/fact-sheets/hiv-life-cycle", "report", 0, "US National Institutes of Health, HIVinfo. The HIV life cycle (reviewed 9 April 2025)."],
+  hri:      ["Harm Reduction Int. 2024", "https://hri.global/flagship-research/the-global-state-of-harm-reduction/the-global-state-of-harm-reduction-2024/", "report", 0, "Harm Reduction International. The Global State of Harm Reduction 2024."],
+  gileadvl: ["Gilead licence text", "https://www.gilead.com/-/media/gileadcorpredesign/pdf/Other/LEN-VL.pdf", "report", 0, "Gilead Sciences. Lenacapavir voluntary licence agreement; territory in Appendix 1."],
+  who30:    ["WHO, 30 Nov 2026", "https://www.who.int/news/item/30-11-2026-who-calls-for-equitable-access-to-hiv-services-and-innovations-to-end-aids", "report", 0, "World Health Organization. WHO calls for equitable access to HIV services and innovations to end AIDS. News release, 30 November 2026."],
+  rpn:      ["Rospotrebnadzor data 2025", "https://zdravresource.ru/analitycs/epidemiologiya-vich-v-rossii-v-2025-godu/", "report", 0, "Zdravresurs. HIV epidemiology in Russia in 2025: digest of Rospotrebnadzor data (in Russian)."],
+  zakupki:  ["ARV procurement 2025", "https://zdravresource.ru/analitycs/analiz-zakupok-arv-preparatov-v-rossijskoj-federaczii-v-2025-godu/", "report", 0, "Zdravresurs. Analysis of antiretroviral procurement in the Russian Federation in 2025 (in Russian)."],
+  unjun:    ["UNAIDS brief, June 2026", "https://www.unaids.org/sites/default/files/2026-06/20260612_global_aids_brief_1.pdf", "report", 0, "UNAIDS. United to end AIDS: Global AIDS brief, June 2026. Page 20 and footnote 17 name the countries with none of the five kinds of punitive law."],
+  unreg:    ["UNAIDS regional profiles", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-eeca_en.pdf", "report", 0, "UNAIDS. Regional profiles of the World AIDS Day report 2026: laws, services and trends by region. The main link opens eastern Europe and central Asia.",
+             [["Asia and the Pacific", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-asia-pacific_en.pdf"], ["Caribbean", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-caribbean_en.pdf"], ["Eastern and southern Africa", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-eastern-southern-africa_en.pdf"],
+              ["Western and central Africa", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-western-central-africa_en.pdf"], ["Latin America", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-latin-america_en.pdf"], ["Middle East and North Africa", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-mena_en.pdf"],
+              ["Western and central Europe and North America", "https://www.unaids.org/sites/default/files/2026-11/2026-WAD-report-western-central-europe-north-america_en.pdf"]]],
+  hrieur:   ["HRI 2024: Eurasia", "https://hri.global/wp-content/uploads/2024/10/GS24_Eurasia_AW.pdf", "report", 0, "Harm Reduction International. The Global State of Harm Reduction 2024: regional overview, Eurasia (29 countries)."],
+  untr:     ["UN meeting record", "https://transcripts.un.org/en/ga/80/92", "report", 0, "United Nations General Assembly, 80th session, 92nd plenary meeting (High-Level Meeting on HIV/AIDS), 23 June 2026: transcript with the vote on the Political Declaration (resolution 80/268)."],
+  hivjust:  ["HIV Justice Network", "https://www.hivjustice.net/country/ru/", "report", 0, "HIV Justice Network. Global HIV Criminalisation Database: Russia (Criminal Code, article 122)."],
+  ctgov:    ["ClinicalTrials.gov", "https://clinicaltrials.gov/study/NCT04925752", "report", 0, "ClinicalTrials.gov. Registry records used for trial locations. The main link opens PURPOSE 2 (NCT04925752).",
+             [["RIO", "https://clinicaltrials.gov/study/NCT04319367"], ["IAVI G001", "https://clinicaltrials.gov/study/NCT03547245"], ["G002", "https://clinicaltrials.gov/study/NCT05001373"], ["G003", "https://clinicaltrials.gov/study/NCT05414786"], ["G004", "https://clinicaltrials.gov/study/NCT06694753"], ["PrEPVacc", "https://clinicaltrials.gov/study/NCT04066881"]]],
+  avac:     ["AVAC 2025", "https://avac.org/resource/infographic/impact-of-cuts-chavd/", "report", 0, "AVAC. Impact of cuts to the Consortia for HIV/AIDS Vaccine Development (infographic), 2025."],
+  /* journalism and press releases */
+  blueprint:["The Blueprint 2026", "https://theblueprint.ru/beauty/wellness/hiv-vaccine", "news", 0, "Lakhov A, with Stanevich O. HIV medicine: what is known about vaccines and cure. The Blueprint, 1 December 2026 (in Russian). The article this lecture follows."],
+  meduza:   ["Meduza cards 2026", "https://meduza.io/en/cards/russia-s-hiv-epidemic-is-worsening-despite-official-claims-to-the-contrary-here-s-what-the-numbers-really-show", "news", 0, "Lakhov A, with Stanevich O. Russia's HIV epidemic is worsening despite official claims to the contrary. Meduza, 2 November 2026."],
+  poz13:    ["POZ: 13 cures", "https://www.poz.com/article/13-people-now-appear-cured-hiv-stem-cell-transplants", "news", 0, "Highleyman L. 13 people now appear cured of HIV after stem cell transplants. POZ, 31 July 2026."],
+  pozrio:   ["POZ: RIO at 72 weeks", "https://www.poz.com/article/can-broadly-neutralizing-antibodies-keep-hiv-remission", "news", 0, "POZ. Can broadly neutralizing antibodies keep HIV in remission? 2026."],
+  bodypro:  ["TheBodyPro: RIO", "https://www.thebodypro.com/hiv/broadly-neutralizing-antibodies-rio-study-20-weeks-lancet-hiv-june-2026", "news", 1, "TheBodyPro. Broadly neutralizing antibodies in the RIO study at 20 weeks. June 2026."],
+  gileadfda:["Gilead, June 2025", "https://www.gilead.com/news/news-details/2025/yeztugo-lenacapavir-is-now-the-first-and-only-fda-approved-hiv-prevention-option-offering-6-months-of-protection", "news", 1, "Gilead Sciences. Yeztugo (lenacapavir) is now the first and only FDA-approved HIV prevention option offering 6 months of protection. Press release, June 2025."],
+  gf100k:   ["Global Fund, Sep 2026", "https://www.theglobalfund.org/en/stories/2026/2026-09-16-prevention-breakthrough-historic-hiv-innovation-delivered-unprecedented-speed/", "news", 0, "The Global Fund. Prevention breakthrough: historic HIV innovation delivered at unprecedented speed. 16 September 2026."],
+  chai:     ["CHAI, Nov 2026", "https://www.clintonhealthaccess.org/news/generic-lenacapavir-set-to-expand-access-to-hiv-prevention-in-zambia/", "news", 0, "Clinton Health Access Initiative. Generic lenacapavir set to expand access to HIV prevention in Zambia. November 2026."],
+  sciroll:  ["Science: rollout", "https://www.science.org/content/article/drug-could-help-end-hiv-epidemic-its-rollout-has-hit-speed-bumps", "news", 1, "Science. A drug could help end the HIV epidemic. Its rollout has hit speed bumps. 2026."],
+  viiv:     ["ViiV, Feb 2026", "https://viivhealthcare.com/hiv-news-and-media/news/press-releases/2026/february/hiv-treatment-therapies-with-potential/", "news", 1, "ViiV Healthcare. Phase 1 data on long-acting VH184 and VH499. Press release, February 2026."],
+  lotiv:    ["Clinical Trials Arena", "https://www.clinicaltrialsarena.com/news/viivs-four-monthly-hiv-drug-maintains-viral-suppression-at-12-months/", "news", 1, "Clinical Trials Arena. ViiV's four-monthly HIV drug maintains viral suppression at 12 months. 2026."],
+  immunocore:["Contagion Live", "https://www.contagionlive.com/view/immunocore-reports-2-5-participants-achieve-viral-control-and-hiv-reservoir-reduction-across-3-dose-cohorts-of-imc-m113v", "news", 1, "Contagion Live. Immunocore reports 2 of 5 participants achieve viral control with IMC-M113V. 2025."],
+  guardian: ["The Guardian 2025", "https://www.theguardian.com/global-development/2025/jun/05/breakthrough-in-search-for-hiv-cure-leaves-researchers-overwhelmed", "news", 1, "The Guardian. Breakthrough in search for HIV cure leaves researchers “overwhelmed”. 5 June 2025."],
+  hopkins:  ["Johns Hopkins 2025", "https://www.hopkinsmedicine.org/news/newsroom/news-releases/2025/06/scientists-advance-prospects-for-permanently-putting-aids-virus-into-dormant-state-using-gene-therapy", "news", 1, "Johns Hopkins Medicine. Scientists advance prospects for permanently putting AIDS virus into dormant state using gene therapy. June 2025."],
+  iavig004: ["IAVI 2026", "https://www.iavi.org/features/hiv-vaccine-awareness-day-2026-african-research-leading-the-charge/", "news", 1, "IAVI. HIV Vaccine Awareness Day 2026: African research leading the charge."],
+  scicuts:  ["Science: funding cut", "https://www.science.org/content/article/devasting-nih-cancels-future-funding-plans-hiv-vaccine-consortia", "news", 1, "Science. NIH cancels future funding plans for HIV vaccine consortia. 2025."],
+  medvestnik:["Medvestnik 2026", "https://medvestnik.ru/content/news/bolee-polumilliona-vich-inficirovannyh-prodoljaut-uchastvovat-v-peredache-virusa-v-rossii.html", "news", 0, "Medvestnik. More than half a million people with HIV continue to take part in transmission in Russia. October 2026 (in Russian)."],
+  rg:       ["Rossiyskaya Gazeta", "https://rg.ru/2026/10/29/po-zakonu-i-po-zdravomu-smyslu.html", "news", 1, "Rossiyskaya Gazeta. On the cabotegravir compulsory licence ruling. 29 October 2026 (in Russian)."],
+  merck:    ["Merck, Nov 2026", "https://www.merck.com/news/merck-and-moderna-will-present-results-from-landmark-phase-3-interpath-001-trial-for-intismeran-autogene-plus-keytruda-pembrolizumab-at-esmo-2026-presidential-symposium/", "news", 1, "Merck and Moderna. Results from the phase 3 INTerpath-001 trial of intismeran autogene plus pembrolizumab. Press release, 2026."],
+  meduza2016:["Meduza 2016", "https://meduza.io/en/news/2016/06/30/russia-s-justice-ministry-blacklists-second-hiv-prevention-nonprofit-this-week-another-foreign-agent", "news", 1, "Meduza. Russia's Justice Ministry blacklists second HIV-prevention nonprofit this week. 30 June 2016."],
+  ovd:      ["OVD-Info registry", "https://ovd.info/en/ino/st-petersburg-charitable-foundation-humanitarian-action", "news", 1, "OVD-Info. “Foreign agents” registry entry: St Petersburg charitable foundation Humanitarian Action (listed 2020, removed 2022)."],
+  gileadacc:["Gilead access page", "https://www.gilead.com/responsibility/global-health-and-access/access-in-low--and-middle-income-countries/access-strategy-for-long-acting-prep", "news", 0, "Gilead Sciences. Access strategy for lenacapavir for PrEP in low- and middle-income countries: where it is approved and supplied. Company web page, as read on 2 December 2026."],
+  gileadpaho:["Gilead and PAHO 2026", "https://www.gilead.com/news/news-details/2026/gilead-and-paho-announce-milestone-partnership-to-accelerate-access-to-twice-yearly-lenacapavir-for-hiv-prevention-across-latin-america-and-the-caribbean", "news", 0, "Gilead Sciences. Gilead and PAHO announce partnership to accelerate access to twice-yearly lenacapavir across Latin America and the Caribbean. Press release, 15 September 2026."],
+  unitaid:  ["Unitaid, Nov 2026", "https://unitaid.org/news-blog/u-s-fda-approves-first-generic-injectable-lenacapavir-for-hiv-prevention/", "news", 0, "Unitaid. US FDA approves first generic injectable lenacapavir for HIV prevention. 2 November 2026."],
+  hpw:      ["Health Policy Watch", "https://healthpolicy-watch.news/us-russia-oppose-un-political-declaration-on-hiv/", "news", 1, "Cullinan K. US and Russia vote against UN Political Declaration on HIV/AIDS. Health Policy Watch, 24 June 2026."],
+  jnjcab:   ["Janssen 2021", "https://www.jnj.com/media-center/press-releases/janssen-announces-u-s-fda-approval-of-cabenuva-rilpivirine-and-cabotegravir-the-first-long-acting-regimen-for-the-treatment-of-hiv", "news", 1, "Janssen (Johnson & Johnson). US FDA approval of Cabenuva (rilpivirine and cabotegravir), the first long-acting regimen for the treatment of HIV. Press release, 21 January 2021; it also gives the Canadian and EU approval dates."],
+  nihmos:   ["NIH 2023", "https://www.nih.gov/news-events/news-releases/experimental-hiv-vaccine-regimen-safe-ineffective-study-finds", "news", 1, "US National Institutes of Health. Experimental HIV vaccine regimen safe but ineffective, study finds (the Mosaico trial). News release, 18 January 2023."],
+  moderna:  ["Moderna, Q3 2026", "https://www.sec.gov/Archives/edgar/data/0001682852/000168285226000194/exhibit9912026q3pressrelea.htm", "news", 1, "Moderna. Third-quarter 2026 financial results and business updates. Press release filed with the US Securities and Exchange Commission, 2026."],
+  /* research papers: all cited from their PubMed abstracts */
+  perelson: ["Perelson 1996", "https://doi.org/10.1126/science.271.5255.1582", "paper", 1, "Perelson AS, et al. HIV-1 dynamics in vivo: virion clearance rate, infected cell life-span, and viral generation time. Science 1996."],
+  samson:   ["Samson 1996", "https://doi.org/10.1038/382722a0", "paper", 1, "Samson M, et al. Resistance to HIV-1 infection in caucasian individuals bearing mutant alleles of the CCR-5 chemokine receptor gene. Nature 1996;382:722–5."],
+  liu:      ["Liu 1996", "https://doi.org/10.1016/S0092-8674%2800%2980110-5", "paper", 1, "Liu R, et al. Homozygous defect in HIV-1 coreceptor accounts for resistance of some multiply-exposed individuals to HIV-1 infection. Cell 1996;86:367–77."],
+  dean:     ["Dean 1996", "https://doi.org/10.1126/science.273.5283.1856", "paper", 1, "Dean M, et al. Genetic restriction of HIV-1 infection and progression to AIDS by a deletion allele of the CKR5 structural gene. Science 1996;273:1856–62."],
+  novembre: ["Novembre 2005", "https://doi.org/10.1371/journal.pbio.0030339", "paper", 1, "Novembre J, Galvani AP, Slatkin M. The geographic spread of the CCR5 Δ32 HIV-resistance allele. PLoS Biology 2005;3:e339."],
+  hutter:   ["Hütter 2009", "https://doi.org/10.1056/NEJMoa0802905", "paper", 1, "Hütter G, et al. Long-term control of HIV by CCR5 Delta32/Delta32 stem-cell transplantation. New England Journal of Medicine 2009;360:692–8."],
+  gupta:    ["Gupta 2019", "https://doi.org/10.1038/s41586-019-1027-4", "paper", 1, "Gupta RK, et al. HIV-1 remission following CCR5Δ32/Δ32 haematopoietic stem-cell transplantation. Nature 2019."],
+  rodger:   ["Rodger 2019", "https://doi.org/10.1016/S0140-6736%2819%2930418-0", "paper", 1, "Rodger AJ, et al. Risk of HIV transmission through condomless sex in serodifferent gay couples with the HIV-positive partner taking suppressive antiretroviral therapy (PARTNER): final results. Lancet 2019."],
+  siliciano:["Siliciano 2003", "https://doi.org/10.1038/nm880", "paper", 1, "Siliciano JD, et al. Long-term follow-up studies confirm the stability of the latent reservoir for HIV-1 in resting CD4+ T cells. Nature Medicine 2003."],
+  mcmyn:    ["McMyn 2023", "https://doi.org/10.1172/JCI171554", "paper", 1, "McMyn NF, et al. The latent reservoir of inducible, infectious HIV-1 does not decrease despite decades of antiretroviral therapy. Journal of Clinical Investigation 2023."],
+  whitney:  ["Whitney 2014", "https://doi.org/10.1038/nature13594", "paper", 1, "Whitney JB, et al. Rapid seeding of the viral reservoir prior to SIV viraemia in rhesus monkeys. Nature 2014."],
+  rusert:   ["Rusert 2016", "https://doi.org/10.1038/nm.4187", "paper", 1, "Rusert P, et al. Determinants of HIV-1 broadly neutralizing antibody induction. Nature Medicine 2016."],
+  wei:      ["Wei 2003", "https://doi.org/10.1038/nature01470", "paper", 1, "Wei X, et al. Antibody neutralization and escape by HIV-1. Nature 2003;422:307–12 (an erratum was published)."],
+  macarthur:["MacArthur 2012", "https://doi.org/10.1136/bmj.e5945", "paper", 1, "MacArthur GJ, et al. Opiate substitution treatment and HIV transmission in people who inject drugs: systematic review and meta-analysis. BMJ 2012;345:e5945."],
+  aspinall: ["Aspinall 2013", "https://doi.org/10.1093/ije/dyt243", "paper", 1, "Aspinall EJ, et al. Are needle and syringe programmes associated with a reduction in HIV transmission among people who inject drugs: a systematic review and meta-analysis. International Journal of Epidemiology 2014;43:235–48 (online 2013)."],
+  cepeda:   ["Cepeda 2018", "https://doi.org/10.1016/S2352-3018%2818%2930168-1", "paper", 1, "Cepeda JA, et al. Potential impact of implementing and scaling up harm reduction and antiretroviral therapy on HIV prevalence and mortality and overdose deaths among people who inject drugs in two Russian cities: a modelling study. Lancet HIV 2018."],
+  kazatchkine:["Kazatchkine 2014", "https://doi.org/10.1136/bmj.g3118", "paper", 1, "Kazatchkine M. Russia's ban on methadone for drug users in Crimea will worsen the HIV/AIDS epidemic and risk public health. BMJ 2014;348:g3118."],
+  bekker:   ["Bekker 2024", "https://doi.org/10.1056/NEJMoa2407001", "paper", 1, "Bekker L-G, et al. Twice-yearly lenacapavir or daily F/TAF for HIV prevention in cisgender women (PURPOSE 1). New England Journal of Medicine 2024."],
+  kelley:   ["Kelley 2025", "https://doi.org/10.1056/NEJMoa2411858", "paper", 1, "Kelley CF, et al. Twice-yearly lenacapavir for HIV prevention in men and gender-diverse persons (PURPOSE 2). New England Journal of Medicine 2025."],
+  rerks:    ["Rerks-Ngarm 2009", "https://doi.org/10.1056/NEJMoa0908492", "paper", 1, "Rerks-Ngarm S, et al. Vaccination with ALVAC and AIDSVAX to prevent HIV-1 infection in Thailand (RV144). New England Journal of Medicine 2009."],
+  gray:     ["Gray 2021", "https://doi.org/10.1056/NEJMoa2031499", "paper", 1, "Gray GE, et al. Vaccine efficacy of ALVAC-HIV and bivalent subtype C gp120–MF59 in adults (HVTN 702). New England Journal of Medicine 2021."],
+  corey:    ["Corey 2021", "https://doi.org/10.1056/NEJMoa2031738", "paper", 1, "Corey L, et al. Two randomized trials of neutralizing antibodies to prevent HIV-1 acquisition (AMP). New England Journal of Medicine 2021."],
+  leggat:   ["Leggat 2022", "https://doi.org/10.1126/science.add6502", "paper", 1, "Leggat DJ, et al. Vaccination induces HIV broadly neutralizing antibody precursors in humans (IAVI G001). Science 2022."],
+  willis:   ["Willis 2025", "https://doi.org/10.1126/science.adr8382", "paper", 1, "Willis JR, et al. Vaccination with mRNA-encoded nanoparticles drives early maturation of HIV bnAb precursors in humans (IAVI G002, G003). Science 2025."],
+  steichen: ["Steichen 2026", "https://doi.org/10.1038/s41586-026-10837-5", "paper", 1, "Steichen JM, et al. Vaccination elicits HIV broadly neutralizing antibodies in primates. Nature 2026."],
+  lee:      ["Lee 2026", "https://doi.org/10.1016/S2352-3018%2826%2900059-7", "paper", 1, "Lee, Cherrill, Zacharopoulou, et al. Time to HIV rebound after infusion of long-acting broadly neutralising antibodies 3BNC117-LS and 10-1074-LS and analytical treatment interruption (the RIO trial): a double-blind, randomised, placebo-controlled trial. Lancet HIV 2026;13:e527–e537."],
+  fumagalli:["Fumagalli 2026", "https://doi.org/10.1038/s41591-026-04644-8", "paper", 1, "Fumagalli, Kaczynska, Allombert, et al. Broadly neutralizing antibodies in adult males living with HIV undergoing analytical treatment interruption: secondary and exploratory outcomes of the phase II randomized controlled RIO trial. Nature Medicine 2026;32:3990–4001."],
+  chang:    ["Chang 1997", "https://doi.org/10.1056/NEJM199706263362602", "paper", 1, "Chang MH, et al. Universal hepatitis B vaccination in Taiwan and the incidence of hepatocellular carcinoma in children. New England Journal of Medicine 1997."],
+  lei:      ["Lei 2020", "https://doi.org/10.1056/NEJMoa1917338", "paper", 1, "Lei J, et al. HPV vaccination and the risk of invasive cervical cancer. New England Journal of Medicine 2020."],
+  palmer:   ["Palmer 2024", "https://doi.org/10.1093/jnci/djad263", "paper", 1, "Palmer TJ, et al. Invasive cervical cancer incidence following bivalent human papillomavirus vaccination: a population-based observational study. Journal of the National Cancer Institute 2024."],
+  weber:    ["Weber 2024", "https://doi.org/10.1016/S0140-6736%2823%2902268-7", "paper", 1, "Weber JS, et al. Individualised neoantigen therapy mRNA-4157 (V940) plus pembrolizumab versus pembrolizumab monotherapy in resected melanoma (KEYNOTE-942): a randomised, phase 2b study. Lancet 2024."],
+  khattak:  ["Khattak 2026", "https://doi.org/10.1200/JCO-26-00835", "paper", 1, "Khattak, Carlino, Meniawy, et al. Intismeran autogene plus pembrolizumab versus pembrolizumab alone in high-risk resected melanoma: 5-year update of the randomized phase IIb KEYNOTE-942 study. Journal of Clinical Oncology 2026;44:2482–9."],
+  long:     ["Long 2026", "https://doi.org/10.1056/NEJMoa2609762", "paper", 1, "Long, Khattak, Gogas, et al. Intismeran autogene plus pembrolizumab for resected stage IIB to IV melanoma (INTerpath-001). New England Journal of Medicine 2026."]
+};
+
+/* ----- the worlds, in slide order -----
+   g     group key from G
+   name  the slide title, as drawn in the picture; up to 32 characters
+   idea  one or two sentences beside the picture; up to 200 characters
+   kind  "flow" = steps joined by arrows; "set" = parallel items; "vs" = exactly two sides
+   boxes 2 to 6 of [label, one line]. The label is a word that is also drawn in the picture.
+         Line length: up to 135 characters with 2-3 boxes, 95 with 4, 80 with 5-6, 190 for "vs".
+   rem   [a number or a short phrase, up to 27 characters; why it matters, up to 170 characters]
+   ask   one open question, up to 120 characters
+   src   keys from R; [] for none
+   deep  the detailed scheme behind the picture: {fig: key of FIG, title, cap: what the scheme shows and from which
+         sources, notes: 3-4 of [heading, short paragraph]}; in all about 1,300 characters of notes. {refs: true, title}
+         shows the full list of sources instead.
+   Longer text is not cut off: on the slide the type steps down to make it fit. Shorter reads better. */
+const S = [
+{ g:"basics", name:"HIV 101: virus meets cell",
+  idea:"HIV infects CD4 T cells, which coordinate immune defence. It writes itself into their DNA, so the body cannot clear it. Untreated, it wears immunity down over years, to the stage called AIDS.",
+  kind:"flow", boxes:[
+    ["Bind","HIV docks on two handles of a CD4 cell: CD4 itself and a co-receptor, CCR5."],
+    ["Copy","Its RNA is rewritten into DNA. Copying is sloppy: new mutations all the time."],
+    ["Integrate","Viral DNA is pasted into the cell's own DNA and can sleep there for years."],
+    ["Multiply","The cell assembles new viruses; they bud off and infect the next cells."],
+    ["Deplete","CD4 cells run low. Below 200 per mm³ of blood: advanced HIV disease."]],
+  rem:["10 billion a day","New virus particles made daily in an untreated person (a 1996 estimate). Every copy is a chance to mutate."],
+  ask:"HIV is a virus; AIDS is a late stage of the infection. Who is harmed when the two words are mixed up?",
+  src:["nih","whofs","perelson","samson"],
+  deep:{fig:"cycle", title:"The HIV life cycle, and where medicines stop it",
+    cap:"Seven steps of one infection cycle inside a CD4 cell, with the drug classes that block them (NIH HIVinfo). The co-receptor CCR5 is from Samson 1996.",
+    notes:[
+    ["How it spreads","Through blood, semen, vaginal fluids and breast milk: sex without protection, shared needles, pregnancy, birth and breastfeeding. Not through hugs, kisses, handshakes or shared food and water (WHO)."],
+    ["HIV is not AIDS","HIV is the virus. AIDS, now usually called advanced HIV disease, is what can follow after years without treatment, when CD4 cells fall below 200 per mm³ and ordinary infections become deadly."],
+    ["Two numbers doctors watch","Viral load: how much virus is in the blood. CD4 count: how many coordinating cells are left. Treatment pushes the first below detection so that the second can recover."],
+    ["Keep three things in mind","Sloppy copying explains drug resistance and why a vaccine is hard. Integration explains why treatment is lifelong. The CCR5 handle explains the Berlin patient."]]} },
+
+{ g:"basics", name:"CCR5 and the Berlin patient",
+  idea:"HIV needs a second handle on the cell, CCR5. People born without it are almost immune. In 2007 a stem-cell transplant from such a donor rid one man of HIV: proof that a cure is possible, not a method.",
+  kind:"flow", boxes:[
+    ["The door","1996: people with two broken copies of the CCR5 gene (Δ32) resist HIV infection."],
+    ["Carriers","Among Europeans about 1 gene copy in 10 carries Δ32; roughly 1 person in 100 has two."],
+    ["Berlin 2007","Timothy Ray Brown, HIV and leukaemia: stem cells from a Δ32/Δ32 donor, then no ART."],
+    ["13 cases","By 2026, 13 people appear cured this way, all in Europe or North America. Done only to treat cancer."]],
+  rem:["Δ32 × 2 = no door","Two copies of the 32-letter deletion leave no CCR5 on the cell surface. One copy protects little, but slows the disease."],
+  ask:"Thirteen cures among 41 million people. What is a cure worth if it cannot be scaled up?",
+  src:["liu","samson","dean","novembre","hutter","gupta","poz13"],
+  deep:{fig:"ccr5", title:"A missing door: CCR5-Δ32 and the transplant cures",
+    cap:"Left: entry needs CD4 plus CCR5; with two Δ32 copies the CCR5 handle is absent (Liu 1996, Samson 1996, Dean 1996). “1 in 100” is calculated here from an allele frequency of about 0.1. Right: transplant cases (Hütter 2009, Gupta 2019, POZ 2026).",
+    notes:[
+    ["An old mutation","Δ32 is a deletion of 32 DNA letters in the CCR5 gene. It is found mainly in Europe and western Asia, more often in the north, and was absent from the West and Central African and Japanese groups tested in 1996. Carriers show no obvious ill effect."],
+    ["What happened in Berlin","Brown's own immune system was wiped out to treat his leukaemia and rebuilt from a donor whose cells had no CCR5. He stopped HIV drugs. Twenty months later no virus could be found. When he died of leukaemia in 2020 he had been free of HIV for over 13 years."],
+    ["Where, and why so few","The 13 were treated in Berlin (two people), London, Düsseldorf, Essen, Marseille, Geneva, Oslo, New York, Chicago, Kansas City, Toronto and at City of Hope in California. A transplant can kill: it is done only for life-threatening cancer, and donors with two Δ32 copies are few. The International AIDS Society calls these procedures “not scalable cures for HIV”."],
+    ["Two surprises","In Geneva one person is in remission after cells from a donor with normal CCR5; in Berlin a second person, after a donor with one Δ32 copy. So the missing door is not the whole story."]]} },
+
+{ g:"basics", name:"Epidemics follow policy",
+  idea:"HIV moves along the routes a society leaves open. Sterile needles and opioid agonist therapy (OAT) close the injecting route. Russia bans OAT and tests ever fewer people at high risk. It shows.",
+  kind:"flow", boxes:[
+    ["Needles","Sharing injecting equipment passes HIV blood to blood; sexual partners come next."],
+    ["Harm reduction","Needle programmes and OAT (methadone, buprenorphine) cut HIV risk by a third to a half."],
+    ["Russia","OAT is banned by law (in the region, only Turkmenistan and Uzbekistan also have none); NGOs are branded “foreign agents”."],
+    ["Outcome","1.23 million diagnosed, half not suppressed; the highest rate of new diagnoses in the European region."]],
+  rem:["−54%","Lower risk of HIV infection among people who inject drugs when they receive methadone treatment (9 studies pooled, BMJ 2012)."],
+  ask:"Evidence says a cheap medicine halves infections. What, besides evidence, decides if a country allows it?",
+  src:["macarthur","aspinall","cepeda","kazatchkine","hri","hrieur","meduza","rpn","rodger","blueprint","meduza2016","ovd"],
+  deep:{fig:"policy", title:"Closing the routes: four tools, and what Russia does with them",
+    cap:"Effects: MacArthur 2012 (OAT), Aspinall 2013 (needle programmes), Rodger 2019 (treatment), The Blueprint 2026 (oral PrEP). Russia: Meduza cards 2026, Rospotrebnadzor data 2025, Cepeda 2018, Kazatchkine 2014. Where the services exist: Harm Reduction International 2024, world report and Eurasia chapter. The studies of needles and OAT are observational: they show association.",
+    notes:[
+    ["What OAT is","A daily dose of methadone or buprenorphine, swallowed under medical supervision instead of injecting street opioids. No needle, and regular contact with a clinic. 94 countries provide it. Among 29 countries of Eastern Europe and Central Asia only Russia, Turkmenistan and Uzbekistan do not; needle programmes (93 countries) are missing there only in Bosnia and Herzegovina and Turkmenistan."],
+    ["Russia's choices","A 1997 federal law bars methadone treatment, and a “drug propaganda” law makes promoting harm reduction an offence. Needle programmes are few and, NGOs report, getting fewer; they are run by NGOs, some listed as “foreign agents” (Andrey Rylkov Foundation 2016; Humanitarian Action 2020–2022). In Crimea, OAT ended on 1 May 2014."],
+    ["Looking away","The number of people tested doubled, from 28 to 54 million a year, but the share of key populations among them fell from 5.8% to about 3%. Officially 82% of new cases are heterosexual; the agency itself says other routes are undercounted."],
+    ["The cost","A 2023 survey found HIV in 55% of people who inject drugs in St Petersburg. A model for Omsk: OAT, needle programmes and more treatment together could prevent 58% of new infections in ten years."]]} },
+
+{ g:"works", name:"Treatment: virus under control",
+  idea:"Since 1996, combinations of antiretroviral drugs stop HIV from multiplying. Today: one pill a day or a shot every two months. A suppressed virus is not passed on through sex. But it is not gone.",
+  kind:"flow", boxes:[
+    ["1996","Combination therapy arrives: handfuls of pills and harsh side effects, but it works."],
+    ["Today","Standard: one pill a day. Injections every 1–2 months: approved in Canada, the EU and the US; never supplied in Russia."],
+    ["U = U","Undetectable = untransmittable: zero linked cases in 76,000 condomless sex acts."],
+    ["Reservoir","Infected cells sleep in the body for decades. Stop the drugs and the virus returns."]],
+  rem:["44 months","Half-life of the sleeping reservoir in the first years of therapy. After about seven years it stops shrinking. Hence lifelong treatment."],
+  ask:"U=U has been solid science for years. Why do so many people, doctors included, still not know it?",
+  src:["blueprint","whofs","rodger","siliciano","mcmyn","viiv","lotiv","jnjcab","rg","zakupki"],
+  deep:{fig:"art", title:"What treatment does, and what may come next",
+    cap:"Top: virus in the blood before, during and after treatment: a schematic, not patient data. Bottom: how often treatment has to be taken, today and in trials (The Blueprint 2026; ViiV 2026; Clinical Trials Arena 2026). Where the injections are approved: Janssen 2021. Russia: Rossiyskaya Gazeta 2026, ARV procurement 2025.",
+    notes:[
+    ["Several drugs, one aim","Antiretroviral therapy (ART) combines drugs that block different steps of the virus's cycle, so a single mutation cannot escape them all. Taken regularly, it pushes the virus below what tests detect."],
+    ["Undetectable","In the PARTNER2 study, 782 gay couples in which one partner had suppressed HIV had condomless sex about 76,000 times. Not one partner was infected by the other. With early treatment, life expectancy approaches normal."],
+    ["Why it is not a cure","Some infected cells go quiet and carry viral DNA for decades, unseen by drugs. In 42 people treated for about 22 years the reservoir had not shrunk after year seven; it was slowly growing as the cells divided."],
+    ["Fewer doses, and where","Injections of cabotegravir + rilpivirine every one or two months were approved in Canada (March 2020), the EU (December 2020) and the US (January 2021). In Russia cabotegravir was registered in December 2022 and never delivered; in October 2026 a court ordered a compulsory licence. Only 15% of patients there get a single-tablet regimen. In trials, approved nowhere yet: a weekly pill (islatravir + lenacapavir), an antibody every four months (lotivibart), and VH184 and VH499, which stayed in the blood six months after one shot."]]} },
+
+{ g:"works", name:"The world in 2025: the numbers",
+  idea:"41 million people live with HIV; 32 million are on treatment. Since 2010 new infections fell 42% and deaths 57%. Yet 1.2 million people were infected in 2025, and in three regions the trend points up.",
+  kind:"set", boxes:[
+    ["41.0 M","people living with HIV worldwide in 2025."],
+    ["32.1 M","on treatment, 78%. In 2000 it was about half a million."],
+    ["1.2 M","new infections in the year, and 570,000 deaths: almost 1,600 a day."],
+    ["8.9 M","living with HIV without treatment; 10.6 million with unsuppressed virus."],
+    ["3 regions","above 2010: E. Europe & Central Asia, Latin America, Middle East & N. Africa."]],
+  rem:["95%","of people on treatment have a suppressed virus. The drugs work; the gap is in reaching everyone who needs them."],
+  ask:"Which of these numbers would you show to a finance minister, and which to a journalist? Why not the same?",
+  src:["unaids"],
+  deep:{fig:"numbers", title:"Reading the global numbers",
+    cap:"All figures: UNAIDS 2026 report, data for 2025. The “suppressed” bar is 41.0 minus 10.6 million, calculated for this slide.",
+    notes:[
+    ["A cascade","Public health counts in steps: living with HIV → diagnosed → on treatment → virus suppressed. People are lost at every step. The 95-95-95 targets ask for 95% at each of three steps by 2030."],
+    ["Who is being infected","In sub-Saharan Africa almost two-thirds of new infections, about 380,000, are among women and girls. Outside it there are about 630,000 a year, 69% of them among key populations and their partners. Of 1.3 million children with HIV, 55% get treatment (all ages: 78%)."],
+    ["Where it works, where it lags","Seven countries cut new infections by 78% or more since 2010: Benin, Eswatini, Kenya, Lesotho, Nepal, Rwanda, Zimbabwe. Eleven reached all three 95s: Botswana, Cambodia, Denmark, Eswatini, Lesotho, Namibia, Rwanda, Saudi Arabia, Sweden, Zambia, Zimbabwe. Over a third of the people without treatment live in five: Brazil, India, Mozambique, Nigeria, South Africa."],
+    ["Watch the denominator","“78% on treatment” is a share of all people living with HIV. A ministry may report a share of registered patients instead and get a far better figure from the same reality. Russia does: see world 08."]]} },
+
+{ g:"works", name:"Lenacapavir: two shots a year",
+  idea:"Lenacapavir is not a vaccine. It is a long-acting drug that jams the virus's protein shell. One injection every six months prevented nearly all infections in trials. The open question is who gets it.",
+  kind:"flow", boxes:[
+    ["Trials","2024: no infections among 2,134 young women in South Africa and Uganda; 96% fewer in a 7-country trial."],
+    ["Approval","June 2025: approved in the US; August: in the EU. WHO recommends it."],
+    ["Rollout","Over 189,000 people by Nov 2026: Eswatini, Kenya, Lesotho, Mozambique, Nigeria, South Africa, Uganda, Zambia, Zimbabwe."],
+    ["Price","About $28,000 a year in the US. First generic, October 2026: $40 a year; first shipment to Zambia."],
+    ["Licence","120 countries may buy generics. Not among them: Russia, China, Brazil, Argentina, Mexico, Peru."]],
+  rem:["$28,000 → $40","Yearly price per person: the US list price and the first generic, cleared 16 months after the original."],
+  ask:"Brazil hosted the trial, yet it is outside the generic licence. Who should decide what Brazil pays?",
+  src:["bekker","kelley","ctgov","gileadfda","who30","unaids","gf100k","unitaid","chai","gileadvl","gileadacc","gileadpaho","sciroll","blueprint"],
+  deep:{fig:"len", title:"From trial to clinic: the lenacapavir timeline and the access gap",
+    cap:"Trials: Bekker 2024, Kelley 2025; trial countries: ClinicalTrials.gov. Dates, people and prices: Gilead 2025, Global Fund 2026, WHO 2026, Unitaid 2026, CHAI 2026. The nine countries: UNAIDS 2026 report; 17 countries: Gilead access page. Licence territory: Gilead licence text, Appendix 1; Latin America: Gilead and PAHO 2026. “The only one of 12 post-Soviet states” is counted here from the licence list. The two price bars are drawn to scale.",
+    notes:[
+    ["Drug, not vaccine","A vaccine trains your own immune system. Lenacapavir does not: it is a medicine that stays under the skin for six months and blocks the capsid, the shell around the virus's genes. No drug in the body, no protection."],
+    ["How well it works","PURPOSE 1: none of 2,134 young women in South Africa and Uganda was infected. PURPOSE 2 (Argentina, Brazil, Mexico, Peru, South Africa, Thailand, US): 2 infections among about 2,180 men and gender-diverse people, 96% below the expected rate. Most common problem: reactions where the shot goes in."],
+    ["Who gets it","Gilead licensed six generic makers to supply 120 low- and middle-income countries, among them South Africa, Nigeria, Kenya, India, Indonesia, Thailand, Ukraine and Kazakhstan. Outside the list: Russia (the drug is not registered there), China, Türkiye and 14 Latin American countries, four of which hosted the trial: Argentina, Brazil, Mexico, Peru. Since September 2026 those 14 may buy it from Gilead through PAHO; the price is not public."],
+    ["Speed, with limits","First shots: Eswatini and Zambia, December 2025; then Kenya, Lesotho, Mozambique, Nigeria, South Africa, Uganda, Zimbabwe. By late 2026 it was supplied to 17 countries (24 planned) and approved in 14 beyond the US and EU, among them Brazil and Mexico, which are outside the licence. A Cape Town clinic was turning people away three days after its launch."]]} },
+
+{ g:"blocks", name:"The money ran out",
+  idea:"In 2025 international aid fell faster than in any year on record. HIV services built on donor money lost clinics, staff and prevention programmes within months, just as a twice-yearly shot arrived.",
+  kind:"flow", boxes:[
+    ["Aid","Official development aid fell 23% in 2025; international HIV funding fell 18%."],
+    ["One donor","US bilateral HIV money fell 26%, yet the US still gives over 73% of donor funds."],
+    ["Closures","1,714 service sites closed, 62,000 fewer funded health workers (survey in 46 countries); Zambia lost 32 centres."],
+    ["Prevention","People on PrEP: −13% across 83 countries, the first fall ever; Zambia −64%. HIV tests: 246 → 233 million."]],
+  rem:["−13%","People using PrEP, the first decline on record (83 countries), in the very year a twice-yearly shot arrived."],
+  ask:"55 countries raised their HIV budgets (UNAIDS lists no names). Which services do governments fund last, and why?",
+  src:["unaids"],
+  deep:{fig:"money", title:"Follow the money: from donor budgets to a closed clinic",
+    cap:"All figures: UNAIDS 2026 report. Closures and staff losses come from a survey of 166 PEPFAR-supported organisations in 46 countries; services handed over to governments are not counted. UNAIDS does not list the 46, the 83, the 91 or the 55 countries.",
+    notes:[
+    ["How HIV care is paid for","In low- and middle-income countries 59% of HIV money is now domestic, up from 48% in 2010. The rest comes from donors; PEPFAR, the US government's programme, is by far the largest. At least 15 countries, among them Côte d'Ivoire, Haiti, Nigeria, Tanzania and Zambia, get over half of their HIV money from the US."],
+    ["What a cut looks like","Not a line in a budget but a locked door. In Zambia 32 centres that served 20,000 people from key populations closed within five months, and PrEP use fell by 64%. Malawi: 18 drop-in centres cut back. Nigeria: new PrEP starts among key populations down by over 80%. Harm reduction stopped or shrank in Cambodia, Kenya, Mozambique, Nigeria, Tajikistan and Tanzania."],
+    ["Why countries cannot simply step in","In Angola, Eritrea, the Gambia, Ghana, Nigeria and Uganda, debt payments are more than three times what the government spends on health. Still, 55 countries have raised their own HIV budgets since 2025. UNAIDS does not list them; it describes Ethiopia, Kenya, Rwanda and Uganda finding domestic money."],
+    ["A question for advocates","Donor money paid for services that governments avoid: needle programmes, clinics for sex workers, community outreach. If it disappears, who pays for them in a country that prosecutes their clients?"]]} },
+
+{ g:"blocks", name:"Laws against health",
+  idea:"A virus cannot be arrested, but the people who most need a test can be. Most countries still punish them. Eastern Europe and Central Asia is the only region where infections and deaths both rise.",
+  kind:"set", boxes:[
+    ["HIV laws","133 countries punish hiding HIV status, exposure or transmission. Russia: Criminal Code, article 122."],
+    ["Who is punished","Sex work: 167 countries. Drug possession: 152. Same-sex relations: 65, most in Africa, Asia and the Middle East."],
+    ["The region","E. Europe, Central Asia: infections +17%, deaths +11% since 2010. 92% of new infections: Russia, Ukraine, Uzbekistan, Kazakhstan."],
+    ["Russia","65.6% of diagnosed people are on treatment; the ministry reports over 90%."],
+    ["UN vote","June 2026, UN declaration on HIV: 149 yes, 8 no (Burkina Faso, Burundi, Israel, Niger, North Korea, Russia, Senegal, US)."]],
+  rem:["4 countries","Colombia, the Netherlands, Uruguay, Venezuela: none of these laws, no HIV prosecutions in ten years. Everywhere else a law stands between a person and a clinic."],
+  ask:"The ministry says 90%, the epidemiologists say 66%. Neither is lying. What does each number leave out?",
+  src:["unaids","unjun","unreg","rpn","medvestnik","meduza","hivjust","kazatchkine","hrieur","untr","hpw"],
+  deep:{fig:"laws", title:"Where the laws are, and how Russia counts",
+    cap:"Top: punitive laws worldwide (UNAIDS 2026 report) and by region (UNAIDS regional profiles 2026; in brackets, the countries each profile covers; a dash: no count given). The four countries are derived from the UNAIDS brief of June 2026. Bottom: Russia at the end of 2025 (Rospotrebnadzor data; Health Ministry figures as quoted in Meduza 2026). Laws: HIV Justice Network (article 122), Kazatchkine 2014 (methadone), Meduza 2026 (sex work; its 92% is for 2023), HRI 2024 (NGOs). Bars are drawn to scale.",
+    notes:[
+    ["Why laws matter to a virus","People avoid a clinic that may report them. In surveys from 19 to 35 countries (the report does not name them), a median of 30% of people who inject drugs, 29% of sex workers and 34% of transgender people reported stigma or discrimination within six months."],
+    ["Which four countries?","The UNAIDS November report gives the number, not the names. Its June 2026 brief lists seven countries with none of the five kinds of law: Chile, Colombia, the Netherlands, Paraguay, Slovenia, Uruguay, Venezuela. Three of them (Chile, Paraguay, Slovenia) prosecuted HIV cases under general criminal law. That leaves four. The November profile of Latin America names only Uruguay and Venezuela, so Colombia is the least certain."],
+    ["Two sets of books","Rospotrebnadzor counts every confirmed positive test: 1.23 million people. The Health Ministry counts those registered for care: 846,500. Hence “65.6% treated” and “over 90% treated” in the same year."],
+    ["Laws change, both ways","In ten years 16 countries decriminalised same-sex relations: Angola, Antigua and Barbuda, Barbados, Belize, Bhutan, Botswana, Dominica, India, Mauritius, Namibia, Nauru, Saint Kitts and Nevis, Saint Lucia, Seychelles, Singapore, Trinidad and Tobago. Burkina Faso, Mali and Niger criminalised them in 2024–2025; Senegal doubled its maximum sentence in 2026."]]} },
+
+{ g:"frontier", name:"Remission: life without pills?",
+  idea:"The virus hides in sleeping cells. Trials test whether long-acting antibodies can hold it down after treatment stops. For some people they do, for months or years: supervised remission, not a cure.",
+  kind:"flow", boxes:[
+    ["RIO trial","68 men in the UK and Denmark who started treatment early stop it. Half get two antibodies, half a placebo."],
+    ["Week 20","The virus is still absent in 75% of the antibody group and 11% of the placebo group."],
+    ["Week 72","7 of 34 people given antibodies are still off treatment, against 2 of 34 on placebo."],
+    ["Limits","Only men, mostly white, all treated early. Some viruses became resistant."]],
+  rem:["75% vs 11%","People with no viral rebound 20 weeks after stopping treatment: antibodies against placebo (RIO trial, 2026)."],
+  ask:"Pausing treatment is risky. Who should be invited into such trials, and who is usually left out?",
+  src:["lee","fumagalli","ctgov","pozrio","bodypro","poz13","immunocore","guardian","hopkins"],
+  deep:{fig:"cure", title:"Five ways to attack the reservoir",
+    cap:"Where each approach stood in late 2026. Sources: POZ 2026 (transplants); Lee 2026 and Fumagalli 2026 (RIO; its sites: ClinicalTrials.gov); Contagion Live 2025 (IMC-M113V); The Guardian 2025 (LNP X); Johns Hopkins 2025 (block and lock).",
+    notes:[
+    ["What the antibodies are","Broadly neutralising antibodies (bNAbs) are rare natural antibodies that block many HIV variants. Engineered to last for months, two of them were infused once or twice as people stopped their pills."],
+    ["More than a shield","In people who got them, intact virus in the reservoir went down; with placebo it did not. People whose virus was more sensitive to their own antibodies held out longer. The infusions may be helping the immune system learn. One man has stayed off treatment for over three years."],
+    ["Safety net","Everyone was tested often and went back on pills if the virus returned; 94% were suppressed again within 12 weeks. Stopping treatment on your own is dangerous. This was done inside a trial."],
+    ["Other routes","In South Africa, 4 of 20 young women given antibodies and an immune booster stayed off treatment for over a year. Waking the virus (LNP X) and locking it asleep (block and lock) work so far only in cells in a dish."]]} },
+
+{ g:"frontier", name:"Why is there still no vaccine?",
+  idea:"Most vaccines copy what the body does when it beats an infection. With HIV the body almost never wins, so there is little to copy. The virus mutates, hides under sugars and settles in within days.",
+  kind:"set", boxes:[
+    ["Swarm","Copying errors breed a swarm of variants inside one person, and vast diversity worldwide."],
+    ["Shield","The envelope protein is coated in sugars and keeps changing shape; weak spots are hidden."],
+    ["Speed","Within days the virus is inside cells and seeds a reservoir. A vaccine must block entry."],
+    ["Rarity","Antibodies that block many variants arise in only 1–5% of people, after years of infection."]],
+  rem:["31%","Protection in the RV144 trial (Thailand, 2009): modest, and not repeated. The follow-up trial in South Africa found none."],
+  ask:"Mosaico (Americas, Europe) and PrEPVacc (Africa) both failed in 2023. What do volunteers gain from a failed trial?",
+  src:["rerks","gray","corey","nihmos","ctgov","whitney","rusert","wei","perelson","blueprint"],
+  deep:{fig:"novax", title:"A moving, shielded, fast target",
+    cap:"Left: the envelope spike as antibodies meet it, a schematic after the “glycan shield” of Wei 2003. Right: the efficacy trials named in this lecture and where they ran (Rerks-Ngarm 2009, Gray 2021, Corey 2021, NIH 2023, ClinicalTrials.gov, The Blueprint 2026).",
+    notes:[
+    ["Many viruses in one","HIV copies itself with errors, about 10 billion new particles a day. Inside one person it becomes a cloud of slightly different viruses. An antibody that fits one may miss the next."],
+    ["The sugar coat","The only viral protein on the surface, the envelope spike, is covered with sugar molecules that our own cells attach to it. To the immune system it looks like “self”. The few bare patches are small and hard to reach."],
+    ["A race lost in days","In monkeys, treatment started on day 3 after infection still came too late: the reservoir was already seeded. So a vaccine cannot just soften the disease. It has to stop the virus at the door."],
+    ["What nature manages","In a survey of 4,484 people with HIV, about 5% had broadly neutralising antibodies, the most potent kind in about 1%, and only after long untreated infection. A vaccine must get healthy people there, quickly."]]} },
+
+{ g:"frontier", name:"Germline targeting: step by step",
+  idea:"A new strategy trains the immune system in stages: first wake the rare cells able to make broad antibodies, then steer them with a series of different shots. Each stage is tested separately.",
+  kind:"flow", boxes:[
+    ["Prime","Wake rare precursor B cells. First human trial (US, 2022): it worked in 97%."],
+    ["mRNA","As mRNA, in the US, Rwanda and South Africa (results 2025): 94% respond; skin reactions in 18% of one trial."],
+    ["Boost","Monkeys, 2026: a full series led to broad antibodies in the blood of 44%."],
+    ["People","Now: trial G004 in South Africa, 96 volunteers. Protection is not yet tested."],
+    ["Cuts","2025: the US ends funding of two consortia, about 10% of the field's money."]],
+  rem:["44%","of vaccinated monkeys had broadly neutralising antibodies in their blood, a first for this method. Whether that protects is unknown."],
+  ask:"Imagine a vaccine made of five different shots over a year. What would a health system need to deliver it?",
+  src:["leggat","willis","steichen","ctgov","iavig004","avac","scicuts","blueprint"],
+  deep:{fig:"germline", title:"Teaching B cells in stages",
+    cap:"Each stage with the study that tested it: Leggat 2022 (G001), Willis 2025 (G002, G003), Steichen 2026 (monkeys), IAVI 2026 (G004); trial sites: ClinicalTrials.gov. Funding: AVAC 2025. The 94% response is from The Blueprint 2026.",
+    notes:[
+    ["The idea","Broad antibodies grow from very rare starter B cells that an ordinary vaccine never finds. Germline targeting uses a designed protein that fits exactly these cells, wakes them, and then shows them a series of shapes ever closer to the real virus."],
+    ["Shown in people","The first step, and the start of the second. In trial G001 (Seattle and Washington, DC) the primer woke the right cells in 97% of volunteers. As mRNA it worked too, in the US (G002) and in Rwanda and South Africa (G003); in G002 a first booster moved the cells along. But 18% of one trial's volunteers had skin reactions, some lasting over six weeks."],
+    ["Shown in animals","In 2026 a full series of protein shots gave monkeys broad antibodies: the right antibody families in at least half of the animals, measurable in the blood of 44%, and in one animal at a level expected to protect."],
+    ["Not shown","That any of this prevents infection, in monkeys or in people. And the work lost its main funder: in 2025 the US institute NIAID decided not to renew $129 million grants to each of the two consortia behind it."]]} },
+
+{ g:"verdict", name:"Verdict: is a vaccine possible?",
+  idea:"In principle, yes: protective antibodies exist, they work when infused ready-made, and vaccines have begun to build them. In practice no vaccine has yet protected people, and durability is unknown.",
+  kind:"vs", boxes:[
+    ["Yes, because","Some people make broad antibodies. Infused, one of them prevented 75% of infections by strains it matched. One vaccine trial, in Thailand, showed 31% protection. Step one of a new vaccine works in 97%."],
+    ["Not yet, because","No vaccine has produced broad antibodies in a human. A real one needs several different shots and high antibody levels for years. Trials failed in 2020 (South Africa) and 2023 (Americas, Europe, Africa), and US funding was cut."]],
+  rem:["Possible, not proven","No law of biology forbids an HIV vaccine. It needs years, trials and money. Until then, long-acting PrEP does the job chemically."],
+  ask:"A vaccine is years away at best; a twice-yearly shot exists now. How would you split a prevention budget?",
+  src:["rusert","corey","rerks","leggat","steichen","gray","nihmos","ctgov","blueprint"],
+  deep:{fig:"verdict", title:"The evidence ladder for an HIV vaccine",
+    cap:"Rungs reached and not reached by late 2026: Rusert 2016, Corey 2021, Leggat 2022, Steichen 2026. Failed trials: Gray 2021 and The Blueprint 2026. RV144: Rerks-Ngarm 2009.",
+    notes:[
+    ["Reading the ladder","Each rung is a claim that has to be shown before the next one makes sense. Four are done. The fifth, broad antibodies in vaccinated humans, is where the field stands now."],
+    ["The strongest “yes”","In the AMP trials (4,623 people in the Americas, Europe and sub-Saharan Africa) an infused antibody did not lower infections overall. But against viruses sensitive to it, it prevented 75%. The right antibody at the right level protects people. A vaccine must make the body produce several such antibodies."],
+    ["The honest “not yet”","Nobody knows whether vaccine-made antibodies would stay high for years, or whether a series of five or six shots can be delivered at scale. Each trial takes years, and the largest public funder is stepping back."],
+    ["So, the answer","Possible in principle, unproven in practice, not soon. Meanwhile, prevention that already works, long-acting PrEP included, should not wait for prevention that might."]]} },
+
+{ g:"verdict", name:"Bonus: vaccines against cancer",
+  idea:"Two vaccines already prevent cancers by blocking the infections that cause them. A third kind is new: a personalised mRNA vaccine that trains the immune system against the patient's own tumour.",
+  kind:"set", boxes:[
+    ["Hepatitis B","Taiwan began vaccinating newborns nationwide in 1984. Liver cancer in children aged 6–14 fell by about half in ten years."],
+    ["HPV","Sweden: 88% fewer invasive cervical cancers in women vaccinated before 17. Scotland: no cases after vaccination at 12–13."],
+    ["Melanoma","A vaccine built from each patient's tumour mutations, given with immunotherapy: 82% vs 70% free of recurrence at two years. Not yet approved in any country."]],
+  rem:["82% vs 70%","Patients free of melanoma recurrence at two years, with and without the personalised mRNA vaccine (phase 3, 1,137 patients, 2026)."],
+  ask:"The HPV vaccine works best before 17. Who decides for a 12-year-old, and what makes that decision informed?",
+  src:["chang","lei","palmer","weber","khattak","long","merck","moderna"],
+  deep:{fig:"cancer", title:"Two ways a vaccine can beat cancer",
+    cap:"Top: preventing a cancer-causing infection (Chang 1997, Lei 2020, Palmer 2024). Bottom: the personalised mRNA vaccine intismeran autogene (Weber 2024, Khattak 2026, Long 2026; “up to 34” from Merck 2026).",
+    notes:[
+    ["Prevent the infection","Hepatitis B virus can cause liver cancer; human papillomavirus (HPV) causes cervical cancer. Vaccinate before the virus arrives and the cancer never starts. Ordinary preventive vaccines, with an extraordinary side effect."],
+    ["Train against the tumour","For melanoma the vaccine is made after surgery. The tumour's DNA is read, up to 34 of its unique mutations are written into one mRNA, and the injected mRNA shows them to the immune system. T cells then hunt cells that carry them."],
+    ["With the brake released","It is given with pembrolizumab, a drug that releases a brake on T cells. In phase 3 there was no difference in the first six months; after that the risk of recurrence or death was more than halved. In a smaller trial the benefit held at five years. It is still experimental: in November 2026 its makers were preparing to apply for approval, and no country had approved it."],
+    ["Why this is not HIV","Hepatitis B virus and HPV are stable: one vaccine recipe has worked for decades. HIV changes inside every person every day, and hides. The same idea meets a far harder target."]]} },
+
+{ g:"verdict", name:"Sources: check every number",
+  idea:"Every number in this simulator has a source you can open. Papers cited from the abstract alone carry a mark. Press releases and news are labelled as such: good for dates, weak for effect sizes.",
+  kind:"set", boxes:[
+    ["Papers","Peer-reviewed studies. The mark ° means that only the abstract or the database record was read for this lecture, not the full text."],
+    ["Reports","UNAIDS, WHO and official statistics. Always ask two things: which year, and a percentage of what?"],
+    ["News","Press releases and journalism. Use them for dates and context, and look for the paper behind them."]],
+  rem:["76 sources","All listed behind this picture: press “Deep dive”. Research papers were found and checked through PubMed and Crossref."],
+  ask:"Pick one number from this lecture and trace it to its source. Does the source say exactly that?",
+  src:[],
+  deep:{refs:true, title:"All sources, by kind"} }
+];
+
+/* ----- image prompts, one per world, in the same order -----
+   A full prompt is PROMPT_STYLE, the scene and the labels, joined by blank lines.
+   PROMPT_STYLE  the same first paragraph for every picture of a series: it fixes the look. This series has its own
+                 cast and must not imitate any existing cartoon, film or game.
+   scene         "Scene: ..." what is drawn. Original characters only, no named shows or brands.
+   labels        "Labels: ..." every piece of text in the picture, in double quotes and capitals: the slide
+                 title and the labels of the scheme boxes. The slides add no captions of their own.
+   note          what to check on the result (counts, positions, tone). "" for none. If the picture needs an
+                 attached reference image, say "reference" in the note: copying then reminds about it.
+   PROMPT_PREFIX starts every prompt after the first when the whole series is generated in one chat.
+   CHECK_ALL     the check that applies to every picture. */
+const PROMPT_STYLE = "Hand-drawn dark cosmic sci-fi cartoon for a science lesson, in an original style of its own. Clean ink outlines of slightly uneven weight, flat cel shading with a soft paper grain. The cast: Bit, a small round service robot with one wide amber visor band, a short antenna and stubby arms, who acts as the guide; soft translucent teal jelly creatures with simple dot eyes, who are the body's cells; small coral spiky balls with knob-tipped spikes and no faces, which are viruses; small amber Y-shaped drones, which are antibodies. Calm, curious, friendly expressions and gentle humour. Deep-space background in near-black indigo and violet with faint stars and nebula haze; glows in teal, warm amber and coral with violet accents; rounded retro lab machinery. Widescreen 16:9. Do not imitate any existing cartoon, film, game, comic or studio style, and do not include any existing character. The only text allowed in the image is the labels listed at the end, rendered as crisp glowing all-caps signs in a clean rounded sci-fi sans-serif, spelled exactly as written; no other text, letters or numbers anywhere.";
+const PROMPT_PREFIX = "Same style and character designs as before.";
+const CHECK_ALL = "Every label is spelled exactly as in the prompt, with no extra text or numbers. No character resembles one from an existing cartoon, film or game.";
+const PROMPTS = [
+{scene: "Scene: Educational illustration, original character designs only. A huge round teal jelly creature floats in space like a friendly space station. Five glowing stations run in an arc across its body, joined by a coral light trail: at the first a coral spiky ball grips two handles on the creature's edge; at the second a ribbon is being copied by a tiny machine; at the third the ribbon is tucked into a glowing spiral at the creature's centre; at the fourth new spiky balls roll off a small conveyor; at the fifth a row of small teal jelly creatures fades and thins out. Bit the robot points at the first station.",
+ labels: "Labels: title at the top \"HIV 101: VIRUS MEETS CELL\"; on the five stations, in order, \"BIND\", \"COPY\", \"INTEGRATE\", \"MULTIPLY\", \"DEPLETE\".",
+ note: "Exactly five stations, labels in this order."},
+{scene: "Scene: Educational illustration, original character designs only. Two teal jelly creatures float side by side. The left one has a small round glowing door on its side, and a coral spiky ball is squeezing in through it. The right one has smooth skin with no door at all; a coral spiky ball bounces off it, looking lost. Between them Bit the robot holds up a glowing calendar plate. In the background a hospital capsule with a soft teal glow.",
+ labels: "Labels: title at the top \"CCR5 AND THE BERLIN PATIENT\"; above the door \"THE DOOR\"; on the calendar plate \"BERLIN 2007\".",
+ note: "The right creature must have no door."},
+{scene: "Scene: Educational illustration, original character designs only. Two small planets side by side, each with a glowing road that leads from a dark dock into a town of teal jelly creatures. On the left planet a bright service gate stands across the road: a friendly robot arm hands out sealed clean kits and small cups, and only a few coral spiky balls get past. On the right planet the gate is boarded up and dark, and a stream of coral spiky balls rolls freely into the town. Bit the robot stands between the planets and looks from one to the other.",
+ labels: "Labels: title at the top \"EPIDEMICS FOLLOW POLICY\"; on the working gate \"HARM REDUCTION\"; on a counter board above the right town \"OUTCOME\".",
+ note: "Two planets: one gate open and lit, one boarded up. No flags or national symbols."},
+{scene: "Scene: Educational illustration, original character designs only. Inside a teal jelly creature, coral spiky balls sit frozen under small glass domes while a row of tiny violet capsules patrols around them like guards. One sleeping pod in a corner holds a single dozing spiky ball under a blanket. Outside, the creature shakes hands with another jelly creature across a glowing shield. Bit the robot gives a thumbs-up.",
+ labels: "Labels: title at the top \"TREATMENT: VIRUS UNDER CONTROL\"; on the shield \"U = U\"; on the sleeping pod \"RESERVOIR\".",
+ note: "The sleeping pod must be visible: the virus is controlled, not gone."},
+{scene: "Scene: Educational illustration, original character designs only. Bit the robot stands at a mission-control desk in front of a huge glowing globe of a generic planet with no recognisable continents. Around the globe float three big round counters like moons, the first two large, the third small. Tiny teal lights cover most of the globe; some patches glow coral.",
+ labels: "Labels: title at the top \"THE WORLD IN 2025\"; on the three counters, from largest to smallest, \"41.0 M\", \"32.1 M\", \"1.2 M\".",
+ note: "Exactly three counters; check every digit and the decimal points."},
+{scene: "Scene: Educational illustration, original character designs only. A path of five floating stepping stones leads across space towards a small clinic capsule. On the path a large friendly violet syringe-shaped shuttle carries a calendar with only two days circled. Bit the robot hops from stone to stone. Behind the last stone a second, smaller clinic capsule sits behind a closed glass wall.",
+ labels: "Labels: title at the top \"LENACAPAVIR: TWO SHOTS A YEAR\"; on the five stones, in order, \"TRIALS\", \"APPROVAL\", \"ROLLOUT\", \"PRICE\", \"LICENCE\".",
+ note: "Exactly five stones, labels in this order."},
+{scene: "Scene: Educational illustration, original character designs only. A long glowing pipeline runs from a big tank on the left to a row of small clinic capsules on the right. A valve in the middle is being turned shut by a large mechanical hand; the flow of golden light thins to a trickle. Two of the clinic capsules have gone dark and show a closed shutter. Bit the robot holds an almost empty fuel gauge.",
+ labels: "Labels: title at the top \"THE MONEY RAN OUT\"; on the tank \"AID\"; on a dark capsule \"CLOSURES\"; on a dim shelf of small shields \"PREVENTION\".",
+ note: "The valve is closing, not broken. No currency symbols."},
+{scene: "Scene: Educational illustration, original character designs only. A small clinic capsule glows warmly on an asteroid. Between it and a queue of teal jelly creatures floats a wall of heavy stone tablets and chains. Some creatures turn back; one peeks through a gap. Bit the robot tries to lift one tablet aside. A coral spiky ball drifts through the wall untouched.",
+ labels: "Labels: title at the top \"LAWS AGAINST HEALTH\"; on the wall of tablets \"HIV LAWS\"; on the clinic \"CLINIC\".",
+ note: "The spiky ball passes the wall freely; the creatures do not."},
+{scene: "Scene: Educational illustration, original character designs only. A calm teal jelly creature walks along a glowing track with milestone posts, having left a pill box behind at the start. Around it a squad of amber Y-shaped drones holds a few sleepy coral spiky balls down in small nets. Far ahead on the track one more milestone glows. Bit the robot follows with a clipboard and a medical kit.",
+ labels: "Labels: title at the top \"REMISSION: LIFE WITHOUT PILLS?\"; on a banner at the start \"RIO TRIAL\"; on two milestone posts \"WEEK 20\" and \"WEEK 72\".",
+ note: "The spiky balls are held down, not destroyed. Two milestone posts."},
+{scene: "Scene: Educational illustration, original character designs only. Four small scenes arranged like islands in space. First: a cloud of coral spiky balls, each slightly different in shape. Second: one large spiky ball wrapped in a fluffy sugar-crystal coat, with amber Y-shaped drones sliding off it. Third: a spiky ball slipping into a teal jelly creature while a stopwatch has barely started. Fourth: a single golden Y-shaped drone glowing alone among hundreds of ordinary amber ones. Bit the robot scratches its head in the middle.",
+ labels: "Labels: title at the top \"WHY IS THERE STILL NO VACCINE?\"; on the four islands, in order, \"SWARM\", \"SHIELD\", \"SPEED\", \"RARITY\".",
+ note: "Exactly four islands, labels in this order."},
+{scene: "Scene: Educational illustration, original character designs only. A glowing staircase of three broad steps rises through space. On the bottom step Bit the robot gently wakes a tiny sleepy teal jelly creature with a small bell. On the middle step the same creature, now bigger, studies a row of shape puzzles. On the top step it proudly launches a golden Y-shaped drone. Above the staircase, a door still closed.",
+ labels: "Labels: title at the top \"GERMLINE TARGETING\"; on the three steps, bottom to top, \"PRIME\", \"BOOST\", \"PEOPLE\".",
+ note: "Exactly three steps, labels bottom to top. The door above stays closed."},
+{scene: "Scene: Educational illustration, original character designs only. A giant glowing balance scale floats in space. On the left pan: a golden Y-shaped drone, a small trophy and a climbing rope with knots. On the right pan: a stopwatch, a stack of five different small vials and a thin, almost empty purse. The scale tilts only slightly to the left. Bit the robot stands under the beam with both arms raised, weighing it up.",
+ labels: "Labels: title at the top \"IS A VACCINE POSSIBLE?\"; on the left pan \"YES, BECAUSE\"; on the right pan \"NOT YET, BECAUSE\".",
+ note: "The scale tilts only slightly: the question is open."},
+{scene: "Scene: Educational illustration, original character designs only. Three large glowing shields stand in a row. Behind the first, a teal jelly creature shaped like a liver naps safely. Behind the second, a group of young teal jelly creatures plays. In front of the third, a workshop: a robot arm copies a pattern from a small dark blob in a jar onto a glowing ribbon, and teal jelly creatures with tiny searchlights study the ribbon. Bit the robot hands the ribbon to them.",
+ labels: "Labels: title at the top \"VACCINES AGAINST CANCER\"; on the three shields, in order, \"HEPATITIS B\", \"HPV\", \"MELANOMA\".",
+ note: "Exactly three shields, labels in this order."},
+{scene: "Scene: Educational illustration, original character designs only. A small library planet with three glowing shelves that curve around it. Bit the robot floats with a magnifying glass and follows a glowing thread from a number plate on a slide back to a scroll on a shelf. A teal jelly creature holds the other end of the thread.",
+ labels: "Labels: title at the top \"SOURCES: CHECK EVERY NUMBER\"; on the three shelves \"PAPERS\", \"REPORTS\", \"NEWS\".",
+ note: "Three shelves."}
+];
+
+/* ----- the deep-dive schemes, one function per world (key = deep.fig) -----
+   Each returns figure(...pieces) on an 800 x 520 canvas; the pieces come from fx (block 2): box, t (one line of text),
+   tt (several lines), ar (arrow), path, dot, ring, bar, virus, cell, ab (antibody), tag. Colours are bound to meaning in
+   every scheme: magenta = the virus or a loss, teal = the human body and what protects it, amber = antibodies and
+   warnings, violet = medicines and trials, acid = a good result. Text sizes: th 17, default 14, ts and tk 12.5.
+   Every number drawn here is also in the slide text or its notes, with the same source. */
+const FIG = {
+cycle(){ const {box, t, tt, path, dot, ring, virus} = fx;
+  const badge = (x, y, n) => dot(x, y, 11, "magenta") + t(x, y + 4.5, n, "tk", "void", "middle");
+  const step = (x, y, n, name, gloss, drug) => badge(x, y, n) + t(x - 10, y + 26, name, "tb") + t(x - 10, y + 43, gloss, "ts", "dim") + (drug ? t(x - 10, y - 22, "✕ " + drug, "ts", "violet") : "");
+  return figure(
+    t(20, 34, "OUTSIDE", "tk", "dim"), t(190, 48, "INSIDE A CD4 T CELL", "tk", "teal"),
+    box(170, 60, 610, 400, "teal", {r: 36, fill: "#0d2233", sw: 2}),
+    path("M170 100H150", "teal", {w: 3}), dot(148, 100, 4, "teal"), t(141, 92, "CD4", "ts", "teal", "end"),
+    path("M170 140H150", "amber", {w: 3}), dot(148, 140, 4, "amber"), t(141, 160, "CCR5", "ts", "amber", "end"),
+    virus(62, 120, 19), t(62, 172, "HIV", "tb", "magenta", "middle"),
+    path("M98 120H700V186", "magenta", {arrow: 1}),
+    step(200, 120, "1", "Binding", "grabs CD4 + CCR5", "entry inhibitors"),
+    step(345, 120, "2", "Fusion", "the core slips inside", "fusion inhibitors"),
+    step(515, 120, "3", "Reverse transcription", "RNA is copied into DNA", "NRTIs and NNRTIs"),
+    box(560, 190, 190, 140, "teal", {r: 40, fill: "#123044"}),
+    badge(585, 222, "4"), t(603, 227, "Integration", "tb"), t(603, 244, "joins the cell's DNA", "ts", "dim"), t(603, 262, "✕ integrase inhibitors", "ts", "violet"),
+    path("M585 296q12-12 24 0t24 0", "teal"), path("M633 296q12-12 24 0", "magenta", {w: 3.6}), path("M657 296q12 12 24 0t24 0t24 0", "teal"),
+    t(655, 321, "NUCLEUS", "tk", "dim", "middle"),
+    box(200, 205, 330, 112, "amber", {dash: 1, fill: "rgba(255,200,87,.06)"}),
+    t(216, 230, "THE RESERVOIR", "tk", "amber"),
+    tt(216, 252, ["Some cells go quiet after step 4. They", "carry viral DNA for decades, unseen by", "drugs and by the immune system."]),
+    path("M530 262H555", "amber", {arrow: 1, dash: 1}),
+    path("M640 332V392H96", "magenta", {arrow: 1}),
+    step(560, 392, "5", "Replication", "RNA and proteins made"),
+    step(400, 392, "6", "Assembly", "parts gather at the edge", "capsid inhibitors"),
+    step(230, 392, "7", "Budding", "new virus leaves, matures", "protease inhibitors"),
+    virus(62, 392, 16), t(62, 440, "new virus", "ts", "dim", "middle"),
+    dot(26, 493, 5, "magenta"), t(38, 497, "virus", "ts", "dim"), ring(98, 493, 5, "teal"), t(110, 497, "human cell", "ts", "dim"),
+    t(200, 497, "✕ drug class that blocks this step", "ts", "violet"));
+},
+
+ccr5(){ const {box, t, tt, path, dot, ring, bar, virus, cell} = fx;
+  let grid = "", copies = "";
+  for(let i = 0; i < 100; i++) grid += dot(34 + (i % 10) * 13, 400 + Math.floor(i / 10) * 11.5, 3.6, i === 36 ? "amber" : "teal", i === 36 ? 1 : .35);
+  for(let i = 0; i < 10; i++) copies += bar(30 + i * 22, 368, 16, 9, i === 3 ? "amber" : "teal", i === 3 ? 1 : .4);
+  const node = (y, yr, lines) => dot(446, y, 6, "violet") + t(462, y + 6, yr, "th") + tt(462, y + 28, lines);
+  return figure(
+    t(105, 34, "USUAL CELL", "tk", "teal", "middle"), t(295, 34, "TWO Δ32 COPIES", "tk", "amber", "middle"),
+    virus(105, 66, 13), path("M105 88V110", "magenta", {arrow: 1}),
+    cell(105, 172, 52), path("M92 122L88 105", "teal", {w: 3}), dot(88, 103, 4, "teal"), path("M118 122L122 105", "amber", {w: 3}), dot(122, 103, 4, "amber"),
+    t(78, 104, "CD4", "ts", "teal", "end"), t(132, 104, "CCR5", "ts", "amber"),
+    t(105, 250, "HIV gets in", "tb", "magenta", "middle"),
+    virus(295, 60, 13), t(295, 98, "✕", "tb", "magenta", "middle"),
+    cell(295, 172, 52), path("M282 122L278 105", "teal", {w: 3}), dot(278, 103, 4, "teal"), ring(312, 104, 5, "amber", {dash: 1}),
+    t(268, 104, "CD4", "ts", "teal", "end"), t(323, 108, "no CCR5", "ts", "amber"),
+    t(295, 250, "HIV stays out", "tb", "teal", "middle"),
+    t(30, 286, "The CCR5 gene", "ts", "dim"), bar(30, 294, 340, 10, "teal", .7), bar(182, 291, 34, 16, "void"),
+    path("M182 314H216", "amber"), t(199, 332, "32 letters missing (Δ32)", "ts", "amber", "middle"),
+    t(30, 358, "IN PEOPLE OF EUROPEAN DESCENT", "tk", "dim"),
+    copies, t(262, 377, "about 1 gene copy in 10", "ts"),
+    grid, t(176, 414, "about 1 person in 100", "tb"), tt(176, 432, ["has two Δ32 copies:", "HIV rarely gets in"], "ts", "dim"),
+    tt(176, 482, ["one copy: infection possible,", "disease progresses more slowly"], "ts", "dim"),
+    t(430, 34, "FROM A MUTATION TO 13 CURES", "tk", "violet"),
+    path("M446 70V372", "violet"),
+    node(70, "1996", ["CCR5 is found to be HIV's second handle.", "People with two Δ32 copies resist infection."]),
+    node(150, "2007", ["Berlin: Timothy Ray Brown, with HIV and", "leukaemia, gets donor cells without CCR5."]),
+    node(232, "2009", ["Report: 20 months off HIV drugs, no virus."]),
+    node(300, "2019", ["London: a second case, with a gentler", "procedure. Others follow."]),
+    node(372, "2026", ["13 people appear cured, all in Europe or", "North America. 11 donors had two Δ32 copies."]),
+    box(430, 440, 350, 62, "amber", {dash: 1}),
+    tt(444, 465, ["Not a method: a transplant is risky and is done", "only to treat life-threatening cancer."], "ts"));
+},
+
+policy(){ const {box, t, tt, path} = fx;
+  const X = [128, 291, 454, 617], rows = [
+    ["WHAT", 82, [["clean equipment for", "every injection: no", "shared blood"], ["methadone or", "buprenorphine by mouth", "instead of injecting"], ["a pill or a long-acting", "shot that protects an", "HIV-negative person"], ["a suppressed virus is", "not passed on through", "sex (U = U)"]]],
+    ["EVIDENCE", 172, [["HIV risk −34%; −58% in", "the better studies"], ["HIV risk −54%", "(9 studies pooled)"], ["pills: over 90% if taken", "daily; lenacapavir ≥96%"], ["0 linked infections in", "76,000 sex acts"]]],
+    ["RUSSIA", 248, [["few sites, run by NGOs;", "some listed as", "“foreign agents”"], null, ["pills: not in national", "guidelines; shots:", "not available"], ["65.6% of diagnosed", "people treated;", "51% suppressed"]]]];
+  return figure(
+    box(20, 30, 760, 292, null, {r: 12}),
+    path("M20 62H780M20 150H780M20 226H780M128 30V322M291 30V322M454 30V322M617 30V322", "line", {w: 1.2}),
+    ["Sterile needles", "OAT", "PrEP", "HIV treatment"].map((s, i) => t(X[i] + 10, 51, s, "tb", "teal")),
+    rows.map(r => t(30, r[1] + 2, r[0], "tk", "dim") + r[2].map((c, i) => c ? tt(X[i] + 10, r[1], c, "ts", null, null, 17) : "").join("")),
+    t(X[1] + 10, 250, "prohibited by law", "tb", "magenta"), tt(X[1] + 10, 268, ["(in Crimea: ended on", "1 May 2014)"], "ts", "dim", null, 17),
+    t(20, 346, "WHERE", "tk", "dim"),
+    tt(76, 346, ["OAT: 94 countries. Of 29 countries in Eastern Europe and Central Asia, all but Russia, Turkmenistan, Uzbekistan.", "Needle programmes: 93 countries. In the same region, all but Bosnia and Herzegovina and Turkmenistan."], "ts", null, null, 17),
+    t(20, 400, "RUSSIA IN THREE NUMBERS", "tk", "dim"),
+    t(20, 438, "55%", "tn", "magenta"), tt(20, 460, ["of people who inject drugs in", "St Petersburg have HIV (2023", "survey; Moscow: 27%)"], "ts", null, null, 17),
+    t(275, 438, "5.8% → 3%", "tn", "amber"), tt(275, 460, ["share of key populations among", "people tested for HIV in Russia,", "2014 → 2023"], "ts", null, null, 17),
+    t(530, 438, "58%", "tn", "teal"), tt(530, 460, ["of new infections in Omsk could", "be prevented in ten years by OAT,", "needles and more treatment (model)"], "ts", null, null, 17));
+},
+
+art(){ const {box, t, tt, path, bar, tag} = fx;
+  const rung = (i, head, lines, st) => { const x = 20 + i * 153;
+    return box(x, 314, 148, 188, st ? "acid" : "violet") + t(x + 12, 342, head, "th") + tt(x + 12, 366, lines, "ts", null, null, 17) + tag(x + 12, 488, st ? "IN USE" : "IN TRIALS", st ? "acid" : "violet"); };
+  return figure(
+    t(20, 26, "VIRUS IN THE BLOOD (A SCHEMATIC, NOT PATIENT DATA)", "tk", "dim"),
+    path("M70 42V250H772", "dim", {w: 1.4}), t(772, 270, "time →", "ts", "dim", "end"),
+    bar(352, 206, 216, 43, "teal", .13), t(460, 240, "undetectable = untransmittable", "ts", "teal", "middle"),
+    path("M70 205H772", "dim", {dash: 1, w: 1.4}), t(766, 198, "limit of detection", "ts", "dim", "end"),
+    path("M300 64V250", "teal", {dash: 1, w: 1.4}), t(300, 57, "treatment starts", "ts", "teal", "middle"),
+    path("M560 64V250", "amber", {dash: 1, w: 1.4}), t(560, 57, "treatment stops", "ts", "amber", "middle"),
+    path("M70 248C92 248 100 72 128 72C158 72 168 132 210 132L300 122C322 122 330 222 360 222L560 222C580 222 592 104 640 104L772 98", "magenta", {w: 3.2}),
+    t(142, 66, "infection", "ts", "magenta"), t(292, 112, "untreated: years", "ts", "dim", "end"), t(668, 90, "rebound within weeks", "ts", "magenta", "middle"),
+    t(20, 300, "HOW OFTEN DOES TREATMENT HAVE TO BE TAKEN?", "tk", "dim"),
+    rung(0, "Daily", ["one pill with", "several drugs inside:", "today's standard", "(in Russia: for 15%", "of patients)"], 1),
+    rung(1, "Weekly", ["one pill: islatravir", "+ lenacapavir", "(ISLEND, phase 3)"], 0),
+    rung(2, "Every 2 months", ["cabotegravir +", "rilpivirine shots", "(or monthly): Canada,", "EU, US. In Russia", "never supplied"], 1),
+    rung(3, "Every 4 months", ["antibody lotivibart", "plus cabotegravir:", "94% suppressed at", "one year (vs 88%)"], 0),
+    rung(4, "Every 6 months", ["VH184 and VH499:", "one shot stayed in the", "blood for six months", "(phase 1)"], 0));
+},
+
+numbers(){ const {box, t, tt, bar} = fx;
+  return figure(
+    t(30, 34, "MILLIONS OF PEOPLE, 2025", "tk", "dim"),
+    t(30, 62, "living with HIV", "ts"), bar(30, 70, 340, 26, "teal"), t(378, 89, "41.0", "tb"),
+    t(30, 122, "on treatment: 78%", "ts"), bar(30, 130, 266, 26, "teal", .72), t(304, 149, "32.1", "tb"),
+    t(30, 182, "virus suppressed (41.0 − 10.6, calculated)", "ts"), bar(30, 190, 252, 26, "teal", .46), t(290, 209, "30.4", "tb"),
+    t(30, 256, "IN ONE YEAR", "tk", "dim"),
+    bar(30, 268, 200, 20, "magenta"), t(238, 283, "1.2 million new infections", "ts"),
+    bar(30, 298, 95, 20, "magenta", .6), t(133, 313, "570,000 deaths: almost 1,600 a day", "ts"),
+    box(430, 22, 168, 112, "acid"), t(446, 68, "−42%", "tn", "acid"), tt(446, 92, ["new infections", "since 2010"], "ts", null, null, 17),
+    box(612, 22, 168, 112, "acid"), t(628, 68, "−57%", "tn", "acid"), tt(628, 92, ["AIDS-related deaths", "since 2010"], "ts", null, null, 17),
+    t(430, 172, "MORE NEW INFECTIONS THAN IN 2010", "tk", "amber"),
+    tt(430, 196, ["↑ Eastern Europe and Central Asia", "↑ Latin America", "↑ Middle East and North Africa"], null, null, null, 22),
+    tt(430, 278, ["UN target for 2030: −90% from the 2010 level. Closest:", "seven countries at −78% or more (Benin, Eswatini,", "Kenya, Lesotho, Nepal, Rwanda, Zimbabwe)."], "ts", "dim", null, 17),
+    box(30, 348, 360, 154, "teal"), t(46, 374, "SUB-SAHARAN AFRICA", "tk", "teal"), t(46, 414, "380,000", "tn"),
+    tt(46, 438, ["new infections among women and girls,", "almost two-thirds of the region's total.", "Among children: −69% since 2010."], "ts", null, null, 17),
+    box(410, 348, 370, 154, "violet"), t(426, 374, "REST OF THE WORLD", "tk", "violet"), t(426, 414, "630,000", "tn"),
+    tt(426, 438, ["new infections a year, flat for five years;", "69% among key populations and their", "partners."], "ts", null, null, 17));
+},
+
+len(){ const {box, t, tt, path, dot, bar} = fx;
+  const node = (i, date, lines) => { const x = 70 + i * 110; return dot(x, 92, 6, "violet") + t(x, 74, date, "tk", "violet", "middle") + tt(x, 116, lines, "ts", null, "middle", 17); };
+  return figure(
+    t(20, 34, "FROM TRIAL TO CLINIC", "tk", "dim"), path("M40 92H760", "violet"),
+    node(0, "2024", ["two trials:", "0 infections;", "96% fewer"]),
+    node(1, "JUN 2025", ["approved", "in the US"]),
+    node(2, "AUG 2025", ["approved", "in the EU"]),
+    node(3, "DEC 2025", ["first shots:", "Eswatini,", "Zambia"]),
+    node(4, "AUG 2026", ["almost 100,000", "in 9 countries"]),
+    node(5, "NOV 2026", ["over 189,000;", "first generics", "reach Zambia"]),
+    node(6, "2028", ["target:", "3 million", "people"]),
+    t(20, 184, "The nine: Eswatini, Kenya, Lesotho, Mozambique, Nigeria, South Africa, Uganda, Zambia, Zimbabwe. Planned: 24 countries.", "ts"),
+    t(20, 214, "PRICE PER PERSON PER YEAR, DRAWN TO SCALE", "tk", "dim"),
+    bar(20, 224, 740, 26, "magenta", .9), t(30, 242, "$28,000", "tb", "void"),
+    t(20, 268, "US list price of the original, without insurance", "ts"),
+    path("M20.6 282V310", "acid", {w: 1.1}), t(32, 294, "$40: the first generic, cleared in October 2026; a second maker promises the same from 2027", "ts"),
+    t(32, 311, "← this thin line is the whole bar", "ts", "acid"),
+    box(20, 334, 470, 172, "teal"), t(36, 358, "GENERICS ALLOWED: 120 COUNTRIES", "tk", "teal"),
+    tt(36, 381, ["Low- and middle-income countries in Gilead's licence, such", "as South Africa, Nigeria, Kenya, India, Indonesia, Thailand.", "From Eastern Europe and Central Asia: Armenia, Azerbaijan,", "Belarus, Georgia, Kazakhstan, Kyrgyzstan, Moldova,", "Tajikistan, Turkmenistan, Ukraine, Uzbekistan."], null, null, null, 20),
+    tt(36, 487, ["Not Russia: of 12 post-Soviet states outside the EU, the only one left out."], "ts", "dim", null, 17),
+    box(506, 334, 274, 172, "magenta", {dash: 1}), t(520, 358, "LEFT OUT", "tk", "magenta"),
+    tt(520, 380, ["Russia: the drug is not registered;", "Gilead: “under consideration”.", "China, Türkiye. Latin America: 14", "countries, four of them trial hosts", "(Argentina, Brazil, Mexico, Peru);", "since September 2026 they may", "buy it from Gilead through PAHO."], "ts", null, null, 17));
+},
+
+money(){ const {box, t, tt, ar} = fx;
+  const lost = [["1,714", "service sites closed (46 countries)"], ["62,000", "health workers lost (46 countries)"], ["−93%", "spending on condom programmes"], ["−13%", "people on PrEP (83 countries)"], ["−13 M", "HIV tests (91 countries): 246 → 233 M"], ["−320 M", "condoms handed out"]];
+  return figure(
+    t(20, 34, "WHO PAYS", "tk", "dim"), t(285, 34, "WHAT IS PAID FOR", "tk", "dim"), t(550, 34, "WHAT WAS LOST", "tk", "dim"),
+    box(20, 48, 230, 92, "amber"), t(34, 74, "US government", "tb"), tt(34, 94, ["bilateral HIV aid −26% in a", "year; still over 73% of all", "donor-government HIV money"], "ts", null, null, 17),
+    box(20, 150, 230, 92, "amber"), t(34, 176, "Other donors", "tb"), tt(34, 196, ["their HIV contributions fell", "by about 58% between 2010", "and 2024"], "ts", null, null, 17),
+    box(20, 252, 230, 92, "teal"), t(34, 278, "Countries themselves", "tb"), tt(34, 298, ["55 raised their budgets;", "59% of HIV money is now", "domestic (48% in 2010)"], "ts", null, null, 17),
+    ar(252, 94, 282, 150, "amber"), ar(252, 196, 282, 196, "amber"), ar(252, 298, 282, 244, "teal"),
+    box(285, 108, 230, 180, "violet"), tt(299, 136, ["HIV services in low- and", "middle-income countries"], "tb", null, null, 19),
+    t(299, 200, "−18%", "tn", "magenta"), tt(299, 224, ["international HIV funding", "in 2025; all development", "aid: −23%, a record fall"], "ts", null, null, 17),
+    ar(517, 196, 546, 196, "magenta"),
+    lost.map((r, i) => t(550, 62 + i * 49, r[0], "th", "magenta") + t(550, 80 + i * 49, r[1], "ts")),
+    box(20, 372, 372, 130, null), t(36, 398, "ZAMBIA, JANUARY–MAY 2025", "tk", "amber"),
+    tt(36, 422, ["32 wellness centres closed. They served", "20,000 people from key populations.", "People on PrEP: −64%."], null, null, null, 21),
+    box(408, 372, 372, 130, null), t(424, 398, "DEBT BEFORE HEALTH", "tk", "amber"),
+    tt(424, 422, ["Angola, Eritrea, the Gambia, Ghana, Nigeria,", "Uganda: debt payments are more than three", "times government health spending."], null, null, null, 21));
+},
+
+laws(){ const {box, t, tt, path, bar} = fx;
+  const rows = [["sex work", 167], ["drug possession for personal use", 152], ["hiding HIV status, exposure, transmission", 133], ["same-sex relations", 65]];
+  /* countries that criminalise, among those that report to UNAIDS: [region, reporting, sex work, drugs, HIV, same-sex]; null = no count given */
+  const reg = [["Asia and the Pacific", 39, 38, "≥33", 26, 17], ["Eastern and southern Africa", 21, 19, 21, 14, 11], ["Western and central Africa", 25, 22, 25, 24, 15],
+    ["Caribbean", 16, 14, 16, 6, 5], ["Middle East and North Africa", null, 18, 17, null, 16], ["Latin America", 17, 7, 8, 12, 0],
+    ["E. Europe and Central Asia", 16, 16, "≥7", 15, null], ["W. and C. Europe, N. America", 40, 33, "≥27", 22, 0]];
+  const CX = [596, 648, 700, 752];
+  return figure(
+    t(20, 30, "COUNTRIES THAT CRIMINALISE… (OF 193)", "tk", "dim"),
+    rows.map((r, i) => t(20, 52 + i * 40, r[0], "ts") + bar(20, 58 + i * 40, Math.round(r[1] * 1.6), 16, "amber") + t(27 + Math.round(r[1] * 1.6), 71 + i * 40, r[1], "tb")),
+    t(20, 220, "None of these laws in only 4 countries:", "tb", "amber"),
+    t(20, 240, "Colombia, the Netherlands, Uruguay, Venezuela", "ts"),
+    t(350, 30, "THE SAME LAWS BY REGION, IN REPORTING COUNTRIES", "tk", "dim"),
+    ["sex work", "drugs", "HIV", "same-sex"].map((s, i) => t(CX[i], 52, s, "ts", "dim", "middle")),
+    path("M350 59H780", "line", {w: 1.2}),
+    reg.map((r, i) => { const y = 76 + i * 20;
+      return t(350, y, r[0] + (r[1] ? " (" + r[1] + ")" : ""), "ts") + r.slice(2).map((v, j) => t(CX[j], y, v == null ? "–" : v, v != null && (v === 0 || v === r[1]) ? "tb" : "ts", v == null ? "dim" : v === 0 ? "acid" : v === r[1] ? "magenta" : null, "middle")).join(""); }),
+    tt(350, 236, ["Bold pink: every country of the profile. Bold green: none.", "E. and S. Africa, drugs: drug use, not possession."], "ts", "dim", null, 16),
+    path("M20 262H780", "line", {w: 1.2}),
+    t(20, 286, "RUSSIA, END OF 2025: TWO WAYS TO COUNT", "tk", "dim"),
+    t(20, 308, "Rospotrebnadzor: everyone with a confirmed test", "ts", "teal"),
+    bar(20, 314, 360, 18, "teal", .35), t(28, 328, "1,232,070 diagnosed", "ts"),
+    bar(20, 336, 236, 18, "teal", .6), t(28, 350, "65.6% on treatment", "ts"),
+    bar(20, 358, 184, 18, "teal"), t(28, 372, "51% virus suppressed", "ts", "void"),
+    t(20, 400, "Health Ministry: people registered for care", "ts", "violet"),
+    bar(20, 406, 247, 18, "violet", .4), t(28, 420, "846,500 registered", "ts"), bar(269, 406, 111, 18, "magenta", .2), t(324, 420, "385,555 missing", "ts", "magenta", "middle"),
+    bar(20, 428, 224, 18, "violet"), t(28, 442, "over 90% on treatment", "ts", "void"),
+    tt(20, 472, ["Same country, same year. “Over 90%” and “65.6%” are", "both correct: they are shares of different totals."], "ts", null, null, 18),
+    box(412, 276, 368, 228, "magenta", {dash: 1}), t(426, 300, "RUSSIA: THE LAWS AT WORK", "tk", "magenta"),
+    tt(426, 321, ["HIV: exposure (up to 1 year in prison) and", "transmission (up to 5) are crimes unless the", "partner knew and agreed (Criminal Code, article", "122): 1,191 convictions from 1997 to mid-2022.", "OAT: banned since 1997. Sex work: punishable,", "as in every country of the region. NGOs: laws on", "“foreign agents”, “drug” and “LGBT propaganda”."], "ts", null, null, 17),
+    t(426, 446, "WHERE IT LEADS", "tk", "magenta"),
+    tt(426, 466, ["At least 600,000 people can transmit HIV. Forecast:", "1.47 million with HIV by 2030, up from 1.23 million."], "ts", null, null, 17));
+},
+
+cure(){ const {box, t, tt, path, cell, tag} = fx;
+  const rows = [
+    ["Replace the immune system", ["stem-cell transplant from a donor without CCR5: 13", "people in Europe and North America, all with cancer"], "IN PEOPLE", "acid"],
+    ["Hold it down with antibodies", ["long-acting bNAbs while pills are paused (RIO, UK and", "Denmark): no rebound at 20 weeks in 75%, against 11%"], "IN TRIALS", "violet"],
+    ["Point T cells at it", ["IMC-M113V links T cells to infected cells: 2 of 5", "people at the top dose controlled the virus"], "IN TRIALS", "violet"],
+    ["Wake it, then clear it", ["LNP X carries mRNA into sleeping cells and", "makes the hidden virus show itself"], "IN THE LAB", "dim"],
+    ["Lock it asleep", ["AST, a molecule made by HIV itself, silences", "the virus: for four days in cells so far"], "IN THE LAB", "dim"]];
+  return figure(
+    cell(118, 150, 62), path("M100 150q9-9 18 0t18 0", "magenta", {w: 3.4}), t(176, 92, "z", "th", "dim"), t(190, 76, "z", "ts", "dim"),
+    t(118, 244, "THE RESERVOIR", "tk", "amber", "middle"),
+    tt(118, 266, ["sleeping cells that carry", "viral DNA; treatment", "cannot reach them"], "ts", "dim", "middle", 17),
+    path("M186 150H232", "amber", {arrow: 1}),
+    t(20, 372, "HOW FAR EACH IDEA HAS GOT", "tk", "dim"),
+    tag(20, 400, "IN PEOPLE", "acid"), tag(20, 428, "IN TRIALS", "violet"), tag(20, 456, "IN THE LAB", "dim"),
+    rows.map((r, i) => { const y = 24 + i * 98, w = Math.round(r[2].length * 8.3 + 16);
+      return box(240, y, 540, 88, r[3] === "dim" ? null : r[3]) + t(256, y + 28, (i + 1) + " · " + r[0], "tb") + tt(256, y + 50, r[1], "ts", null, null, 18) + tag(768 - w, y + 28, r[2], r[3], w); }));
+},
+
+novax(){ const {box, t, tt, path, dot, ring, virus, ab} = fx;
+  let sugars = "";
+  [20, 48, 76, 104, 132, 160, 188, 216, 244, 272, 300].forEach(a => { const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    sugars += path(`M${f1(150 + c * 70)} ${f1(215 + s * 70)}L${f1(150 + c * 88)} ${f1(215 + s * 88)}`, "dim", {w: 1.6}) + dot(f1(150 + c * 93), f1(215 + s * 93), 6, "dim") + dot(f1(150 + c * 84), f1(215 + s * 84) , 3.4, "dim"); });
+  const node = (y, c, head, lines) => dot(446, y, 6, c) + t(462, y + 6, head, "th") + tt(462, y + 28, lines);
+  let swarm = "";
+  for(let i = 0; i < 9; i++) swarm += virus(36 + i * 42, 456, 7 + (i * 5) % 4);
+  return figure(
+    t(20, 34, "WHAT AN ANTIBODY SEES", "tk", "dim"),
+    ring(150, 215, 70, "magenta", {fill: "#3a1238"}), tt(150, 212, ["envelope", "spike"], "ts", "magenta", "middle", 16),
+    sugars, path("M203.6 170A70 70 0 0 1 218.9 202.8", "teal", {w: 6}),
+    `<g transform="translate(227 180) rotate(-118)">${ab(0, 0, 30, "amber")}</g>`,
+    tt(262, 136, ["broadly neutralising", "antibody: reaches", "a bare patch"], "ts", "amber", null, 17),
+    ab(150, 326, 24, "amber"), t(150, 372, "ordinary antibody: stopped by the sugar coat", "ts", "dim", "middle"),
+    t(20, 96, "sugar coat (glycans)", "ts", "dim"), path("M62 102L70 150", "dim", {w: 1.2}),
+    t(20, 420, "A SWARM, NOT ONE VIRUS", "tk", "dim"), swarm, t(20, 497, "every new copy can differ a little from the last", "ts", "dim"),
+    t(430, 34, "EFFICACY TRIALS NAMED IN THIS LECTURE", "tk", "dim"),
+    path("M446 64V334", "violet"),
+    node(64, "violet", "2009 · RV144, Thailand", ["16,402 volunteers. 31% fewer infections", "with the vaccine: a modest effect."]),
+    node(154, "violet", "2020 · HVTN 702, South Africa", ["A similar vaccine, 5,404 adults.", "Stopped early: no protection."]),
+    node(244, "amber", "2021 · AMP antibody infusions", ["4,623 people: Americas, Europe, Africa.", "No effect overall; 75% against matching", "strains."]),
+    node(334, "violet", "2023 · Mosaico, PrEPVacc", ["Mosaico: 3,900 people, Americas, Europe.", "PrEPVacc: 1,512, East and southern Africa.", "Both stopped: no protection."]),
+    box(430, 420, 350, 82, "violet", {dash: 1}),
+    tt(444, 444, ["Lesson: an antibody protects only if it fits the", "virus a person meets. A vaccine has to teach", "the body to make broad ones."], "ts", null, null, 18));
+},
+
+germline(){ const {box, t, tt, cell, ab} = fx;
+  const steps = [
+    ["STEP 1 · PRIME", "Wake the starter cells", ["G001 (US, 2022): the", "right B cells in 97%", "of volunteers"], "teal"],
+    ["STEP 2 · SHEPHERD", "First boosters", ["mRNA trials: US (G002,", "with a first booster);", "Rwanda and South", "Africa (G003)"], "teal", 136],
+    ["STEP 3 · POLISH", "The full series", ["monkeys (2026): broad", "antibodies in the blood", "of 44% of animals"], "violet"],
+    ["STEP 4 · PROTECT", "Does it stop HIV?", ["not tested yet. Next:", "G004, South Africa,", "96 volunteers"], "amber"]];
+  return figure(
+    t(20, 34, "FROM A RARE STARTER CELL TO A BROAD ANTIBODY", "tk", "dim"),
+    cell(32, 66, 10), t(52, 71, "B cell: makes one kind of antibody", "ts", "dim"),
+    ab(32, 92, 18, "amber"), t(52, 107, "its antibody: broader with every step", "ts", "dim"),
+    steps.map((s, i) => { const x = 20 + i * 192, y = 322 - i * 78;
+      return box(x, y, 184, s[4] || 118, s[3], i === 3 ? {dash: 1} : null) + t(x + 12, y + 24, s[0], "tk", s[3]) + t(x + 12, y + 46, s[1], "tb") + tt(x + 12, y + 66, s[2], "ts", null, null, 17) +
+        cell(x + 132, y - 20, 12) + ab(x + 160, y - 34 - i * 5, 18 + i * 6, "amber"); }),
+    box(20, 452, 760, 52, "magenta", {dash: 1}), t(34, 474, "FUNDING", "tk", "magenta"),
+    tt(116, 474, ["May 2025: the US institute NIAID decides not to renew two consortia grants of $129 million each,", "about $67 million a year: roughly 10% of the world's HIV vaccine research money (AVAC)."], "ts", null, null, 17));
+},
+
+verdict(){ const {box, t, tt, path, dot, tag} = fx;
+  const rungs = [
+    ["Broad antibodies exist in nature", "in about 5% of people with HIV (Rusert 2016)", 1],
+    ["Infused, they protect people", "75% against matching strains (AMP, 2021)", 1],
+    ["A vaccine wakes the right starter cells", "in 97% of volunteers (G001, 2022)", 1],
+    ["A vaccine series makes them in monkeys", "in the blood of 44% of animals (2026)", 1],
+    ["…and in people", "not shown yet: the trials now running", 2],
+    ["Fewer infections in a large trial", "not tested", 0],
+    ["Protection that lasts for years", "unknown", 0],
+    ["A series of shots that clinics can deliver", "unknown", 0]];
+  return figure(
+    t(40, 34, "EACH RUNG HAS TO HOLD BEFORE THE NEXT", "tk", "dim"),
+    path("M30 48V496M510 48V496", "dim", {w: 3}),
+    rungs.map((r, i) => { const y = 440 - i * 55, c = r[2] === 1 ? "teal" : r[2] === 2 ? "amber" : null;
+      return box(40, y, 460, 47, c, r[2] === 0 ? {dash: 1} : r[2] === 2 ? {sw: 2.6} : null) + dot(64, y + 23.5, 12, r[2] === 1 ? "teal" : r[2] === 2 ? "amber" : "dim", r[2] === 0 ? .5 : 1) +
+        t(64, y + 28.5, r[2] === 1 ? "✓" : "?", "tb", "void", "middle") + t(88, y + 20, r[0], "tb") + t(88, y + 37, r[1], "ts", "dim"); }),
+    tag(382, 247, "WE ARE HERE", "amber", 108),
+    box(540, 48, 240, 150, "acid"), t(554, 74, "MEANWHILE, WHAT WORKS", "tk", "acid"),
+    tt(554, 98, ["Treatment: a suppressed", "virus is not passed on.", "Condoms. PrEP pills.", "Lenacapavir twice a year."], null, null, null, 21),
+    box(540, 212, 240, 132, "violet"), t(554, 238, "A DIFFERENT ROUTE", "tk", "violet"),
+    tt(554, 260, ["RV144 (Thailand, 2009): 31%", "protection without broad", "antibodies. Modest, and not", "repeated in South Africa (2020)."], "ts", null, null, 18),
+    box(540, 358, 240, 138, "amber", {dash: 1}), t(554, 384, "THE VERDICT", "tk", "amber"),
+    tt(554, 412, ["Possible in principle.", "Unproven in practice.", "Not soon."], "tb", null, null, 26));
+},
+
+cancer(){ const {box, t, tt, path, ar} = fx;
+  const a = [["Virus arrives", ["hepatitis B virus", "or HPV"]], ["Chronic infection", ["it stays for years"]], ["Damaged cells", ["errors pile up"]], ["Cancer", ["of the liver", "or the cervix"]]];
+  const b = [["1 Surgery", ["the melanoma", "is removed"]], ["2 Read", ["the tumour's", "DNA is", "sequenced"]], ["3 Choose", ["up to 34", "mutations only", "the tumour has"]], ["4 Write", ["them into one", "custom mRNA"]], ["5 Inject", ["immune cells", "display the", "mutations"]], ["6 Hunt", ["trained T cells", "seek leftover", "tumour cells"]]];
+  return figure(
+    t(20, 34, "1 · PREVENT THE INFECTION THAT CAUSES THE CANCER", "tk", "teal"),
+    a.map((s, i) => { const x = 40 + i * 190; return box(x, 48, 150, 70, i === 3 ? "magenta" : null) + t(x + 12, 72, s[0], "tb") + tt(x + 12, 91, s[1], "ts", "dim", null, 16) + (i < 3 ? ar(x + 152, 83, x + 187, 83, "magenta") : ""); }),
+    path("M209 40V126", "teal", {w: 6}), t(209, 142, "VACCINE: BLOCKS THE FIRST STEP", "tk", "teal", "middle"),
+    t(40, 186, "0.70 → 0.36", "th", "acid"), tt(40, 204, ["liver cancers per 100,000", "children, Taiwan, 1981–94"], "ts", null, null, 17),
+    t(300, 186, "−88%", "th", "acid"), tt(300, 204, ["cervical cancer, Sweden,", "if vaccinated before 17"], "ts", null, null, 17),
+    t(560, 186, "0 cases", "th", "acid"), tt(560, 204, ["cervical cancer, Scotland,", "if vaccinated at 12–13"], "ts", null, null, 17),
+    path("M20 246H780", "line", {w: 1.2}),
+    t(20, 274, "2 · TRAIN THE IMMUNE SYSTEM AGAINST A TUMOUR", "tk", "violet"),
+    b.map((s, i) => { const x = 20 + i * 128; return box(x, 288, 120, 104, "violet") + t(x + 10, 312, s[0], "tb") + tt(x + 10, 332, s[1], "ts", null, null, 17); }),
+    box(20, 404, 370, 98, "violet"), t(34, 428, "WITH THE BRAKE RELEASED", "tk", "violet"),
+    tt(34, 452, ["Given together with pembrolizumab, a drug that", "switches off PD-1, a brake on T cells."], "ts", null, null, 18),
+    box(410, 404, 370, 98, "acid"), t(424, 428, "PHASE 3, 1,137 PATIENTS, 2026", "tk", "acid"),
+    t(424, 474, "82% vs 70%", "tn", "acid"), tt(594, 452, ["free of recurrence at", "two years. Not yet", "approved in any country"], "ts", null, null, 17));
+}
+};
+/* LESSON:END */
+
+/* ===== block 2: the engine. Nothing below changes from lesson to lesson, except BAKED, PICS and PICDIR. ===== */
+
+/* ===== pictures =====
+   Every slide has one 16:9 picture in two sizes: 640 px wide for the wall of screens, 1920 px for a world.
+   A picture can come from three places, tried in this order (see picOf):
+   1. the page's shared store, filled from Studio in the browser: uploaded assets, their ids in collection "pics";
+   2. BAKED: asset ids written into this file ({7: {l: "largeId", s: "smallId"}}), so they show without the store;
+   3. files beside this page, PICDIR + slide-NN-640.jpg and PICDIR + slide-NN-1920.jpg. The page looks for them
+      by itself when it starts (probeFiles), so on a plain web host (Vercel and the like) it is enough to put
+      the files into that folder. PICS can also list slide numbers by hand; those show without the check.
+      Where several lessons share one host, each takes its own PICDIR.
+   A slide with no picture shows a stand-by ring. */
+const PICS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+const PICDIR = "slides/hiv-2026-simulator/";   // the folder of picture files, relative to this page; it ends with "/"
+const BAKED = {};
+const pad = n => String(n).padStart(2, "0");
+
+/* ===== state ===== */
+let VIEW = "console", CUR = 0, FILTER = "all", STEPMODE = false, STEP = 0, MAXSTEP = 0, PIC = false, DEEP = false, lastRouted = null, uid = 0;
+const VISITED = new Set();
+try{ JSON.parse(localStorage.getItem(KEY + "-visited") || "[]").forEach(n => { if(n >= 1 && n <= S.length) VISITED.add(n); }); }catch(e){}
+function saveVisited(){ try{ localStorage.setItem(KEY + "-visited", JSON.stringify([...VISITED])); }catch(e){} }
+
+/* ===== where a slide's picture comes from ===== */
+let REMOTE = {};          // shared store: slide number -> {l, s, w, h}; l and s are asset ids (large, small)
+const LOCAL = {};         // this tab only: slide number -> {l, s}, object URLs of a picture just added
+const LOCALB = {};        // this tab only: slide number -> {large, small}, the two JPEG blobs, kept for the export
+let STUDIO_OK = false, STUDIO = false;
+const okId = v => typeof v === "string" && /^[^\s\/\\?#]{8,200}$/.test(v) && v.indexOf("..") < 0;   // an opaque asset id, safe to put after /_blob/
+function keepPic(v){ return v && okId(v.l) && okId(v.s) ? {l: v.l, s: v.s, w: +v.w || 0, h: +v.h || 0} : null; }
+try{   // the store's contents as last seen, so pictures show at once on the next visit
+  const c = JSON.parse(localStorage.getItem(KEY + "-pics") || "{}");
+  for(const k in c){ const n = +k, v = keepPic(c[k]); if(v && n >= 1 && n <= S.length) REMOTE[n] = v; }
+}catch(e){}
+function picOf(n){
+  if(LOCAL[n]) return LOCAL[n];
+  const r = keepPic(REMOTE[n]) || keepPic(BAKED[n]);
+  if(r) return {l: "/_blob/" + r.l, s: "/_blob/" + r.s};
+  if(PICS.has(n)) return {l: PICDIR + "slide-" + pad(n) + "-1920.jpg", s: PICDIR + "slide-" + pad(n) + "-640.jpg"};
+  return null;
+}
+const imgSrc = (n, big) => { const p = picOf(n); return p ? (big ? p.l : p.s) : null; };
+const picCount = () => S.reduce((k, _, i) => k + (picOf(i + 1) ? 1 : 0), 0);
+function probeFiles(){   // finds PICDIR + slide-NN-640.jpg beside the page; a missing file is simply skipped
+  let t = 0;
+  for(let n = 1; n <= S.length; n++){
+    if(picOf(n)) continue;
+    const im = new Image();
+    im.onload = () => { if(im.naturalWidth > 0){ PICS.add(n); clearTimeout(t); t = setTimeout(redrawPics, 120); } };
+    im.src = PICDIR + "slide-" + pad(n) + "-640.jpg";
+  }
+}
+
+/* ===== helpers ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const tint = (el, g) => { if(G[g] && G[g].color) el.style.setProperty("--g", G[g].color); return el; };   // a group's glow colour
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v = attrs[k];
+    if(v == null || v === false) continue;
+    if(k === "class") el.className = v;
+    else if(k === "html") el.innerHTML = v;
+    else if(k.slice(0,2) === "on") el.addEventListener(k.slice(2), v);
+    else if(v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, v);
+  }
+  for(const kid of kids.flat(9)){
+    if(kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const ARROW = '<svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 8h23m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* the stand-by ring shown until a slide's picture is in place */
+function placeholderSVG(n, bare){
+  const id = ++uid, cx = 80, cy = bare ? 38 : 46, r = 20 + (n * 5) % 7;
+  let stars = "";
+  for(let i = 0; i < 14; i++){
+    const x = (n * 37 + i * 61) % 150 + 5, y = (n * 23 + i * 41) % 80 + 5;
+    if(Math.hypot(x - cx, y - cy) > r + 9) stars += `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.7 : 1.2}" fill="${i % 4 ? "#cfc6ff" : "#9ff3ea"}"/>`;
+  }
+  return `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><radialGradient id="pg${id}"><stop offset="0" stop-color="#2c1b7c"/><stop offset=".6" stop-color="#170c48"/><stop offset="1" stop-color="#07041a"/></radialGradient></defs>
+<rect width="160" height="90" fill="#07041a"/><circle cx="${cx}" cy="${cy}" r="64" fill="url(#pg${id})" opacity=".85"/>${stars}
+<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="none" style="stroke:var(--g)" stroke-width="1" opacity=".35"/>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0b0626" style="stroke:var(--g)" stroke-width="1.6"/>
+<circle cx="${cx}" cy="${cy}" r="${r - 5}" fill="none" style="stroke:var(--g)" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/>
+<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-family="'Exo 2',system-ui,sans-serif" font-size="14" font-weight="800" fill="#f2edff">${pad(n)}</text></svg>`;
+}
+function screenNode(n, big){
+  const s = S[n - 1], src = imgSrc(n, false);
+  const box = h("span", {class: "scr", html: placeholderSVG(n, big && !src)});
+  if(src){
+    const im = h("img", {src, alt: big ? `Slide ${n}: ${s.name}` : "", decoding: "async"});
+    im.addEventListener("error", () => im.remove());
+    box.append(im);
+    if(big){   // a sharper copy fades in over the small one once it has loaded
+      const hi = h("img", {class: "hi", src: imgSrc(n, true), alt: "", decoding: "async"});
+      hi.addEventListener("load", () => hi.classList.add("on"));
+      hi.addEventListener("error", () => hi.remove());
+      box.append(hi);
+    }
+  } else if(big){
+    box.append(h("span", {class: "phtitle"}, h("b", null, s.name.toUpperCase()), h("i", null, STUDIO ? "paste · drop a file · or click to upload" : UI.slot + " " + pad(n))));
+  }
+  return box;
+}
+
+/* ===== console ===== */
+function tileNode(n){
+  const s = S[n - 1], dim = FILTER !== "all" && s.g !== FILTER;
+  const say = `${pad(n)} · ${G[s.g].name.toUpperCase()} · ${s.name}`;
+  const scr = screenNode(n);
+  scr.append(h("span", {class: "num"}, pad(n)));
+  if(VISITED.has(n)) scr.append(h("span", {class: "ok", title: "visited", html: CHECK}));
+  return tint(h("button", {class: "tile" + (dim ? " dim" : ""), type: "button", "data-id": n, title: s.name,
+      "aria-label": `Slide ${n}. ${s.name}` + (VISITED.has(n) ? ". Visited" : ""),
+      onclick: e => enterWorld(n, e.currentTarget),
+      onmouseenter: () => setReadout(say), onfocus: () => setReadout(say),
+      onmouseleave: () => setReadout(), onblur: () => setReadout()},
+    scr,
+    h("span", {class: "plate"}, h("span", {class: "nm"}, s.name))), s.g);
+}
+const hasHost = () => !!(window.claude && typeof window.claude.use === "function");   // true inside a Claude artifact
+function status0(){
+  if(!STUDIO) return UI.status0;
+  return `STUDIO · pictures ${picCount()}/${S.length} · ` + (CAP.db && CAP.assets ? "open a screen → copy prompt → paste picture"
+    : hasHost() ? "no storage in this view: pictures stay in this tab only" : "paste pictures, then export them as a zip for the folder " + PICDIR);
+}
+function setReadout(text){ const r = $("#readout"); if(r) r.textContent = text || status0(); }
+function renderConsole(){
+  const v = $("#console"); v.innerHTML = "";
+  const chip = (code, label) => tint(h("button", {class: "chip", type: "button", "aria-pressed": String(FILTER === code),
+      onclick: () => { FILTER = code; renderConsole(); }}, code === "all" ? null : h("i", {class: "dot"}), label), code);
+  const groups = Object.keys(G).filter(k => S.some(s => s.g === k));
+  const grid = h("div", {class: "grid"});
+  for(let n = 1; n <= S.length; n++) grid.append(tileNode(n));
+  grid.append(h("button", {class: "go", type: "button", onclick: e => enterWorld(1, e.currentTarget)},
+    h("b", null, UI.start), h("span", null, UI.startSub)));
+  v.append(
+    h("header", {class: "chead"},
+      h("div", {class: "ctitle"}, h("div", {class: "eyebrow"}, UI.eyebrow), h("h1", {html: UI.h1})),
+      h("p", {class: "lede"}, UI.lede),
+      groups.length > 1 ? h("div", {class: "chips", role: "group", "aria-label": "Show one world group"},
+        chip("all", UI.all + " " + S.length), groups.map(k => chip(k, G[k].name))) : null),
+    grid,
+    h("footer", {class: "status"},
+      h("div", {class: "readout", id: "readout", "aria-live": "polite"}, status0()),
+      h("div", {class: "sright"},
+        STUDIO && nextEmpty(0) ? h("button", {class: "linkbtn", type: "button", id: "btnEmpty", onclick: () => go("world-" + pad(nextEmpty(0)))}, "next empty: " + pad(nextEmpty(0))) : null,
+        STUDIO && picCount() && canExport() ? h("button", {class: "linkbtn", type: "button", id: "btnExport", title: "All pictures in one zip, in the folder " + PICDIR + ", for hosting the page elsewhere", onclick: exportPics}, "export pictures (.zip)") : null,
+        STUDIO_OK ? h("button", {class: "linkbtn", type: "button", id: "btnStudio", "aria-pressed": String(STUDIO), title: "Image prompts and picture upload, for people who can edit this page", onclick: toggleStudio}, STUDIO ? "Studio: on" : "Studio: off") : null,
+        VISITED.size ? h("button", {class: "linkbtn", type: "button", onclick: () => { VISITED.clear(); saveVisited(); renderConsole(); }}, UI.clear) : null,
+        h("span", {class: "hint"}, STUDIO ? UI.hintStudio : UI.hint))));
+  fitGrid();
+}
+function fitGrid(){   // stage: the largest tiles that still leave the status line on the slide; the start button fills the last row
+  const grid = $(".grid"), btn = $(".go"), st = $(".status"), v = $("#console");
+  if(!grid || !btn) return;
+  btn.style.height = ""; btn.style.gridColumn = ""; btn.classList.remove("one"); grid.style.removeProperty("--cols");
+  if(document.documentElement.dataset.mode !== "stage") return;
+  for(let cols = 3; cols <= 12; cols++){
+    const free = S.length % cols ? cols - S.length % cols : 0, span = free === 1 ? 1 : 2;
+    grid.style.setProperty("--cols", cols);
+    btn.style.gridColumn = "span " + span; btn.classList.toggle("one", span === 1);
+    btn.style.height = grid.querySelector(".scr").offsetHeight + "px";
+    if(st.offsetTop + st.offsetHeight <= v.clientHeight - 8) break;
+  }
+}
+
+/* ===== world ===== */
+function chainNode(s){
+  const cols = [], chain = h("section", {class: "chain k-" + s.kind + " n" + s.boxes.length, "aria-label": "Scheme"});
+  s.boxes.forEach((b, i) => {
+    if(i > 0 && s.kind === "flow"){ chain.append(h("div", {class: "conn rv", "data-step": i + 1, html: ARROW})); cols.push("26px"); }
+    if(i > 0 && s.kind === "vs"){ chain.append(h("div", {class: "conn vs rv", "data-step": i + 1}, "VS")); cols.push("30px"); }
+    chain.append(h("article", {class: "sbox rv", "data-step": i + 1}, h("div", {class: "k"}, b[0]), h("p", null, b[1])));
+    cols.push("minmax(0,1fr)");
+  });
+  chain.style.setProperty("--cols", cols.join(" "));
+  return chain;
+}
+/* a source as a link; a paper cited from its abstract or record alone carries the mark ° (see the last world) */
+function srcLink(k){
+  const r = R[k];
+  return [h("a", {href: r[1], target: "_blank", rel: "noopener", title: r[4] || r[0]}, r[0]), r[3] ? h("sup", {title: UI.markNote}, "°") : null];
+}
+function srcNode(s){
+  return h("footer", {class: "src"}, s.src.length ? UI.sources : " ", s.src.flatMap((k, i) => [i ? " · " : null, srcLink(k)]));
+}
+/* the full list of sources, grouped by kind, for the last world */
+function refsNode(){
+  const box = h("div", {class: "refs"}, h("p", {class: "legend"}, UI.refsLegend));
+  const used = new Set(S.flatMap(s => s.src));
+  for(const kind of Object.keys(UI.kinds)){
+    const keys = Object.keys(R).filter(k => R[k][2] === kind && used.has(k));
+    if(!keys.length) continue;
+    box.append(h("h3", null, UI.kinds[kind] + " · " + keys.length),
+      h("ol", null, keys.map(k => h("li", null,
+        h("a", {href: R[k][1], target: "_blank", rel: "noopener"}, R[k][4] || R[k][0]),
+        R[k][5] ? [" Also: ", R[k][5].flatMap((x, j) => [j ? ", " : null, h("a", {href: x[1], target: "_blank", rel: "noopener"}, x[0])]), "."] : null,
+        R[k][3] ? [h("sup", null, "°"), h("i", null, " " + UI.markText)] : null,
+        h("i", null, " · " + S.map((s, i) => s.src.indexOf(k) >= 0 ? pad(i + 1) : null).filter(Boolean).join(", "))))));
+  }
+  return box;
+}
+/* the deep dive: a detailed scheme with reading notes, behind every picture */
+function deepNode(s){
+  const d = s.deep, box = h("section", {class: "deep", "aria-label": "Deep dive"});
+  box.append(h("div", {class: "dhead"}, h("span", {class: "eyebrow"}, UI.deepTag), h("h2", null, d.title)));
+  if(d.refs){ box.append(refsNode()); return box; }
+  const fig = h("figure", {class: "figcol"}, h("div", {class: "figbox", tabindex: "0", html: FIG[d.fig]()}), h("figcaption", {class: "figcap"}, d.cap));
+  const svg = fig.querySelector("svg"); if(svg) svg.setAttribute("aria-label", d.title + ". " + d.cap);
+  box.append(
+    fig,
+    h("div", {class: "notes"}, d.notes.map(nt => h("article", {class: "note"}, h("h3", null, nt[0]), h("p", null, nt[1])))));
+  return box;
+}
+function nextLabel(){
+  if(STEPMODE && !PIC && !DEEP && STEP < MAXSTEP) return UI.reveal;
+  return CUR < S.length ? pad(CUR + 1) + " ›" : UI.toConsole;
+}
+function renderWorld(){
+  const s = S[CUR - 1], v = $("#world"), N = s.boxes.length, P = PROMPTS[CUR - 1];
+  v.innerHTML = ""; v.className = "view world"; tint(v, s.g);
+  MAXSTEP = N + 2;
+  v.append(
+    h("div", {class: "bar"},
+      h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.back),
+      h("span", {class: "count"}, `${pad(CUR)} / ${S.length}`),
+      STUDIO ? [
+        h("button", {class: "btn hot", type: "button", id: "btnCopy", title: "Copy this slide's image prompt (C)", onclick: () => copyPrompt(CUR)}, "Copy prompt"),
+        h("button", {class: "btn", type: "button", id: "btnUp", onclick: () => pickFile(CUR)}, "Upload picture"),
+        h("span", {class: "sstat", id: "sstat", role: "status"}),
+        h("button", {class: "btn", type: "button", id: "btnUndo", hidden: true, onclick: undoPicture}, "Undo"),
+        h("button", {class: "btn hot", type: "button", id: "btnNextCopy", hidden: true, title: "Go to the next slide without a picture and copy its prompt (N)", onclick: copyNext})
+      ] : h("span", {class: "spacer"}),
+      h("button", {class: "btn", type: "button", id: "btnDeep", "aria-pressed": String(DEEP), title: "The detailed scheme behind this picture (D)", onclick: toggleDeep}, UI.deep),
+      h("button", {class: "btn", type: "button", id: "btnPic", "aria-pressed": String(PIC), onclick: togglePic}, UI.picOnly),
+      h("button", {class: "btn", type: "button", id: "btnStep", "aria-pressed": String(STEPMODE), onclick: toggleStep}, UI.steps),
+      h("button", {class: "btn", type: "button", "aria-label": "Previous slide", onclick: backward}, "‹"),
+      h("button", {class: "btn solid", type: "button", id: "btnNext", "aria-label": "Next", onclick: forward}, nextLabel())),
+    h("div", {class: "wmain"},
+      h("button", {class: "vp", type: "button", id: "vp", "aria-label": "Slide picture. Press to switch between the picture alone and the picture with its scheme", onclick: vpClick}, screenNode(CUR, true)),
+      h("div", {class: "picnav"},
+        h("button", {class: "btn", type: "button", "aria-label": "Previous slide", onclick: backward}, "‹"),
+        h("span", {class: "count"}, `${pad(CUR)} / ${S.length}`),
+        h("button", {class: "btn", type: "button", "aria-label": "Next slide", onclick: forward}, "›"),
+        h("button", {class: "btn", type: "button", onclick: togglePic}, UI.scheme),
+        h("button", {class: "btn", type: "button", onclick: () => go("console")}, UI.console)),
+      h("div", {class: "wtext"},
+        h("div", {class: "eyebrow"}, G[s.g].tag),
+        h("h1", {tabindex: "-1"}, s.name),
+        h("p", {class: "idea"}, s.idea),
+        h("section", {class: "cards"},
+          h("article", {class: "card rem rv", "data-step": N + 1}, h("h3", null, UI.rem), h("span", {class: "hero"}, s.rem[0]), h("p", null, s.rem[1])),
+          h("article", {class: "card ask rv", "data-step": N + 2}, h("h3", null, UI.ask), h("p", null, s.ask))))),
+    chainNode(s),
+    deepNode(s),
+    STUDIO
+      ? h("footer", {class: "stu"},
+          h("span", {class: "chk"}, h("b", null, "Check"), (P.note ? P.note + " " : "") + CHECK_ALL),
+          h("button", {class: "linkbtn", type: "button", id: "btnView", onclick: () => openPrompt(CUR)}, "view prompt and tips"))
+      : srcNode(s));
+  applySteps();
+  syncStudio();
+  fitWorld();
+}
+function fitWorld(){   // stage: when a world's text is longer than the slide allows, step the type down instead of losing lines
+  const v = $("#world"), wt = $(".wtext"), scr = $("#vp .scr"), ch = $(".chain"), ft = v && v.lastElementChild, nt = $(".notes");
+  if(!v || !wt || !scr || !ch || !ft) return;
+  const cp = $(".figcap");
+  delete v.dataset.tight; ch.style.removeProperty("--fs"); if(nt) nt.style.removeProperty("--nf"); if(cp) cp.style.removeProperty("font-size");
+  if(document.documentElement.dataset.mode !== "stage" || PIC) return;
+  if(DEEP){   // the notes beside a scheme: step their type down before they need scrolling
+    if(!nt) return;
+    let nf = 15;
+    while(nf > 12 && nt.scrollHeight > nt.clientHeight + 1){ nf -= 0.5; nt.style.setProperty("--nf", nf + "px"); }
+    if(cp){ let cf = parseFloat(getComputedStyle(cp).fontSize) || 11.5;   // a long caption must not push the sources off the slide
+      while(cf > 9.5 && ft.offsetTop + ft.offsetHeight > v.clientHeight - 8){ cf -= 0.5; cp.style.fontSize = cf + "px"; } }
+    return;
+  }
+  for(let t = 1; t <= 3 && wt.scrollHeight > scr.offsetHeight + 1; t++) v.dataset.tight = String(t);
+  let fs = parseFloat(getComputedStyle(ch).getPropertyValue("--fs")) || 14;
+  while(fs > 11.5 && ft.offsetTop + ft.offsetHeight > v.clientHeight - 8){ fs -= 0.5; ch.style.setProperty("--fs", fs + "px"); }
+}
+function applySteps(){
+  document.querySelectorAll("#world .rv").forEach(el => el.classList.toggle("pending", STEPMODE && +el.dataset.step > STEP));
+  const nb = $("#btnNext"); if(nb) nb.textContent = nextLabel();
+}
+function toggleStep(){
+  STEPMODE = !STEPMODE; STEP = STEPMODE ? 0 : MAXSTEP;
+  const b = $("#btnStep"); if(b) b.setAttribute("aria-pressed", String(STEPMODE));
+  applySteps();
+}
+function setPic(on){
+  PIC = on; document.body.dataset.pic = on ? "1" : "0";
+  const b = $("#btnPic"); if(b) b.setAttribute("aria-pressed", String(on));
+  applySteps();
+  if(!on) fitWorld();
+}
+function togglePic(){ if(VIEW !== "world") return; if(DEEP && !PIC) setDeep(false); setPic(!PIC); }
+function setDeep(on){
+  DEEP = on; document.body.dataset.deep = on ? "1" : "0";
+  const b = $("#btnDeep"); if(b) b.setAttribute("aria-pressed", String(on));
+  applySteps(); fitWorld();
+}
+function toggleDeep(){ if(VIEW !== "world") return; if(PIC) setPic(false); setDeep(!DEEP); }
+function vpClick(){ if(STUDIO && !PIC && !picOf(CUR)) pickFile(CUR); else togglePic(); }
+function forward(){
+  if(VIEW !== "world") return;
+  if(STEPMODE && !PIC && !DEEP && STEP < MAXSTEP){ STEP++; applySteps(); return; }
+  go(CUR < S.length ? "world-" + pad(CUR + 1) : "console");
+}
+function backward(){
+  if(VIEW !== "world") return;
+  if(STEPMODE && !PIC && !DEEP && STEP > 0){ STEP--; applySteps(); return; }
+  go(CUR > 1 ? "world-" + pad(CUR - 1) : "console");
+}
+
+/* ===== figure kit: small helpers for the deep-dive schemes =====
+   A scheme is an SVG on an 800 x 520 canvas (FW x FH), drawn at that size on the stage, so 14 px text is 14 px.
+   Colours are names of the house palette: teal acid violet magenta amber dim ink. FIG in block 1 holds one
+   function per scheme; each returns figure(...pieces). Keep text at the three sizes of the CSS (.th .tk .ts or none). */
+const FW = 800, FH = 520, FCOL = ["teal", "acid", "violet", "magenta", "amber", "dim", "ink"];
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const f1 = v => +(+v).toFixed(1);
+function figure(...parts){
+  const id = "fg" + (++uid) + "-";
+  return `<svg class="fig" viewBox="0 0 ${FW} ${FH}" role="img" aria-label="Scheme"><defs>` +
+    FCOL.map(c => `<marker id="${id}${c}" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1.4 9 5 1 8.6z" class="f-${c}"/></marker>`).join("") +
+    "</defs>" + parts.flat(9).join("").replace(/url\(#m-/g, "url(#" + id) + "</svg>";
+}
+const fx = {
+  /* a rounded panel; c = stroke colour name; o: {r, dash, fill, sw} */
+  box: (x, y, w, hh, c, o) => `<rect class="bx${c ? " s-" + c : ""}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="${o && o.r != null ? o.r : 10}"` +
+    (o && (o.fill || o.sw) ? ` style="${o.fill ? "fill:" + o.fill + ";" : ""}${o.sw ? "stroke-width:" + o.sw : ""}"` : "") + (o && o.dash ? ' stroke-dasharray="5 5"' : "") + "/>",
+  /* one line of text; cls: th (heading) tk (label) ts (small) tn (big number) tb (bold); c colour; a anchor */
+  t: (x, y, s, cls, c, a) => `<text x="${x}" y="${y}" class="${cls || ""}${c ? " f-" + c : ""}"${a ? ` text-anchor="${a}"` : ""}>${esc(s)}</text>`,
+  /* several lines, one string each; lh = line height */
+  tt: (x, y, lines, cls, c, a, lh) => lines.map((s, i) => fx.t(x, y + i * (lh || 18), s, cls, c, a)).join(""),
+  /* an arrow from one point to another; o: {dash, w} */
+  ar: (x1, y1, x2, y2, c, o) => `<path class="ln s-${c || "dim"}" d="M${x1} ${y1}L${x2} ${y2}" marker-end="url(#m-${c || "dim"})"` + (o && o.dash ? ' stroke-dasharray="5 5"' : "") + (o && o.w ? ` style="stroke-width:${o.w}"` : "") + "/>",
+  /* any path; o: {arrow, dash, w, fill (colour name)} */
+  path: (d, c, o) => `<path class="ln s-${c || "dim"}${o && o.fill ? " f-" + o.fill : ""}" d="${d}"` + (o && o.arrow ? ` marker-end="url(#m-${c || "dim"})"` : "") + (o && o.dash ? ' stroke-dasharray="5 5"' : "") +
+    (o && (o.w || o.op) ? ` style="${o.w ? "stroke-width:" + o.w + ";" : ""}${o.op ? "opacity:" + o.op : ""}"` : "") + "/>",
+  dot: (cx, cy, r, c, op) => `<circle cx="${cx}" cy="${cy}" r="${r}" class="f-${c}"${op ? ` opacity="${op}"` : ""}/>`,
+  ring: (cx, cy, r, c, o) => `<circle cx="${cx}" cy="${cy}" r="${r}" class="ln s-${c}"${o && o.dash ? ' stroke-dasharray="4 5"' : ""}${o && o.fill ? ` style="fill:${o.fill}"` : ""}/>`,
+  /* a filled bar for small charts */
+  bar: (x, y, w, hh, c, op) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="3" class="f-${c}"${op ? ` opacity="${op}"` : ""}/>`,
+  /* glyphs: the virus is always magenta, a human cell teal, an antibody amber, a drug violet */
+  virus: (cx, cy, r) => { let k = ""; for(let i = 0; i < 8; i++){ const a = i * Math.PI / 4 + .3, c = Math.cos(a), s = Math.sin(a);
+      k += `<path class="ln s-magenta" style="stroke-width:1.6" d="M${f1(cx + c * r)} ${f1(cy + s * r)}L${f1(cx + c * r * 1.45)} ${f1(cy + s * r * 1.45)}"/><circle cx="${f1(cx + c * r * 1.45)}" cy="${f1(cy + s * r * 1.45)}" r="${f1(r * .2)}" class="f-magenta"/>`; }
+    return k + `<circle cx="${cx}" cy="${cy}" r="${r}" class="s-magenta" style="fill:#3a1238;stroke-width:1.8"/>`; },
+  cell: (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" class="s-${c || "teal"}" style="fill:#0d2a3a;stroke-width:2"/><circle cx="${cx}" cy="${cy}" r="${f1(r * .4)}" class="s-${c || "teal"}" style="fill:#123a4a;stroke-width:1.2"/>`,
+  ab: (x, y, s, c) => `<path class="ln s-${c || "amber"}" style="stroke-width:${f1(Math.max(2, s * .16))}" d="M${x} ${f1(y + s)}V${f1(y + s * .45)}L${f1(x - s * .38)} ${y}M${x} ${f1(y + s * .45)}L${f1(x + s * .38)} ${y}"/>`,
+  person: (x, y, s, c, op) => `<g class="f-${c}"${op ? ` opacity="${op}"` : ""}><circle cx="${x}" cy="${y}" r="${f1(s * .24)}"/><path d="M${f1(x - s * .34)} ${f1(y + s)}v${f1(-s * .32)}a${f1(s * .34)} ${f1(s * .34)} 0 0 1 ${f1(s * .68)} 0v${f1(s * .32)}z"/></g>`,
+  /* a small tag: mono label on a tinted pill */
+  tag: (x, y, s, c, w) => `<rect x="${x}" y="${y - 14}" width="${w || Math.round(s.length * 8.3 + 16)}" height="20" rx="10" class="f-${c}" opacity=".18"/>` + fx.t(x + 8, y, s, "tk", c)
+};
+
+/* ===== studio =====
+   For people who can edit this page: each world offers its image prompt (block 1) to copy and takes the finished picture
+   back by paste, drop or upload. A picture is cut to 16:9 and stored with the page (two sizes as assets, their
+   ids in the shared collection "pics", one document per slide), after which it shows for every viewer.
+   Other viewers never see these controls. Opening the page with #studio switches Studio on by hand; where the
+   page has no storage (a plain web host, a file opened from disk), a picture stays in the tab until reload.
+   "export pictures (.zip)" on the console saves every picture, in both sizes, in the folder PICDIR. */
+const CAP = {db: null, assets: null, dl: null};
+let PREFIX_ON = true, SSTAT = null, UNDO = null, PICKN = 0, PDN = 0, QUEUE = Promise.resolve(), remoteKey = JSON.stringify(REMOTE), dragT = 0;
+try{ PREFIX_ON = localStorage.getItem(KEY + "-prefix") !== "0"; }catch(e){}
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+const PASTEKEY = MAC ? "⌘V" : "Ctrl+V", COPYKEY = MAC ? "⌘C" : "Ctrl+C";
+const FIX_PHRASE = 'Fix only the label "…" so it reads exactly "…". Change nothing else.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function promptText(n){
+  const p = PROMPTS[n - 1];
+  return (PREFIX_ON && n > 1 ? PROMPT_PREFIX + "\n\n" : "") + PROMPT_STYLE + "\n\n" + p.scene + "\n\n" + p.labels;
+}
+function nextEmpty(from){   // the first slide after `from` that has no picture, wrapping round; 0 when all are in
+  for(let i = 1; i <= S.length; i++){ const n = (from + i - 1) % S.length + 1; if(!picOf(n)) return n; }
+  return 0;
+}
+function tell(msg, kind){
+  SSTAT = {msg, kind: kind || ""};
+  if(VIEW === "world") syncStudio(); else setReadout(msg);
+}
+function syncStudio(){
+  const el = $("#sstat"); if(!el) return;
+  const has = !!picOf(CUR);
+  const st = SSTAT || {msg: has ? "Picture in place. Paste or drop a new one to replace it." : `No picture yet: paste it (${PASTEKEY}), drop the file here, or upload.`, kind: ""};
+  el.textContent = st.msg; el.title = st.msg; el.className = "sstat" + (st.kind ? " " + st.kind : "");
+  const u = $("#btnUndo"); if(u) u.hidden = !(UNDO && UNDO.n === CUR && CAP.db);
+  const nx = $("#btnNextCopy"), n = has ? nextEmpty(CUR) : 0;
+  if(nx){ nx.hidden = !n; if(n) nx.textContent = `Next: copy prompt ${pad(n)} ›`; }
+  const cp = $("#btnCopy"); if(cp) cp.classList.toggle("hot", !n);
+}
+function redrawPics(){
+  if(VIEW === "console"){
+    const a = document.activeElement, f = a && a.classList && a.classList.contains("tile") ? a.dataset.id : null;
+    renderConsole();
+    if(f){ const t = $(`.tile[data-id="${f}"]`); if(t) t.focus({preventScroll: true}); }
+    if(SSTAT) setReadout(SSTAT.msg);
+  } else {
+    const vp = $("#vp"); if(vp){ vp.innerHTML = ""; vp.append(screenNode(CUR, true)); }
+    syncStudio();
+  }
+}
+
+/* --- prompts --- */
+function copyText(text){   // call from a click or a key press; resolves true when the text is on the clipboard
+  const legacy = () => {
+    try{
+      const back = document.activeElement, t = h("textarea", {readonly: true, tabindex: "-1", "aria-hidden": "true"});
+      Object.assign(t.style, {position: "fixed", left: "0", top: "0", width: "1px", height: "1px", opacity: "0"});
+      t.value = text; (document.querySelector("dialog[open]") || document.body).append(t); t.select();
+      const ok = document.execCommand("copy"); t.remove();
+      if(back && back.focus) back.focus({preventScroll: true});
+      return !!ok;
+    }catch(e){ return false; }
+  };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, legacy); }catch(e){}
+  return Promise.resolve(legacy());
+}
+const refHint = n => /reference/i.test(PROMPTS[n - 1].note) ? " Attach your reference image in the image chat." : "";
+function copyPrompt(n){
+  copyText(promptText(n)).then(ok => { if(ok) tell(`Prompt ${pad(n)} copied.` + refHint(n), "good"); else openPrompt(n, true); });
+}
+function copyNext(){
+  const n = nextEmpty(CUR);
+  if(!n){ tell(`All ${S.length} pictures are in.`, "good"); return; }
+  copyText(promptText(n)).then(ok => {
+    go("world-" + pad(n));
+    if(ok) tell(`Prompt ${pad(n)} copied.` + refHint(n), "good"); else openPrompt(n, true);
+  });
+}
+function openPrompt(n, blocked){
+  const d = $("#pd"); if(!d || !d.showModal) return;
+  PDN = n;
+  $("#pdT").textContent = `Prompt ${pad(n)} · ${S[n - 1].name}`;
+  const note = $("#pdN"), p = PROMPTS[n - 1];
+  note.textContent = blocked ? `Copying is blocked in this view. Select the text and press ${COPYKEY}.` : "Check: " + (p.note ? p.note + " " : "") + CHECK_ALL;
+  note.className = blocked ? "bad" : "";
+  $("#pdP").checked = PREFIX_ON;
+  $("#pdX").value = promptText(n);
+  if(!d.open) d.showModal();
+  if(blocked){ const x = $("#pdX"); x.focus(); x.select(); }
+}
+function buildDialog(){
+  const d = h("dialog", {class: "pd", id: "pd", "aria-labelledby": "pdT"},
+    h("h2", {id: "pdT"}),
+    h("p", {id: "pdN"}),
+    h("textarea", {id: "pdX", readonly: true, spellcheck: "false", "aria-label": "Image prompt"}),
+    h("label", null, h("input", {type: "checkbox", id: "pdP"}),
+      h("span", null, `Start with “${PROMPT_PREFIX}” For slides 02–${pad(S.length)}, when the whole series runs in one chat.`)),
+    h("div", {class: "drow"},
+      h("button", {class: "btn hot", type: "button", id: "pdC"}, "Copy prompt"),
+      h("button", {class: "btn", type: "button", id: "pdF"}, "Copy label-fix phrase"),
+      h("span", {class: "spacer"}),
+      h("button", {class: "btn", type: "button", id: "pdK"}, "Close")),
+    h("ul", null,
+      h("li", null, "A label is misspelled: paste the label-fix phrase into the same chat and fill in its two blanks."),
+      h("li", null, "The image generator refuses the scene: send the same prompt again."),
+      h("li", null, "A character looks like one from a known cartoon, film or game: regenerate, do not edit."),
+      h("li", null, "Download the picture in full size, then drop the file on the picture, or upload it.")));
+  document.body.append(d);
+  const blocked = () => { const x = $("#pdX"), n = $("#pdN"); n.textContent = `Copying is blocked in this view. Select the text and press ${COPYKEY}.`; n.className = "bad"; x.focus(); x.select(); };
+  $("#pdP").addEventListener("change", e => {
+    PREFIX_ON = e.target.checked;
+    try{ localStorage.setItem(KEY + "-prefix", PREFIX_ON ? "1" : "0"); }catch(err){}
+    $("#pdX").value = promptText(PDN);
+  });
+  $("#pdC").addEventListener("click", () => copyText(promptText(PDN)).then(ok => { if(!ok){ blocked(); return; } d.close(); tell(`Prompt ${pad(PDN)} copied.` + refHint(PDN), "good"); }));
+  $("#pdF").addEventListener("click", () => copyText(FIX_PHRASE).then(ok => { if(!ok){ $("#pdX").value = FIX_PHRASE; blocked(); return; } const n = $("#pdN"); n.textContent = "Label-fix phrase copied. Paste it into the same image chat and fill in the two blanks."; n.className = ""; }));
+  $("#pdK").addEventListener("click", () => d.close());
+}
+
+/* --- pictures --- */
+function loadPicture(blob){
+  const viaImg = () => new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("not an image")); };
+    im.src = u;
+  });
+  return window.createImageBitmap ? createImageBitmap(blob).catch(viaImg) : viaImg();
+}
+async function cutPicture(blob){   // centre-crop to 16:9, then two JPEGs: up to 1920 px wide and up to 640 px wide
+  const im = await loadPicture(blob), w = im.width, hgt = im.height;
+  if(!w || !hgt) throw new Error("not an image");
+  let cw = w, ch = Math.round(w * 9 / 16);
+  if(ch > hgt){ ch = hgt; cw = Math.round(hgt * 16 / 9); }
+  const sx = Math.round((w - cw) / 2), sy = Math.round((hgt - ch) / 2);
+  const cut = (tw, q) => new Promise((res, rej) => {
+    const c = document.createElement("canvas"); c.width = tw; c.height = Math.round(tw * 9 / 16);
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(im, sx, sy, cw, ch, 0, 0, c.width, c.height);
+    c.toBlob(b => b ? res(b) : rej(new Error("not an image")), "image/jpeg", q);
+  });
+  const large = await cut(Math.min(1920, cw), 0.86), small = await cut(Math.min(640, cw), 0.82);
+  if(im.close) im.close();
+  return {large, small, w, h: hgt, offRatio: Math.abs(w / hgt - 16 / 9) > 0.04};
+}
+function why(e){
+  const c = e && e.code;
+  if(e && e.message === "not an image") return "that file is not a picture.";
+  if(c === "too_large") return "the file is too large.";
+  if(c === "unsupported_type") return "this file type is not accepted.";
+  if(c === "quota_or_state" || c === "quota_exceeded") return "the page's storage is full.";
+  if(c === "rate_limited" || c === "resource_exhausted") return "too many requests, wait a moment and try again.";
+  if(c === "upstream_auth") return "reload the page or sign in again.";
+  if(c === "invalid_argument") return "this view has no edit rights on the page.";
+  if(c === "not_granted" || c === "capability_disabled" || c === "capability_removed" || c === "revoked") return "saving is not available in this view.";
+  return "try again.";
+}
+async function putAsset(blob){
+  try{ return await CAP.assets.upload(blob, {type: "image/jpeg"}); }
+  catch(e){ if(!e || e.code !== "store_unavailable") throw e; await sleep(900); return await CAP.assets.upload(blob, {type: "image/jpeg"}); }
+}
+function cachePics(){ try{ localStorage.setItem(KEY + "-pics", JSON.stringify(REMOTE)); }catch(e){} }
+function setPicture(n, file){ QUEUE = QUEUE.then(() => savePicture(n, file)).catch(() => {}); }   // one picture at a time
+async function savePicture(n, file){
+  const tag = pad(n), before = LOCAL[n] || null;
+  let p;
+  try{ tell(`Preparing picture ${tag}…`); p = await cutPicture(file); }
+  catch(e){ tell(`Picture ${tag}: ${why(e)}`, "bad"); return; }
+  LOCAL[n] = {l: URL.createObjectURL(p.large), s: URL.createObjectURL(p.small)};
+  LOCALB[n] = {large: p.large, small: p.small};
+  redrawPics();
+  const flag = p.w < 1600 ? ` Only ${p.w} px wide: the full-size download gives a sharper slide.` : p.offRatio ? " Not 16:9, so its edges were cropped." : "";
+  if(!(CAP.db && CAP.assets)){
+    if(hasHost()) tell(`Picture ${tag} is shown in this tab only: saving is not available in this view.`, "bad");
+    else tell(`Picture ${tag} is in this tab only. Before you leave: Console → “export pictures (.zip)”.` + flag, "warn");
+    return;
+  }
+  try{
+    tell(`Saving picture ${tag}…`);
+    const a = await putAsset(p.large), b = await putAsset(p.small);
+    const prev = REMOTE[n] ? Object.assign({}, REMOTE[n]) : null, row = {l: a.id, s: b.id, w: p.w, h: p.h};
+    await CAP.db.doc("pics/" + tag).set(Object.assign({at: Date.now()}, row));
+    REMOTE = Object.assign({}, REMOTE, {[n]: row}); remoteKey = ""; cachePics();
+    UNDO = {n, prev, before};
+    tell(`Picture ${tag} saved · ${picCount()}/${S.length}.` + flag, flag ? "warn" : "good");
+  }catch(e){
+    if(before) LOCAL[n] = before; else delete LOCAL[n];
+    delete LOCALB[n];
+    redrawPics();
+    tell(`Picture ${tag} was not saved: ${why(e)}`, "bad");
+  }
+}
+function undoPicture(){   // puts back what the slide showed before the last picture saved in this tab
+  const u = UNDO; if(!u || !CAP.db) return;
+  UNDO = null;
+  const ref = CAP.db.doc("pics/" + pad(u.n));
+  QUEUE = QUEUE.then(() => u.prev ? ref.set(Object.assign({at: Date.now()}, u.prev)) : ref.delete()).then(() => {
+    if(u.before) LOCAL[u.n] = u.before; else delete LOCAL[u.n];
+    const m = Object.assign({}, REMOTE); if(u.prev) m[u.n] = u.prev; else delete m[u.n];
+    REMOTE = m; remoteKey = ""; cachePics(); redrawPics();
+    tell(`Picture ${pad(u.n)}: the change is undone.`, "good");
+  }).catch(e => { tell("Could not undo: " + why(e), "bad"); });
+}
+/* --- export: every picture in one zip, in the folder PICDIR, for hosting the page outside Claude ---
+   Works in a Claude artifact through the downloads capability and on a plain web host through a normal download. */
+const CRC = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files){   // files: [{name, data: Uint8Array}] -> Blob; stored without compression, JPEGs are compressed already
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0, csize = 0;
+  for(const f of files){
+    const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, name.length, true);
+    parts.push(lh, name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(ch, name); csize += 46 + name.length;
+    off += 30 + name.length + n;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end], {type: "application/zip"});
+}
+const canExport = () => !!CAP.dl || !hasHost();
+async function exportPics(){
+  const files = [], miss = [];
+  tell("Collecting pictures…");
+  for(let n = 1; n <= S.length; n++){
+    const p = picOf(n); if(!p) continue;
+    try{
+      const pair = LOCALB[n] ? [LOCALB[n].large, LOCALB[n].small]
+        : await Promise.all([p.l, p.s].map(u => fetch(u).then(r => { if(!r.ok) throw new Error("fetch"); return r.blob(); })));
+      files.push({name: `${PICDIR}slide-${pad(n)}-1920.jpg`, data: new Uint8Array(await pair[0].arrayBuffer())},
+                 {name: `${PICDIR}slide-${pad(n)}-640.jpg`, data: new Uint8Array(await pair[1].arrayBuffer())});
+    }catch(e){ miss.push(pad(n)); }
+  }
+  if(!files.length){ tell("No pictures could be read for the export.", "bad"); return; }
+  const zip = zipStore(files), name = KEY + "-slides.zip";
+  try{
+    if(CAP.dl) await CAP.dl.save({filename: name, data: zip});
+    else if(!hasHost()){ const u = URL.createObjectURL(zip), a = h("a", {href: u, download: name}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000); }
+    else { tell("Saving files is not available in this view.", "bad"); return; }
+    tell(`${files.length / 2} picture${files.length === 2 ? "" : "s"} exported as ${name}. Unzip it beside this page: it looks for the pictures in ${PICDIR}` + (miss.length ? " Not included: " + miss.join(", ") + "." : ""), miss.length ? "warn" : "good");
+  }catch(e){ tell(e && e.code === "declined" ? "Export cancelled." : "Could not export: " + why(e), "bad"); }
+}
+function pickFile(n){ const inp = $("#pick"); if(!inp) return; PICKN = n; inp.value = ""; inp.click(); }
+$("#pick").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if(f && PICKN) setPicture(PICKN, f); });
+document.addEventListener("paste", e => {
+  if(!STUDIO || document.querySelector("dialog[open]")) return;
+  const dt = e.clipboardData; if(!dt) return;
+  let f = null;
+  for(const it of Array.from(dt.items || [])) if(it.kind === "file" && /^image\//.test(it.type)){ f = it.getAsFile(); break; }
+  if(!f) f = Array.from(dt.files || []).find(x => /^image\//.test(x.type)) || null;
+  if(!f) return;
+  e.preventDefault();
+  if(VIEW === "world") setPicture(CUR, f); else setReadout("Open a screen first, then paste its picture.");
+});
+const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0;
+document.addEventListener("dragover", e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault();
+  if(!STUDIO) return;
+  e.dataTransfer.dropEffect = "copy"; document.body.dataset.drag = "1";
+  clearTimeout(dragT); dragT = setTimeout(() => { document.body.dataset.drag = "0"; }, 200);
+});
+document.addEventListener("drop", e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault(); document.body.dataset.drag = "0";
+  if(!STUDIO) return;
+  const f = Array.from(e.dataTransfer.files || []).find(x => /^image\//.test(x.type));
+  const tile = VIEW === "console" && e.target && e.target.closest ? e.target.closest(".tile") : null;
+  if(!f) tell("That file is not a picture.", "bad");
+  else if(VIEW === "world") setPicture(CUR, f);
+  else if(tile) setPicture(+tile.dataset.id, f);
+  else setReadout("Drop the picture on a screen, or open a screen and paste it.");
+});
+
+/* --- the page's storage --- */
+function watchPics(){
+  try{
+    CAP.db.collection("pics").onSnapshot(snap => {
+      const m = {};
+      for(const d of snap.docs){ const n = parseInt(d.id, 10), v = keepPic(d.data()); if(v && n >= 1 && n <= S.length) m[n] = v; }
+      const key = JSON.stringify(m);
+      if(key === remoteKey) return;
+      remoteKey = key; REMOTE = m; cachePics(); redrawPics();
+    }, () => {});
+  }catch(e){}
+}
+function enableStudio(byHand){
+  if(STUDIO_OK) return;
+  STUDIO_OK = true;
+  let pref = null; try{ pref = localStorage.getItem(KEY + "-studio"); }catch(e){}
+  STUDIO = byHand || pref !== "0";
+  document.body.dataset.studio = STUDIO ? "1" : "0";
+  render();
+}
+function toggleStudio(){
+  STUDIO = !STUDIO; SSTAT = null;
+  try{ localStorage.setItem(KEY + "-studio", STUDIO ? "1" : "0"); }catch(e){}
+  document.body.dataset.studio = STUDIO ? "1" : "0";
+  render();
+  const b = $("#btnStudio"); if(b) b.focus({preventScroll: true});
+}
+async function initStore(){
+  if(location.hash === "#studio") enableStudio(true);
+  for(let i = 0; i < 25 && !hasHost(); i++) await sleep(200);
+  if(!hasHost()) return;
+  const use = name => Promise.resolve().then(() => window.claude.use(name)).catch(() => null);
+  const [db, assets, dl] = await Promise.all([use("db"), use("assets"), use("downloads")]);
+  CAP.db = db || null; CAP.assets = assets || null; CAP.dl = dl || null;
+  if(CAP.db) watchPics();
+  if(STUDIO_OK) render(); else if(CAP.assets) enableStudio();
+}
+
+/* ===== routing ===== */
+function parseHash(){
+  const w = /^world-(\d{2})$/.exec((location.hash || "").replace(/^#/, ""));
+  if(w){ const id = +w[1]; if(id >= 1 && id <= S.length) return {view: "world", id}; }
+  return {view: "console", id: 0};
+}
+function render(){
+  document.body.dataset.view = VIEW;
+  for(const name of ["console", "world"]) $("#" + name).hidden = name !== VIEW;
+  if(VIEW === "console") renderConsole(); else renderWorld();
+}
+function route(force){
+  const key = location.hash || "#console";
+  if(!force && key === lastRouted) return;
+  lastRouted = key; SSTAT = null;
+  const prev = CUR, r = parseHash();
+  VIEW = r.view; CUR = r.id;
+  if(VIEW === "world"){ VISITED.add(CUR); saveVisited(); STEP = STEPMODE ? 0 : S[CUR - 1].boxes.length + 2; }
+  else {
+    if(PIC){ PIC = false; document.body.dataset.pic = "0"; }
+    if(DEEP){ DEEP = false; document.body.dataset.deep = "0"; }
+  }
+  render();
+  window.scrollTo(0, 0);
+  if(VIEW === "console"){ const back = $(`.tile[data-id="${prev}"]`); if(back && force !== "init") back.focus({preventScroll: true}); }
+  else { const h1 = $("#world h1"); if(h1 && !PIC && !DEEP) h1.focus({preventScroll: true}); else { const vp = $(DEEP ? "#btnDeep" : "#vp"); if(vp) vp.focus({preventScroll: true}); } }
+}
+function go(name){
+  const target = "#" + name;
+  if(location.hash === target || (name === "console" && !location.hash)){ route(true); return; }
+  location.hash = name;
+  route();
+}
+window.addEventListener("hashchange", () => route());
+
+/* ===== entering a world ===== */
+function stageRect(){
+  if(document.documentElement.dataset.mode === "stage") return $("#stage").getBoundingClientRect();
+  return {left: 0, top: 0, width: window.innerWidth, height: window.innerHeight};
+}
+let entering = false;
+function enterWorld(n, from){
+  const name = "world-" + pad(n);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce || !from || entering){ go(name); return; }
+  entering = true;
+  const r = (from.querySelector(".scr") || from).getBoundingClientRect(), p = $("#gate"), R0 = stageRect();
+  p.innerHTML = ""; p.className = ""; tint(p, S[n - 1].g);
+  p.append(screenNode(n, true), h("div", {class: "rings"}), h("div", {class: "cap"}, UI.entering + " " + pad(n)));
+  Object.assign(p.style, {left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "12px"});
+  p.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    Object.assign(p.style, {left: R0.left + "px", top: R0.top + "px", width: R0.width + "px", height: R0.height + "px", borderRadius: "0px"});
+  }));
+  setTimeout(() => { go(name); p.classList.add("out"); }, 640);
+  setTimeout(() => { p.hidden = true; p.className = ""; p.innerHTML = ""; entering = false; }, 1000);
+}
+
+/* ===== keyboard ===== */
+document.addEventListener("keydown", e => {
+  if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select") return;
+  const k = e.key;
+  if(VIEW === "console"){
+    const tiles = Array.from(document.querySelectorAll(".tile")), i = tiles.indexOf(document.activeElement);
+    if(i < 0) return;
+    const cols = Math.max(1, Math.round($(".grid").clientWidth / tiles[0].offsetWidth));
+    const d = k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : k === "ArrowDown" ? cols : k === "ArrowUp" ? -cols : 0;
+    if(d && tiles[i + d]){ e.preventDefault(); tiles[i + d].focus(); }
+    return;
+  }
+  if(k === "Escape"){ if(DEEP) setDeep(false); else go("console"); }
+  else if(k === "ArrowRight" || k === "PageDown" || (k === " " && tag !== "button")){ e.preventDefault(); forward(); }
+  else if(k === "ArrowLeft" || k === "PageUp"){ e.preventDefault(); backward(); }
+  else if(k === "f" || k === "F" || k === "а" || k === "А"){ togglePic(); }
+  else if(k === "d" || k === "D" || k === "в" || k === "В"){ toggleDeep(); }
+  else if(k === "s" || k === "S" || k === "ы" || k === "Ы"){ toggleStep(); }
+  else if(STUDIO && !PIC && (k === "c" || k === "C" || k === "с" || k === "С")){ copyPrompt(CUR); }
+  else if(STUDIO && !PIC && (k === "n" || k === "N" || k === "т" || k === "Т")){ copyNext(); }
+});
+
+/* ===== fit the stage ===== */
+let MODE = "";
+function fit(){
+  const d = document.documentElement, w = window.innerWidth, hh = window.innerHeight;
+  const stage = w >= 1000 && hh > 0 && w / hh >= 1.2, mode = stage ? "stage" : "flow";
+  d.dataset.mode = mode;
+  if(stage) d.style.setProperty("--k", Math.min(w / 1280, hh / 720).toFixed(4));
+  if(MODE && mode !== MODE && !PROBLEMS.length){ MODE = mode; if(VIEW === "console") fitGrid(); else fitWorld(); }
+  MODE = mode;
+}
+
+/* ===== check block 1, then start ===== */
+function checkData(){
+  const bad = [];
+  if(typeof PICDIR !== "string" || !/^([A-Za-z0-9_-][A-Za-z0-9._-]*\/)+$/.test(PICDIR)) bad.push('PICDIR names a folder beside this page and ends with "/", like "slides/".');
+  if(PROMPTS.length !== S.length) bad.push(`PROMPTS has ${PROMPTS.length} entries for ${S.length} worlds: one prompt per world, in the same order.`);
+  for(const k in R){ const r = R[k]; if(!Array.isArray(r) || !r[0] || !/^https:\/\//.test(r[1] || "") || !UI.kinds[r[2]]) bad.push(`Source "${k}" needs [label, https address, kind from UI.kinds, mark, full reference].`);
+    else if(r[5] && !(Array.isArray(r[5]) && r[5].every(x => Array.isArray(x) && x[0] && /^https:\/\//.test(x[1] || "")))) bad.push(`Source "${k}": the sixth item lists further links as [[label, https address], ...].`); }
+  S.forEach((s, i) => {
+    const n = "World " + pad(i + 1) + ": ";
+    if(!G[s.g]) bad.push(n + `group "${s.g}" is not in G.`);
+    if(["flow", "set", "vs"].indexOf(s.kind) < 0) bad.push(n + `kind is "${s.kind}"; use flow, set or vs.`);
+    if(!Array.isArray(s.boxes) || s.boxes.length < 2 || s.boxes.length > 6) bad.push(n + "boxes takes 2 to 6 items.");
+    else if(s.kind === "vs" && s.boxes.length !== 2) bad.push(n + "a vs scheme takes exactly 2 boxes.");
+    if(!Array.isArray(s.rem) || s.rem.length !== 2) bad.push(n + "rem is [number or phrase, why it matters].");
+    if(!s.name || !s.idea || !s.ask) bad.push(n + "name, idea and ask are all needed.");
+    (s.src || []).forEach(k => { if(!R[k]) bad.push(n + `source "${k}" is not in R.`); });
+    if(!Array.isArray(s.src)) bad.push(n + "src is a list of keys from R; use [] for none.");
+    const d = s.deep;
+    if(!d || !d.title) bad.push(n + "deep needs a title.");
+    else if(!d.refs && (typeof FIG[d.fig] !== "function" || !d.cap || !Array.isArray(d.notes))) bad.push(n + "deep needs fig (a key of FIG), cap and notes, or refs: true.");
+  });
+  PROMPTS.forEach((p, i) => { if(!p || typeof p.scene !== "string" || typeof p.labels !== "string" || typeof p.note !== "string") bad.push("Prompt " + pad(i + 1) + " needs scene, labels and note."); });
+  return bad;
+}
+const PROBLEMS = checkData();
+window.addEventListener("resize", fit);
+fit();
+if(PROBLEMS.length){
+  $("#console").append(h("div", {class: "oops"}, h("h1", null, "The lesson data needs fixing"), h("ul", null, PROBLEMS.slice(0, 14).map(p => h("li", null, p)))));
+} else {
+  buildDialog();
+  route("init");
+  probeFiles();
+  initStore();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if(VIEW === "console") fitGrid(); else fitWorld(); });
+}
+</script>
+</body>
+</html>
