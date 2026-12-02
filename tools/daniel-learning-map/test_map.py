@@ -85,6 +85,11 @@ with sync_playwright() as p:
     ov = pg.evaluate(OVERLAPS)
     check(not ov['overlaps'], f"no stop or unit name sits on another: {ov['overlaps']}")
     check(not ov['outside'], f"the whole map fits inside the card: {ov['outside']}")
+    # the school's maps are nowhere on the page
+    links = pg.evaluate("() => [...document.querySelectorAll('a[href]')].map(a => a.href)")
+    check(not [u for u in links if 'goals-map' in u], f"nothing links to a Science Map: {[u for u in links if 'goals-map' in u]}")
+    check(pg.locator('.gchip').count() == 0, 'no goal chips in the unit cards')
+
     # the same layout on every visit
     pos1 = pg.evaluate("() => DATA.nodes.map(n => [Math.round(n.x), Math.round(n.y)])")
     pg.reload(); pg.wait_for_function('window.__S && window.__S().settled'); pg.wait_for_timeout(700)
@@ -104,8 +109,9 @@ with sync_playwright() as p:
     # ---------------- panels ----------------
     pg.evaluate("select('node', 'U3.I1')")
     txt = pg.locator('#panelBody').inner_text()
-    check('One cell = one factory' in txt and 'Lesson:' in txt and 'question 9 of 9' in txt and 'U1.K1' in txt,
-          'a stop shows its text, lesson, review question and nearest goal')
+    check('One cell = one factory' in txt and 'Lesson:' in txt and 'question 9 of 9' in txt,
+          'a stop shows its text, its lesson and its review question')
+    check('Nearest goal' not in txt, 'and no nearest goal: this map does not point at the school maps')
     href = pg.locator('#panelBody a.lnk').first.get_attribute('href')
     check(href.endswith('materials/dna-slides.pdf#page=2'), f'its badge opens the right slide: {href}')
     pg.screenshot(path=str(SHOTS / 'panel-stop.png'))

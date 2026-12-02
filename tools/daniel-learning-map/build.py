@@ -38,6 +38,14 @@ MAT = SITE + 'materials/'
 # the units are read first. The toolbar button shows them.
 BRIDGES_ON_AT_START = False
 
+# The nearest goal on the school's Science Maps is NOT shown (Oksana, 2 Dec 2026):
+# this map belongs to one student taught one-on-one, and it has no business
+# sending him off to the maps of the Meridian classroom courses. Which goal each
+# stop sits nearest to is still recorded in the data below, because it is useful
+# for planning; setting this to True puts it back on the page, in the stop panel
+# and in the unit cards, with links to those maps.
+SHOW_NEAREST_GOALS = False
+
 # The Copy the Code Simulator was started and not finished. Put here the number
 # of the last screen reached in class (3..15) and the stops up to it are drawn
 # as covered, the rest as still ahead. None = not known: the whole unit is drawn
@@ -144,11 +152,15 @@ R_OLALDE = L('Olalde et al. 2014: the blood attributed to Louis XVI',
 
 # ---------------------------------------------------------------------------
 # Goal names are read from the two Science Map generators, so a "nearest goal"
-# always carries the name that map shows.
+# carries the name that map shows. While the goals are hidden the names are not
+# needed, and a missing generator is then not an error: the codes are still
+# checked for their shape.
 # ---------------------------------------------------------------------------
 
 
 def kid_labels(path):
+    if not path.exists() and not SHOW_NEAREST_GOALS:
+        return {}
     src = path.read_text(encoding='utf-8')
     m = re.search(r'^KID = (\{.*?^\})', src, re.S | re.M)
     return ast.literal_eval(m.group(1))
@@ -165,8 +177,9 @@ J, S_ = '11–14', '15–18'     # the two maps a nearest goal can sit on
 # Stops.
 # id     = U<unit>.<I|S|M><n>   I = idea, S = story, M = move (a task in the lesson)
 # at     = slide (or simulator screen) where it was covered; (first, last) for a run
-# goal   = the nearest goal on a Science Map, or None. "Nearest" is a signpost for
-#          the teacher, not a claim that the goal has been reached.
+# goal   = the nearest goal on a Science Map, or None. A note for planning: it is
+#          not a claim that the goal has been reached, and it is not on the page
+#          unless SHOW_NEAREST_GOALS is on.
 # review = number of the review-quiz question that came back to this stop
 # ---------------------------------------------------------------------------
 nodes = []
@@ -194,7 +207,11 @@ def N(id_, emoji, label, formal, lesson, at, text, goal=None, review=None, extra
     g = None
     if goal:
         gmap, code = goal
-        g = {'map': gmap, 'code': code, 'name': GOAL_NAMES[gmap][code].replace("'", '’'), 'u': GOAL_PAGES[gmap]}
+        names = GOAL_NAMES[gmap]
+        assert re.match(r'^U\d+\.[KAC]\d+$', code), f'{id_}: bad goal code {code}'
+        assert not names or code in names, f'{id_}: no goal {code} on the {gmap} map'
+        if SHOW_NEAREST_GOALS:
+            g = {'map': gmap, 'code': code, 'name': names[code].replace("'", '’'), 'u': GOAL_PAGES[gmap]}
     nodes.append({'id': id_, 'unit': unit, 'kind': kind, 'emoji': emoji, 'label': label, 'formal': formal,
                   'lesson': lesson, 'where': where, 'text': text, 'goal': g, 'review': review,
                   'status': status, 'links': links})
@@ -750,6 +767,14 @@ about = f'''
 </section>'''
 
 
+def goal_row(u):
+    """The nearest goals of a unit, as chips linking to the Science Map they sit on.
+    Nothing at all while SHOW_NEAREST_GOALS is off."""
+    if not SHOW_NEAREST_GOALS:
+        return ''
+    return f'\n        <dt>Nearest goals</dt><dd class="gchips">{goal_chips(u)}</dd>'
+
+
 def goal_chips(u):
     seen, out = set(), []
     for n in nodes:
@@ -783,18 +808,19 @@ for u, info in UNITS.items():
       <p class="usum">{esc(info['sum'])}</p>
       <dl class="umeta">
         <dt>Stops</dt><dd>{len(mine)}: {', '.join(parts)}</dd>
-        <dt>Built from</dt><dd>{built}</dd>
-        <dt>Nearest goals</dt><dd class="gchips">{goal_chips(u)}</dd>
+        <dt>Built from</dt><dd>{built}</dd>{goal_row(u)}
       </dl>
       <button class="ghost ushow" type="button" data-unit="{u}">Show on the map</button>
     </article>''')
 
+goals_note = ('' if not SHOW_NEAREST_GOALS else
+              ' “Nearest goals” point to the closest learning goal on the Science Maps. They are signposts,'
+              ' not a checklist: they show where a unit sits next to the school’s own goals.')
+
 units_html = f'''
 <section class="sec" id="unitsSec">
   <h2>{word(len(UNITS)).capitalize()} units, formed from what was covered</h2>
-  <p class="sub">Each unit has a question, and every stop in it helps to answer that question. “Nearest goals”
-  point to the closest learning goal on the Science Maps. They are signposts, not a checklist: they show where
-  a unit sits next to the school’s own goals.</p>
+  <p class="sub">Each unit has a question, and every stop in it helps to answer that question.{goals_note}</p>
   <div class="ucards">{''.join(cards)}
   </div>
 </section>'''
@@ -821,8 +847,7 @@ matrix = f'''
     <tbody>{''.join(rows)}</tbody>
     <tfoot><tr><th scope="row">All lessons</th>{totals}<td class="mtot">{len(nodes)}</td></tr></tfoot>
   </table></div>
-  <p class="foot">Stops from What DNA Remembers and from the review quiz carry no slide badge: those two decks are not on this site.
-  See also the <a href="{GOAL_PAGES[J]}">Science Map 11–14</a> and the <a href="{GOAL_PAGES[S_]}">Science Map 15–18</a>.</p>
+  <p class="foot">Stops from What DNA Remembers and from the review quiz carry no slide badge: those two decks are not on this site.</p>
 </section>'''
 
 # ---------------------------------------------------------------------------
