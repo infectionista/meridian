@@ -1,0 +1,111 @@
+{
+ "subject": "School Math",
+ "ages": "11–14",
+ "note": "Goals only, taken from the School Math mastery sheet. Student names, scores, habits of work and attendance are deliberately not copied: this repository is public.",
+ "units": [
+  {
+   "n": 1,
+   "term": "Trimester 1",
+   "topic": "Numbers, Equations & Proportion",
+   "goals": [
+    {
+     "code": "M1.K1",
+     "strand": "K",
+     "text": "Rational numbers. Knows how fractions, decimals and negative numbers relate; converts fraction ↔ decimal; knows the rules for all four operations, including signs.",
+     "evidence": "quiz"
+    },
+    {
+     "code": "M1.K2",
+     "strand": "K",
+     "text": "Equations & proportions. Knows an equation vs. an identity, the balance principle and equivalent transformations; knows a proportion as the equality of two ratios.",
+     "evidence": "quiz"
+    },
+    {
+     "code": "M1.K3",
+     "strand": "K",
+     "text": "Systems & similarity. Knows that a system's solution is a pair (x, y), the intersection point; reads and plots coordinates; knows that similar figures have equal angles and proportional sides. Uses the EN terms correctly.",
+     "evidence": "graph tasks, vocabulary check"
+    },
+    {
+     "code": "M1.A1",
+     "strand": "A",
+     "text": "Calculates multi-step expressions with mixed fractions, decimals and negatives without sign or conversion errors.",
+     "evidence": "Timed mixed-practice set; correcting own errors"
+    },
+    {
+     "code": "M1.A2",
+     "strand": "A",
+     "text": "Solves linear equations with brackets, x on both sides and fractional coefficients; solves proportion word problems (scale, recipes, speed).",
+     "evidence": "Equation bank: highest level solved independently"
+    },
+    {
+     "code": "M1.C1",
+     "strand": "C",
+     "text": "Writes an original word problem that leads to an equation or system, with a worked solution.",
+     "evidence": ""
+    },
+    {
+     "code": "M1.C2",
+     "strand": "C",
+     "text": "Explains the algebra ↔ geometry link: shows one system as a picture and as equations, and explains why the graph method fails for non-integer answers.",
+     "evidence": ""
+    },
+    {
+     "code": "M1.C3",
+     "strand": "C",
+     "text": "Mini-investigation with proportion and similarity, e.g. finding the height of a tree or building from its shadow (Thales). Plans the method, measures and presents.",
+     "evidence": ""
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "term": "",
+   "topic": "Geometry & Measure",
+   "goals": [
+    {
+     "code": "M2.K1",
+     "strand": "K",
+     "text": "Angles and lines. Knows the angle types and the basic angle facts: angles on a line (180°), angles around a point (360°), vertically opposite angles, corresponding, alternate and co-interior angles with parallel lines, and the angle sum of a triangle. Knows the difference between a postulate and a theorem. Uses the EN terms correctly.",
+     "evidence": "quiz"
+    },
+    {
+     "code": "M2.K2",
+     "strand": "K",
+     "text": "Polygons. Knows the interior angle sum (n−2)·180° and where it comes from (splitting the polygon into triangles). Knows that exterior angles add up to 360° and what a regular polygon and a tessellation are.",
+     "evidence": "quiz"
+    },
+    {
+     "code": "M2.A1",
+     "strand": "A",
+     "text": "Finds missing angles in multi-step diagrams and justifies every step with a rule (because…, therefore…). When angles are given as expressions in x, forms an equation and solves it.",
+     "evidence": "Unseen angle problems, scored for the answer and for the justification separately"
+    },
+    {
+     "code": "M2.A2",
+     "strand": "A",
+     "text": "Calculates interior and exterior angles of any polygon and of regular polygons. Works backwards: finds the number of sides from an angle.",
+     "evidence": "Mixed problem set; \"How many sides?\" tasks"
+    },
+    {
+     "code": "M2.C1",
+     "strand": "C",
+     "text": "Builds a proof chain from known facts, e.g. why the angles of a triangle always add up to 180°, or why the polygon formula works for any n. Explains why measuring is not enough (in the Field Lab the measured sums were close to 180° but not exact).",
+     "evidence": "oral or written explanation"
+    },
+    {
+     "code": "M2.C2",
+     "strand": "C",
+     "text": "Investigates tessellations: tests which regular polygons (and which combinations) tile the plane, explains why using the angles at one vertex, and designs an original tiling pattern.",
+     "evidence": "Pattern and explanation, scored on a rubric"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "term": "",
+   "topic": "TRIZ + Mind break",
+   "goals": []
+  }
+ ]
+}

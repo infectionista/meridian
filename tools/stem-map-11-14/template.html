@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>STEM Map __AGES__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: the Science Map with a second subject on it. Same wall map — one big
+   zoomable force-graph canvas, unit chips above it, a detail panel that slides
+   in on selection — but the goals of two courses, each on its own plate, and a
+   third kind of link between them. Derived from tools/goals-map/template.html;
+   what differs is listed in this folder's README. Light white-and-lilac
+   Meridian theme, unchanged. */
+:root {
+  color-scheme: light;
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --pink-deep:   #B05684;
+  --orange-deep: #D95B12;
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--fg);
+  font-family: var(--ui); font-size: 15px; line-height: 1.55; margin: 0;
+}
+.wrap {
+  max-width: 1280px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(22px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(30px, env(safe-area-inset-bottom, 0px));
+}
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+h1 { font-size: clamp(24px, 4.6vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 0; text-wrap: balance; }
+h1 .hi { color: var(--violet); }
+.lede { margin: 8px 0 0; color: var(--fg-dim); max-width: 92ch; font-size: 14px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 8px; align-items: center; }
+#legends { margin-top: 14px; }
+/* a row with a name in front: the name keeps its own column, so chips that wrap
+   line up under the first chip instead of sliding back under the name */
+.lrow { flex-wrap: nowrap; align-items: flex-start; }
+.lchips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; flex: 1; min-width: 0; }
+.uchip {
+  font: 600 12px/1 var(--ui); border-radius: 999px; padding: 7px 12px;
+  border: 1.5px solid; cursor: pointer; background: #fff; white-space: nowrap;
+}
+.uchip.off { opacity: .3; }
+/* a unit the teacher has named but not yet written goals for */
+.uchip.soon { border-style: dashed; border-color: var(--fg-dim); color: var(--fg-dim); background: transparent; cursor: default; }
+.subj {
+  font: 800 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--fg);
+  background: none; border: 0; padding: 8px 6px 8px 0; cursor: pointer; white-space: nowrap; flex: none; width: 138px; text-align: left;
+}
+.subj:hover { color: var(--violet); }
+.subj.off { opacity: .35; }
+.uchip:focus-visible, .ghost:focus-visible, .lnk:focus-visible, .subj:focus-visible, .xlink:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.ghost {
+  font: 600 12px/1 var(--ui); color: var(--fg-dim); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+.ghost[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+#btnStem[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); }
+.rowlab { font-size: 12px; color: var(--fg-dim); flex: none; width: 138px; padding-top: 8px; }
+/* one line under the buttons: the counts, or what the chosen trail is about */
+.status { font-size: 12.5px; color: var(--fg-dim); margin: 2px 0 10px; min-height: 19px; }
+.status b { color: var(--violet); }
+
+.stage { position: relative; }
+/* Two subjects side by side make a map about twice as wide as it is tall. The
+   card is as tall as on the Science Map, but never taller than that shape needs:
+   on a tablet held upright it would otherwise be half empty. */
+#graphCard {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; height: clamp(440px, 58vw, min(72vh, 760px));
+}
+#graph { width: 100%; height: 100%; display: block; cursor: grab; -webkit-user-select: none; user-select: none; }
+#graph text { -webkit-user-select: none; user-select: none; }
+#graph:active { cursor: grabbing; }
+
+/* the two subjects, each on its own plate */
+.plate rect { fill: var(--paper); fill-opacity: .6; stroke: var(--line); stroke-width: 1.5; }
+.plate text { font: 800 21px var(--ui); letter-spacing: .15em; fill: #B4AECB; pointer-events: none; }
+
+.node { cursor: pointer; }
+.node .shape { stroke-width: 2; }
+.node text.emoji { font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.trailpath { fill: none; stroke: var(--violet); stroke-width: 5; stroke-opacity: .35; stroke-linecap: round; stroke-dasharray: 10 8; }
+.trailnum circle { fill: var(--violet); stroke: #fff; stroke-width: 1.5; }
+.trailnum text { fill: #fff; font: 700 10px var(--ui); text-anchor: middle; }
+.trailnum.done circle { fill: var(--mint-deep); }
+.node.earned .shape { stroke: var(--mint-deep) !important; stroke-width: 3.5 !important; }
+#kidDialog { position: fixed; top: 86px; right: 18px; z-index: 50; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; width: 248px;
+  box-shadow: 0 10px 30px rgba(22,25,37,.14); display: flex; flex-direction: column; gap: 8px; }
+#kidDialog b { font-size: 13px; }
+#kidDialog input { font: 500 14px var(--ui); padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--paper); color: var(--fg); }
+#kidErr { font-size: 12px; color: var(--pink-deep); min-height: 1em; }
+#kidStat { font-size: 12.5px; color: var(--mint-deep); font-weight: 700; }
+/* progress sign-in hidden, as on the Science Map (2026-11-06, Oksana's call) —
+   remove this rule on both maps to bring it back */
+#kidBtn, #kidStat, #kidDialog { display: none !important; }
+.node text.lbl  { font-family: var(--ui); font-size: 10.5px; font-weight: 600; fill: var(--fg); text-anchor: middle; pointer-events: none;
+                  paint-order: stroke; stroke: var(--paper); stroke-width: 3.5px; stroke-linejoin: round; }
+.node.dim { opacity: .14; }
+.node.sel .shape { stroke-width: 3.5; }
+.badge-link { cursor: pointer; }
+.badge-link .core { fill: var(--violet); stroke: #fff; stroke-width: 1.5; transition: fill .15s; }
+.badge-link:hover .core { fill: #5A1FD6; }
+.badge-link.k-slides .core { fill: var(--mint-deep); stroke: #fff; }
+.badge-link.k-slides .halo { stroke: var(--mint-deep); }
+.badge-link.k-slides:hover .core { fill: #086a5b; }
+.badge-link.k-reading .core { fill: var(--pink-deep); stroke: #fff; }
+.badge-link.k-reading .halo { stroke: var(--pink-deep); }
+.badge-link.k-reading:hover .core { fill: #934669; }
+.badge-link.k-assignment .core { fill: var(--orange-deep); stroke: #fff; }
+.badge-link.k-assignment .halo { stroke: var(--orange-deep); }
+.badge-link.k-assignment:hover .core { fill: #b34a0e; }
+.badge-link .halo { fill: none; stroke: var(--violet); stroke-width: 2;
+  transform-box: fill-box; transform-origin: center; animation: haloPulse 2.2s ease-out infinite; }
+@keyframes haloPulse { 0% { transform: scale(.7); opacity: .55; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
+
+.link { fill: none; stroke-linecap: round; }
+.link.unit { stroke-width: 1.6; stroke-opacity: .5; }
+.link.cross { stroke: var(--violet); stroke-width: 1.6; stroke-opacity: .55; stroke-dasharray: 5 5; }
+/* math <-> science: a dotted footpath in ink, so it reads apart from both the
+   coloured skill paths and the violet bridges */
+.link.stem { stroke: var(--fg); stroke-width: 2.3; stroke-opacity: .42; stroke-dasharray: .1 6.4; }
+.link.dim { stroke-opacity: .05; }
+.link.hot { stroke-opacity: .95; }
+.link.sel { stroke-width: 3.4; stroke-opacity: .95; }
+.linkhit { stroke: transparent; stroke-width: 14px; fill: none; cursor: pointer; }
+
+#panel {
+  position: absolute; top: 14px; right: 14px; width: 330px; max-width: calc(100% - 28px);
+  max-height: calc(100% - 28px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 10px 30px rgba(22,25,37,.10); display: none;
+}
+#panel.open { display: block; }
+#panel .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 18px; color: var(--fg-dim); cursor: pointer; line-height: 1; padding: 4px; }
+#panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 24px 8px 0; }
+.chip { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
+.chip.ink { background: var(--fg); color: #fff; }
+#panel h3 { margin: 2px 0 6px; font-size: 15px; line-height: 1.35; letter-spacing: -.01em; }
+#panel .goal { font-size: 13.5px; margin: 6px 0; }
+#panel .ev { font-size: 12px; color: var(--fg-dim); margin: 6px 0 0; }
+#panel .why { font-size: 13px; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+#panel .rsec { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+#panel .chip.stu { background: #FFF3C4; color: #7A5B00; }
+#panel table.sheet { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#panel table.sheet th { text-align: left; vertical-align: top; width: 36%; padding: 6px 8px 6px 0; color: var(--fg-dim); font-weight: 600; border-top: 1px solid var(--line); }
+#panel table.sheet td { vertical-align: top; padding: 6px 0; border-top: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; }
+#panel ol.pcs { margin: 0; padding-left: 20px; font-size: 12.5px; }
+#panel ol.pcs li { margin: 5px 0; overflow-wrap: anywhere; }
+#panel ol.pcs li.chosen { background: #FFF3C4; border-radius: 6px; padding: 4px 6px; margin-left: -6px; }
+#panel ol.pcs .mod { color: var(--fg-dim); }
+#panel ol.pcs .tick { color: #7A5B00; }
+.node .shape.student { stroke-dasharray: 4 3; }
+#panel .rsec h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--violet); }
+.lnk {
+  display: block; font: 600 13px/1.3 var(--ui); color: var(--violet); text-decoration: none;
+  background: var(--violet-soft); border: 1px solid var(--violet); border-radius: 9px;
+  padding: 9px 11px; margin: 6px 0;
+}
+.lnk:hover { background: #E7DBFF; }
+.lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
+.slot { font-size: 12.5px; color: var(--fg-dim); background: var(--paper); border: 1px dashed var(--line); border-radius: 9px; padding: 9px 11px; }
+/* a goal's meeting points with the other subject: press one to jump there */
+.xlink {
+  display: block; width: 100%; text-align: left; font: 600 13px/1.3 var(--ui); color: var(--fg);
+  background: var(--paper); border: 1px solid var(--line); border-left: 3px dotted var(--fg);
+  border-radius: 9px; padding: 8px 10px; margin: 6px 0; cursor: pointer;
+}
+.xlink:hover { border-color: var(--violet); border-left-color: var(--violet); }
+.xlink .xu { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+.xlink .xr { display: block; font-weight: 400; font-size: 12px; line-height: 1.45; color: var(--fg-dim); margin-top: 3px; }
+
+.shapekey { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--fg-dim); }
+.shapekey svg { vertical-align: -3px; margin-right: 5px; }
+
+/* module bridges: which module of one subject meets which module of the other */
+.mods { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 12px; }
+.mods h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.mods h2 .hi { color: var(--violet); }
+.mods .modlede { margin: 4px 0 8px; font-size: 13px; color: var(--fg-dim); max-width: 92ch; }
+.mrow { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+.mrow .mfrom { flex: none; width: 272px; }
+.uchip.static { cursor: default; display: inline-block; }
+.uchip.pair .cnt { font-weight: 800; margin-left: 5px; }
+.uchip.pair[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--fg); }
+#pairlist { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+#pairlist .xlink { margin: 0; height: 100%; }
+#pairlist .xlink .arrow { color: var(--fg-dim); font-weight: 400; padding: 0 4px; }
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; margin-top: 16px; }
+.foot a { color: var(--violet); font-weight: 600; }
+
+@media (max-width: 760px) {
+  #panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 48%; }
+  #graphCard { height: 70vh; }
+  .lrow { flex-wrap: wrap; }
+  .subj, .rowlab { width: 100%; padding: 2px 0; }
+  .mrow { flex-wrap: wrap; }
+  .mrow .mfrom { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">STEM · Meridian Learning World</div>
+  <h1>STEM Map <span class="hi">__AGES__</span></h1>
+  <p class="lede">Life Sciences and School Math on one map: every learning goal of both courses, and the places where they meet.
+    Solid links build skills inside a unit (Knowledge → Application → Creation). <b>Dotted dark links are math ↔ science bridges</b>:
+    one idea at work in both subjects. Bridges between units of one subject are dashed violet links: the <b>Cross-unit bridges</b> button shows or hides them.
+    Click any goal or link to read it — goals marked <b>⚡</b> already carry a trainer or reading: <b>press the ⚡ to open it</b>.
+    Pick a trail to follow one idea across both subjects. Drag to pan, scroll to zoom, drag nodes to untangle.</p>
+  <div id="legends"></div>
+  <div id="trails"></div>
+  <div class="legend">
+    <button class="ghost" id="btnStem" aria-pressed="false" type="button">Math ↔ science bridges</button>
+    <button class="ghost" id="btnCross" aria-pressed="false" type="button">Cross-unit bridges</button>
+    <button class="ghost" id="btnReset" type="button">Reset view</button>
+    __CROSSLINK__
+    <button class="ghost" id="kidBtn" type="button">👤 Who&rsquo;s exploring?</button>
+    <span id="kidStat"></span>
+  </div>
+  <div class="status" id="hint" aria-live="polite"></div>
+  <div id="kidDialog" hidden>
+    <b>Sign in to collect achievements</b>
+    <input id="kidName" placeholder="Your name" autocomplete="off">
+    <input id="kidCode" placeholder="Secret code" inputmode="numeric" autocomplete="off">
+    <button class="ghost" id="kidGo" type="button">Let&rsquo;s go</button>
+    <button class="ghost" id="kidOut" type="button" hidden>Sign out</button>
+    <span id="kidErr"></span>
+  </div>
+</header>
+
+<div class="stage">
+  <div id="graphCard"><svg id="graph" role="img" aria-label="Interactive map of the learning goals of Life Sciences and School Math"></svg></div>
+  <aside id="panel" aria-live="polite">
+    <button class="close" id="panelClose" type="button" aria-label="Close">×</button>
+    <div id="panelBody"></div>
+  </aside>
+</div>
+
+<div class="shapekey" id="shapekey">
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Knowledge</span>
+  <span><svg width="16" height="16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F1EAFF" stroke="#7733FF" stroke-width="2"/></svg>Application</span>
+  <span><svg width="18" height="18"><rect x="4.5" y="4.5" width="9" height="9" rx="2" fill="#F1EAFF" stroke="#7733FF" stroke-width="2" transform="rotate(45 9 9)"/></svg>Creation</span>
+  <span><svg width="36" height="10"><line x1="3" y1="5" x2="34" y2="5" stroke="#161925" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 6.2"/></svg>math ↔ science bridge</span>
+  <span><svg width="36" height="10"><line x1="2" y1="5" x2="34" y2="5" stroke="#7733FF" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="5 5"/></svg>bridge between units of one subject</span>
+  <span id="stuKey" hidden><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station — a student's own work, text unedited; its ⚡ opens the trainer built from it</span>
+  <span><b style="color:var(--violet)">⚡ trainer</b> · <b style="color:var(--mint-deep)">▶ slides</b> · <b style="color:var(--pink-deep)">≡ reading</b> · <b style="color:var(--orange-deep)">✎ assignment</b> — click the badge to open</span>
+</div>
+
+<section class="mods" id="mods" aria-label="Module bridges">
+  <h2>Module <span class="hi">bridges</span></h2>
+  <p class="modlede">Which math module meets which science module, and how many bridges join them.
+    Press a pair to see just those two modules on the map, with the bridges between them listed underneath.</p>
+  <div id="modrows"></div>
+  <div id="pairlist"></div>
+</section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+'use strict';
+
+const DATA = __DATA__;
+
+/* ---------- setup ---------- */
+
+const W = DATA.canvas.w, H = DATA.canvas.h;
+/* nodes are kept inside this box; the top margin leaves room for the plate titles */
+const BOX = { x0: 70, x1: W - 70, y0: 100, y1: H - 60 };
+const svg = d3.select('#graph').attr('viewBox', [0, 0, W, H]);
+const root = svg.append('g');
+
+const unitOn = {}; Object.keys(DATA.units).forEach(u => unitOn[u] = true);
+/* Which bridges are drawn when the page opens. Set by build.py; Reset view
+   goes back to these, not to 'on'. */
+const CROSS_DEFAULT = __CROSS_DEFAULT__;
+const STEM_DEFAULT = __STEM_DEFAULT__;
+let crossOn = CROSS_DEFAULT;
+let stemOn = STEM_DEFAULT;
+let selected = null; /* {kind:'node'|'edge', id} */
+
+const nodeById = new Map(DATA.nodes.map(n => [n.id, n]));
+const subjOf = n => DATA.units[n.unit].subject;
+DATA.edges.forEach((e, i) => { e.eid = 'e' + i; e.source = e.s; e.target = e.t; });
+
+/* ---------- forces ---------- */
+
+/* [distance, strength]. A subject bridge barely pulls: it must not drag the
+   Science Map out of the shape the class already knows. */
+const LINK = { unit: [74, .55], cross: [150, .12], stem: [340, .008] };
+
+const sim = d3.forceSimulation(DATA.nodes)
+  .force('link', d3.forceLink(DATA.edges).id(d => d.id)
+    .distance(e => LINK[e.type][0]).strength(e => LINK[e.type][1]))
+  .force('charge', d3.forceManyBody().strength(-190))
+  .force('x', d3.forceX(d => DATA.units[d.unit].ax).strength(.14))
+  .force('y', d3.forceY(d => DATA.units[d.unit].ay).strength(.14))
+  .force('collide', d3.forceCollide(34))
+  .force('rect', rectCollide());
+
+/* Rectangle collision on each node's full footprint (icon + label below),
+   so long labels can never sit on a neighbour's label or icon. */
+function rectCollide() {
+  const PADX = 8, TOP = 26, BOT = 44;
+  let nodes = [];
+  function force(alpha) {
+    const k = alpha * .8;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        const aFree = a.fx == null, bFree = b.fx == null;
+        if (!aFree && !bFree) continue;
+        const share = (aFree && bFree) ? .5 : 1;
+        if (ox < oy) {
+          const s = Math.min(ox, 40) * k * share * (dx > 0 || (dx === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vx -= s;
+          if (bFree) b.vx += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = Math.min(oy, 40) * k * share * (dy > 0 || (dy === 0 && i % 2) ? 1 : -1);
+          if (aFree) a.vy -= s;
+          if (bFree) b.vy += s;
+        }
+      }
+    }
+  }
+  force.initialize = n => nodes = n;
+  return force;
+}
+
+/* ---------- subject plates ---------- */
+
+const hwOf = n => Math.max(27, (n.lw || 54) / 2);
+const PLATE = { side: 34, top: 92, bottom: 64 };
+const plates = Object.entries(DATA.subjects).map(([key, s]) =>
+  ({ key, name: s.name, nodes: DATA.nodes.filter(n => subjOf(n) === key), x0: 0, y0: 0, x1: 0, y1: 0 }));
+const plateSel = root.append('g').selectAll('g').data(plates).join('g').attr('class', 'plate');
+plateSel.append('rect').attr('rx', 34);
+plateSel.append('text').text(p => p.name.toUpperCase());
+function drawPlates() {
+  plates.forEach(p => {
+    p.x0 = Math.min(...p.nodes.map(n => n.x - hwOf(n))) - PLATE.side;
+    p.x1 = Math.max(...p.nodes.map(n => n.x + hwOf(n))) + PLATE.side;
+    p.y0 = Math.min(...p.nodes.map(n => n.y)) - PLATE.top;
+    p.y1 = Math.max(...p.nodes.map(n => n.y)) + PLATE.bottom;
+  });
+  plateSel.select('rect').attr('x', p => p.x0).attr('y', p => p.y0)
+    .attr('width', p => p.x1 - p.x0).attr('height', p => p.y1 - p.y0);
+  plateSel.select('text').attr('x', p => p.x0 + 28).attr('y', p => p.y0 + 42);
+}
+
+/* ---------- edges ---------- */
+
+const linkG = root.append('g');
+const linkSel = linkG.selectAll('g').data(DATA.edges).join('g');
+const linkLine = linkSel.append('path')
+  .attr('class', e => 'link ' + e.type)
+  .attr('stroke', e => e.type === 'unit' ? DATA.units[nodeById.get(e.s).unit].deep : null);
+const linkHit = linkSel.append('path').attr('class', 'linkhit')
+  .on('click', (ev, e) => { ev.stopPropagation(); select('edge', e.eid); });
+const KIND_GLYPH = { trainer: '⚡', slides: '▶', reading: '≡', assignment: '✎' };
+const kGlyph = l => KIND_GLYPH[l.k] || '⚡';
+const kClass = l => 'badge-link k-' + (l.k || 'trainer');
+
+const edgeBadge = linkSel.filter(e => e.links.length)
+  .append('a')
+  .attr('href', e => e.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', e => kClass(e.links[0]))
+  .on('click', (ev, e) => { ev.stopPropagation(); PROG.mark('open', e.s); PROG.mark('open', e.t); });
+edgeBadge.append('title').text(e => 'Open: ' + e.links[0].t +
+  (e.links.length > 1 ? ` (+${e.links.length - 1} more — click the link line)` : ''));
+edgeBadge.append('circle').attr('class', 'core').attr('r', 7.5);
+edgeBadge.append('text').attr('y', 3.2).attr('text-anchor', 'middle')
+  .attr('font-size', '8.5px').attr('fill', '#fff').text(e => kGlyph(e.links[0]));
+
+const trailG = root.append('g');
+
+/* ---------- nodes ---------- */
+
+function shapeFor(g, n, deep, soft) {
+  /* student work, not a goal: amber, dashed, so nobody mistakes it for the curriculum */
+  if (n.strand === 'S') {
+    g.append('circle').attr('class', 'shape student').attr('r', 15).attr('fill', '#FFFBEA').attr('stroke', '#B8860B');
+    return;
+  }
+  if (n.strand === 'K') g.append('circle').attr('class', 'shape').attr('r', 14).attr('fill', soft).attr('stroke', deep);
+  else if (n.strand === 'A') g.append('rect').attr('class', 'shape').attr('x', -12).attr('y', -12)
+    .attr('width', 24).attr('height', 24).attr('rx', 6).attr('fill', soft).attr('stroke', deep);
+  else g.append('rect').attr('class', 'shape').attr('x', -11).attr('y', -11)
+    .attr('width', 22).attr('height', 22).attr('rx', 4).attr('fill', soft).attr('stroke', deep)
+    .attr('transform', 'rotate(45)');
+}
+
+const nodeG = root.append('g');
+const nodeSel = nodeG.selectAll('g').data(DATA.nodes).join('g')
+  .attr('class', 'node')
+  .call(d3.drag()
+    .on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(.25).restart(); d.fx = d.x; d.fy = d.y; })
+    .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y; })
+    .on('end', (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }))
+  .on('click', (ev, d) => { ev.stopPropagation(); select('node', d.id); })
+  .on('mouseenter', (ev, d) => hover(d.id))
+  .on('mouseleave', () => hover(null));
+
+nodeSel.each(function (n) {
+  const u = DATA.units[n.unit];
+  shapeFor(d3.select(this), n, u.deep, u.soft);
+});
+nodeSel.append('text').attr('class', 'emoji').text(n => n.emoji);
+nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.label);
+
+/* measure real label widths for the rectangle collision */
+function measureLabels() {
+  nodeSel.select('text.lbl').each(function(n) { n.lw = this.getComputedTextLength(); });
+}
+measureLabels();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
+  measureLabels();
+  sim.alpha(.6).restart();
+});
+const nodeBadge = nodeSel.filter(n => n.links.length).append('a')
+  .attr('href', n => n.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', n => kClass(n.links[0]))
+  .attr('transform', 'translate(14,-14)')
+  .on('click', (ev, n) => { ev.stopPropagation(); PROG.mark('open', n.id); });
+nodeBadge.append('title').text(n => 'Open: ' + n.links[0].t +
+  (n.links.length > 1 ? ` (+${n.links.length - 1} more — click the goal)` : ''));
+nodeBadge.append('circle').attr('class', 'halo').attr('r', 12);
+nodeBadge.append('circle').attr('class', 'core').attr('r', 9);
+nodeBadge.append('text').attr('y', 3.6).attr('text-anchor', 'middle')
+  .attr('font-size', '10px').attr('fill', '#fff').text(n => kGlyph(n.links[0]));
+nodeBadge.filter(n => n.links.length > 1).append('circle')
+  .attr('cx', 8).attr('cy', 7).attr('r', 5.5).attr('fill', '#fff')
+  .attr('stroke', 'var(--line)').attr('stroke-width', 1);
+nodeBadge.filter(n => n.links.length > 1).append('text')
+  .attr('x', 8).attr('y', 9.6).attr('text-anchor', 'middle')
+  .attr('font-size', '7.5px').attr('font-weight', '700').attr('fill', 'var(--fg)')
+  .text(n => n.links.length);
+
+const trailNumG = root.append('g');
+
+/* ---------- ticking ---------- */
+
+function clampAll() {
+  DATA.nodes.forEach(n => {
+    n.x = Math.max(BOX.x0, Math.min(BOX.x1, n.x));
+    n.y = Math.max(BOX.y0, Math.min(BOX.y1, n.y));
+  });
+}
+function ticked() {
+  clampAll();
+  const path = e => {
+    const sx = e.source.x, sy = e.source.y, tx = e.target.x, ty = e.target.y;
+    const mx = (sx + tx) / 2 + (ty - sy) * .08, my = (sy + ty) / 2 + (sx - tx) * .08;
+    return `M${sx},${sy} Q${mx},${my} ${tx},${ty}`;
+  };
+  linkLine.attr('d', path);
+  linkHit.attr('d', path);
+  edgeBadge.attr('transform', e => {
+    const mx = (e.source.x + e.target.x) / 2 + (e.target.y - e.source.y) * .08;
+    const my = (e.source.y + e.target.y) / 2 + (e.source.x - e.target.x) * .08;
+    return `translate(${mx},${my})`;
+  });
+  nodeSel.attr('transform', n => `translate(${n.x},${n.y})`);
+  drawPlates();
+  if (activeTrail) drawTrail();
+}
+sim.on('tick', ticked);
+
+/* Hard final pass: when the simulation stops, directly push apart any
+   residual footprint overlaps the soft force left behind. */
+function separateLabels() {
+  const PADX = 10, TOP = 28, BOT = 46;
+  for (let it = 0; it < 60; it++) {
+    let moved = false;
+    for (let i = 0; i < DATA.nodes.length; i++) {
+      const a = DATA.nodes[i], ahw = Math.max(27, (a.lw || 54) / 2) + PADX;
+      for (let j = i + 1; j < DATA.nodes.length; j++) {
+        const b = DATA.nodes[j], bhw = Math.max(27, (b.lw || 54) / 2) + PADX;
+        const dx = b.x - a.x;
+        const ox = ahw + bhw - Math.abs(dx);
+        if (ox <= 0) continue;
+        const oy = Math.min(a.y + BOT, b.y + BOT) - Math.max(a.y - TOP, b.y - TOP);
+        if (oy <= 0) continue;
+        moved = true;
+        if (ox < oy) {
+          const s = (dx > 0 || (dx === 0 && i % 2) ? 1 : -1) * (ox / 2 + .5);
+          a.x -= s; b.x += s;
+        } else {
+          const dy = b.y - a.y;
+          const s = (dy > 0 || (dy === 0 && i % 2) ? 1 : -1) * (oy / 2 + .5);
+          a.y -= s; b.y += s;
+        }
+      }
+    }
+    clampAll();
+    if (!moved) break;
+  }
+}
+
+/* ---------- zoom ---------- */
+
+let userInteracted = false;
+const zoom = d3.zoom().scaleExtent([.35, 2.6]).on('zoom', ev => {
+  if (ev.sourceEvent) userInteracted = true;
+  root.attr('transform', ev.transform);
+});
+svg.call(zoom);
+svg.on('click', () => select(null));
+/* bring a box of the drawing plane into the card, centered.
+   leftAligned: fill the card's height instead and start at the box's left edge.
+   Used on a phone, where the whole map would be a thumbnail nobody can read. */
+function fitBox(minX, minY, maxX, maxY, leftAligned) {
+  const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+  const box = document.getElementById('graphCard').getBoundingClientRect();
+  /* The svg stretches its W x H viewBox over the card, and the zoom transform
+     works in viewBox units. So the room to fit into is measured in those units:
+     vw x vh is the part of the drawing plane the card really shows. */
+  const s = Math.min(box.width / W, box.height / H) || 1;
+  const vw = box.width / s, vh = box.height / s;
+  const ox = (W - vw) / 2, oy = (H - vh) / 2;
+  /* On a small card the viewBox is squeezed hard, and a fixed zoom limit would
+     stop short of readable labels. Let the zoom reach about 1.7 screen px per
+     map unit on any screen (2.6 is the Science Map's limit, kept as the floor). */
+  const kMax = Math.max(2.6, 1.7 / s);
+  zoom.scaleExtent([.35, kMax]);
+  const k = leftAligned ? Math.min(vh / bh, kMax) : Math.min(vw / bw, vh / bh, 1.5);
+  const tx = leftAligned && bw * k > vw ? ox - minX * k : ox + (vw - bw * k) / 2 - minX * k;
+  svg.transition().duration(450).call(zoom.transform,
+    d3.zoomIdentity.translate(tx, oy + (vh - bh * k) / 2 - minY * k).scale(k));
+}
+/* fit both plates, with a little air around them */
+function resetView() {
+  drawPlates();
+  const pad = 14;
+  const narrow = document.getElementById('graphCard').getBoundingClientRect().width < 600;
+  fitBox(Math.min(...plates.map(p => p.x0)) - pad, Math.min(...plates.map(p => p.y0)) - pad,
+         Math.max(...plates.map(p => p.x1)) + pad, Math.max(...plates.map(p => p.y1)) + pad, narrow);
+}
+/* fit the goals of the given units */
+function fitUnits(us) {
+  const ns = DATA.nodes.filter(n => us.includes(n.unit));
+  fitBox(Math.min(...ns.map(n => n.x - hwOf(n))) - 60, Math.min(...ns.map(n => n.y)) - 70,
+         Math.max(...ns.map(n => n.x + hwOf(n))) + 60, Math.max(...ns.map(n => n.y)) + 90);
+}
+function autofit() { if (!userInteracted) resetView(); }
+
+/* ---------- visibility, hover, selection ---------- */
+
+function edgeVisible(e) {
+  const a = nodeById.get(e.s), b = nodeById.get(e.t);
+  if (!unitOn[a.unit] || !unitOn[b.unit]) return false;
+  if (e.type === 'cross' && !crossOn) return false;
+  if (e.type === 'stem' && !stemOn) return false;
+  return true;
+}
+
+/* The goal in focus is the one under the pointer or, failing that, the one whose
+   panel is open: its links stay lit and the rest of the map steps back. With
+   over a hundred links on two subjects, an open panel should show where its
+   goal leads without the pointer having to stay on it. */
+let hoverId = null;
+function applyState() {
+  const trailSet = activeTrail ? new Set(trailById(activeTrail).steps) : null;
+  const focus = hoverId || (selected && selected.kind === 'node' ? selected.id : null);
+  const neigh = new Set();
+  if (focus) {
+    neigh.add(focus);
+    DATA.edges.forEach(e => {
+      if (!edgeVisible(e)) return;
+      if (e.s === focus) neigh.add(e.t);
+      if (e.t === focus) neigh.add(e.s);
+    });
+  }
+  nodeSel
+    .classed('dim', n => trailSet ? !trailSet.has(n.id)
+      : (!unitOn[n.unit] || (focus && !neigh.has(n.id))))
+    .classed('sel', n => selected && selected.kind === 'node' && selected.id === n.id);
+  linkSel.style('display', e => edgeVisible(e) ? null : 'none');
+  const mine = e => e.s === focus || e.t === focus;
+  linkLine
+    .classed('dim', e => trailSet ? true : (focus && !mine(e)))
+    .classed('hot', e => !trailSet && !!focus && mine(e))
+    .classed('sel', e => selected && selected.kind === 'edge' && selected.id === e.eid);
+}
+function hover(id) { hoverId = id; applyState(); }
+
+function esc(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function resourceHtml(links) {
+  if (!links.length) return '<div class="slot">Resource slot — a trainer or background reading will attach here.</div>';
+  return links.map(l =>
+    `<a class="lnk" href="${l.u}" target="_blank" rel="noopener">${l.t}<span class="k">${l.k}</span></a>`).join('');
+}
+const unitChip = u => `<span class="chip" style="background:${u.soft};color:${u.deep}">${u.code} · ${esc(u.name)}</span>`;
+const subjChip = n => `<span class="chip" style="background:var(--panel-2);color:var(--fg)">${esc(DATA.subjects[subjOf(n)].name)}</span>`;
+
+/* the goals of the other subject that this one is bridged to */
+function meetHtml(n) {
+  const list = DATA.edges.filter(e => e.type === 'stem' && (e.s === n.id || e.t === n.id));
+  if (!list.length) return '';
+  const other = e => nodeById.get(e.s === n.id ? e.t : e.s);
+  const peer = DATA.subjects[subjOf(other(list[0]))].name;
+  return `<div class="rsec meet"><h4>Where it meets ${esc(peer)}</h4>` + list.map(e => {
+    const o = other(e), u = DATA.units[o.unit];
+    return `<button class="xlink" type="button" data-go="${o.id}"><span class="xu" style="color:${u.deep}">${u.code} · ${esc(u.name)}</span>${o.emoji} ${esc(o.label)}<span class="xr">${e.reason}</span></button>`;
+  }).join('') + '</div>';
+}
+/* select a goal and bring it into the part of the card the panel leaves free */
+function jump(id) {
+  const n = nodeById.get(id);
+  select('node', id);
+  userInteracted = true;
+  const narrow = window.matchMedia('(max-width: 760px)').matches;
+  svg.transition().duration(450).call(zoom.translateTo, n.x, n.y, narrow ? [W / 2, H * .3] : [W * .4, H / 2]);
+}
+
+function select(kind, id) {
+  if (!kind) { selected = null; document.getElementById('panel').classList.remove('open'); applyState(); return; }
+  selected = { kind, id };
+  const body = document.getElementById('panelBody');
+  if (kind === 'node') {
+    const n = nodeById.get(id), u = DATA.units[n.unit];
+    if (n.strand === 'S') {
+      const s = n.sheet;
+      const row = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+      body.innerHTML =
+        `<div class="chips">
+          ${unitChip(u)}
+          <span class="chip stu">✏️ Student work</span>
+        </div>
+        <h3>${n.emoji} ${esc(n.label)}</h3>
+        <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. The text is exactly as it was handed in — nothing has been corrected.${s.modulesShown ? '' : ' Module choices are not shown for now.'}</p>
+        ${n.links.length ? `<div class="rsec"><h4>The trainer</h4>${n.links.map(l =>
+          `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">⚡ ${esc(l.t)}<span class="k">amber cards mark where the sheet did not fit together</span></a>`).join('')}</div>` : ''}
+        <div class="rsec"><h4>Invention</h4>
+          <p class="goal">${esc(s.invention)}</p>
+          <p class="ev"><b>What it is for:</b> ${esc(s.purpose)}</p></div>
+        <div class="rsec"><h4>Pieces found</h4>
+          <ol class="pcs">${s.pieces.map(p => `<li class="${p.chosen ? 'chosen' : ''}">${esc(p.text)}${p.mod ? ` <span class="mod">[${esc(p.mod)}]</span>` : ''}${p.chosen ? ' <b class="tick">← chosen as the station</b>' : ''}</li>`).join('')}</ol></div>
+        <div class="rsec"><h4>Table A — the station</h4>
+          <table class="sheet">${row('Station name', s.A.name)}${row('What it is', s.A.what)}${row('Borrowed from', s.A.borrowed)}${s.A.modules ? row('The two modules it joins', s.A.modules) : ''}${row('Did they know?', s.A.know)}${row('Take it away', s.A.away)}</table></div>
+        <div class="rsec"><h4>Table B — the trainer instruction</h4>
+          <table class="sheet">${row('What the learner does, in order', s.B.actions)}${row('What they should get wrong', s.B.wrong)}${row('The one sentence afterwards', s.B.sentence)}</table></div>`;
+      document.getElementById('panel').classList.add('open');
+      applyState();
+      return;
+    }
+    const strand = n.strand === 'K' ? 'Knowledge' : n.strand === 'A' ? 'Application' : 'Creation';
+    body.innerHTML =
+      `<div class="chips">
+        ${subjChip(n)}
+        ${unitChip(u)}
+        <span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${strand}</span>
+      </div>
+      <h3>${n.emoji} ${esc(n.label)}</h3>
+      <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
+      <p class="goal">${esc(n.text)}</p>
+      ${n.evidence ? `<p class="ev"><b>Evidence:</b> ${esc(n.evidence)}</p>` : ''}
+      ${meetHtml(n)}
+      <div class="rsec res"><h4>Attached resources</h4>${resourceHtml(n.links)}</div>`;
+    body.querySelectorAll('.lnk').forEach(a => a.addEventListener('click', () => PROG.mark('open', id)));
+    body.querySelectorAll('.xlink').forEach(b => b.addEventListener('click', () => jump(b.dataset.go)));
+    if (!n.links.length) PROG.mark('open', id);
+  } else {
+    const e = DATA.edges.find(x => x.eid === id);
+    const a = nodeById.get(e.s), b = nodeById.get(e.t);
+    const kind = e.type === 'unit' ? '<span class="chip" style="background:var(--violet-soft);color:var(--violet)">Skill path</span>'
+      : e.type === 'cross' ? '<span class="chip" style="background:var(--violet-soft);color:var(--violet)">Cross-unit bridge</span>'
+      : '<span class="chip ink">Math ↔ science bridge</span>';
+    body.innerHTML =
+      `<div class="chips">${kind}</div>
+      <h3>${esc(a.label)} <span style="color:var(--violet)">→</span> ${esc(b.label)}</h3>
+      <div class="chips">
+        <span class="chip" style="background:${DATA.units[a.unit].soft};color:${DATA.units[a.unit].deep}">${a.id}</span>
+        <span class="chip" style="background:${DATA.units[b.unit].soft};color:${DATA.units[b.unit].deep}">${b.id}</span>
+      </div>
+      <div class="why">${e.reason}</div>
+      <div class="rsec res"><h4>Attached resources</h4>${resourceHtml(e.links)}</div>`;
+    body.querySelectorAll('.lnk').forEach(a => a.addEventListener('click', () => { PROG.mark('open', e.s); PROG.mark('open', e.t); }));
+  }
+  document.getElementById('panel').classList.add('open');
+  applyState();
+}
+document.getElementById('panelClose').addEventListener('click', () => select(null));
+
+/* ---------- trails ---------- */
+
+let activeTrail = null;
+function trailById(id) { return DATA.trails.find(t => t.id === id); }
+function drawTrail() {
+  trailG.selectAll('*').remove();
+  trailNumG.selectAll('*').remove();
+  if (!activeTrail) return;
+  const pts = trailById(activeTrail).steps.map(c => nodeById.get(c));
+  trailG.append('path').attr('class', 'trailpath')
+    .attr('d', 'M' + pts.map(p => `${p.x},${p.y}`).join(' L '));
+  pts.forEach((n, i) => {
+    const done = PROG.stepDone(n.id);
+    const g = trailNumG.append('g').attr('class', 'trailnum' + (done ? ' done' : ''))
+      .attr('transform', `translate(${n.x - 17},${n.y - 17})`);
+    g.append('circle').attr('r', 9);
+    g.append('text').attr('y', 3.5).text(done ? '✓' : i + 1);
+  });
+}
+/* The line under the buttons: the counts, or what the chosen trail is about.
+   A tooltip is no use on a tablet, so the trail's story is written out here. */
+let COUNTS = '';
+let pairShown = null;   /* [math unit, science unit] while a module pair is singled out */
+function showStatus() {
+  const t = activeTrail && trailById(activeTrail);
+  const el = document.getElementById('hint');
+  if (t) el.innerHTML = `<b>${esc(t.name)}</b> · ${t.steps.length} stops · ${esc(t.desc)}`;
+  else if (pairShown) {
+    const [a, b] = pairShown.map(u => DATA.units[u]), n = pairCount[pairShown.join('|')];
+    el.innerHTML = `<b>${a.code} · ${esc(a.name)} ↔ ${b.code} · ${esc(b.name)}</b> · ${n} ${n === 1 ? 'bridge' : 'bridges'} · Reset view brings the whole map back`;
+  } else el.textContent = COUNTS;
+}
+function setTrail(id) {
+  if (pairShown) clearPair();
+  activeTrail = activeTrail === id ? null : id;
+  document.querySelectorAll('#trails .ghost').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.trail === activeTrail)));
+  showStatus();
+  drawTrail(); applyState();
+}
+
+/* ---------- personal progress (Google Apps Script backend) ---------- */
+
+const PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec';
+
+/* node → trainer slug, derived from the trainer links in the data */
+const NODE_TRAINER = {};
+DATA.nodes.forEach(n => (n.links || []).forEach(l => {
+  if (l.k !== 'trainer') return;
+  const m = l.u.match(/\/([\w-]+)\.html/);
+  NODE_TRAINER[n.id] = m ? m[1] : 'buildatree';
+}));
+
+function decorateTrails() {
+  document.querySelectorAll('#trails .ghost').forEach(b => {
+    const done = PROG.has('trail:' + b.dataset.trail);
+    let m = b.querySelector('.mdl');
+    if (done && !m) { m = document.createElement('span'); m.className = 'mdl'; m.textContent = ' 🏅'; b.appendChild(m); }
+    if (!done && m) m.remove();
+  });
+}
+function refreshNodes() { nodeSel.classed('earned', n => PROG.stepDone(n.id)); }
+
+var PROG = (() => {
+  let kid = null, keys = new Set();
+  try { kid = JSON.parse(localStorage.getItem('meridian-kid') || 'null'); } catch (e) {}
+
+  /* primary transport: fetch WITHOUT cookies — dodges Google's
+     multi-account interstitials; script-tag JSONP as a fallback */
+  function jsonpTag(params, cb) {
+    const fn = '__p' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    let settled = false, tm;
+    const finish = d => {
+      if (settled) return;
+      settled = true; clearTimeout(tm); delete window[fn]; s.remove();
+      cb && cb(d);
+    };
+    window[fn] = finish;
+    s.onerror = () => finish({ ok: false, error: 'network' });
+    tm = setTimeout(() => finish({ ok: false, error: 'network' }), 12000);
+    s.src = PROGRESS_URL + '?' + Object.entries(Object.assign({}, params, { callback: fn, t: Date.now() }))
+      .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+    document.head.appendChild(s);
+  }
+  function jsonp(params, cb) {
+    const url = PROGRESS_URL + '?' + Object.entries(Object.assign({}, params, { t: Date.now() }))
+      .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+    let settled = false;
+    const tm = setTimeout(() => { if (!settled) { settled = true; jsonpTag(params, cb); } }, 12000);
+    fetch(url, { credentials: 'omit', redirect: 'follow' })
+      .then(r => r.json())
+      .then(d => { if (!settled) { settled = true; clearTimeout(tm); cb && cb(d); } })
+      .catch(() => { if (!settled) { settled = true; clearTimeout(tm); jsonpTag(params, cb); } });
+  }
+  /* cold starts can stall the first request — retry once before giving up */
+  function jsonpRetry(params, cb) {
+    jsonp(params, d => {
+      if (!d.ok && d.error === 'network') jsonp(params, cb);
+      else cb && cb(d);
+    });
+  }
+  const has = k => keys.has(k);
+  function stepDone(nodeId) {
+    if (keys.has('open:' + nodeId)) return true;
+    const tr = NODE_TRAINER[nodeId];
+    return !!tr && keys.has('trainer:' + tr);
+  }
+  const count = pre => { let n = 0; keys.forEach(k => { if (k.startsWith(pre)) n++; }); return n; };
+  function refresh() {
+    document.getElementById('kidStat').textContent = kid
+      ? `⚡ ${count('trainer:')} · 🏅 ${count('trail:')}` : '';
+    document.getElementById('kidBtn').textContent = kid ? '👤 ' + kid.name : '👤 Who’s exploring?';
+    decorateTrails(); refreshNodes(); drawTrail();
+  }
+  function mark(type, id) {
+    if (!kid) return;
+    if (type === 'open' && /\.S\d+$/.test(id)) return;
+    const key = type + ':' + id;
+    if (keys.has(key)) return;
+    keys.add(key);
+    jsonpRetry({ name: kid.name, code: kid.code, action: 'mark', type: type, id: id }, d => {
+      if (d.ok && d.keys) keys = new Set(d.keys);
+      refresh(); checkTrails();
+    });
+    refresh(); checkTrails();
+  }
+  function checkTrails() {
+    if (!kid) return;
+    DATA.trails.forEach(t => {
+      if (keys.has('trail:' + t.id)) return;
+      if (t.steps.every(stepDone)) {
+        mark('trail', t.id);
+        document.getElementById('hint').textContent = '🏅 Trail complete: ' + t.name + '!';
+      }
+    });
+  }
+  function login(name, code, cb) {
+    jsonpRetry({ name: name, code: code }, d => {
+      if (d.ok) {
+        kid = { name: d.name, code: code };
+        localStorage.setItem('meridian-kid', JSON.stringify(kid));
+        keys = new Set(d.keys); refresh(); checkTrails();
+      }
+      cb(d);
+    });
+  }
+  function logout() { kid = null; keys = new Set(); localStorage.removeItem('meridian-kid'); refresh(); }
+  function load() {
+    if (!kid) { refresh(); return; }
+    jsonpRetry({ name: kid.name, code: kid.code }, d => {
+      if (d.ok) keys = new Set(d.keys);
+      else if (d.error === 'auth') { kid = null; localStorage.removeItem('meridian-kid'); }
+      refresh(); checkTrails();
+    });
+  }
+  jsonp({ mode: 'ping' }, () => {});  /* wake the backend while the kid is still reading */
+  return { mark, stepDone, has, login, logout, load, get kid() { return kid; } };
+})();
+
+/* one row of trail buttons per group: through both subjects first */
+const trailsBox = document.getElementById('trails');
+DATA.trailGroups.forEach(g => {
+  const row = document.createElement('div');
+  row.className = 'legend lrow'; row.id = 'trails-' + g.key;
+  const lab = document.createElement('span');
+  lab.className = 'rowlab'; lab.textContent = g.label;
+  row.appendChild(lab);
+  const chips = document.createElement('div');
+  chips.className = 'lchips';
+  row.appendChild(chips);
+  DATA.trails.filter(t => t.group === g.key).forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'ghost'; b.type = 'button'; b.dataset.trail = t.id;
+    b.textContent = t.name; b.title = t.desc;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => setTrail(t.id));
+    chips.appendChild(b);
+  });
+  trailsBox.appendChild(row);
+});
+
+/* ---------- legend & controls ---------- */
+
+/* one row per subject: its name (press to show or hide the whole subject),
+   then its units, then any unit that has a topic but no goals yet */
+const legends = document.getElementById('legends');
+const chipOf = {};
+const subjSyncs = [];
+function syncLegend() {
+  Object.keys(chipOf).forEach(u => chipOf[u].classList.toggle('off', !unitOn[u]));
+  subjSyncs.forEach(f => f());
+}
+Object.entries(DATA.subjects).forEach(([key, s]) => {
+  const row = document.createElement('div');
+  row.className = 'legend lrow'; row.id = 'legend-' + key;
+  const chips = document.createElement('div');
+  chips.className = 'lchips';
+  const mine = Object.keys(DATA.units).filter(u => DATA.units[u].subject === key);
+  const sb = document.createElement('button');
+  sb.className = 'subj'; sb.type = 'button'; sb.textContent = s.name;
+  sb.title = 'Show or hide all of ' + s.name;
+  const syncSubj = () => sb.classList.toggle('off', !mine.some(u => unitOn[u]));
+  subjSyncs.push(syncSubj);
+  sb.addEventListener('click', () => {
+    const on = !mine.some(u => unitOn[u]);
+    mine.forEach(u => { unitOn[u] = on; });
+    forgetPair(); syncLegend(); applyState();
+  });
+  row.appendChild(sb);
+  row.appendChild(chips);
+  mine.forEach(u => {
+    const info = DATA.units[u];
+    const b = document.createElement('button');
+    b.className = 'uchip'; b.type = 'button';
+    b.style.borderColor = info.deep; b.style.color = info.deep; b.style.background = info.soft;
+    b.textContent = `${info.code} · ${info.name}`;
+    b.addEventListener('click', () => { unitOn[u] = !unitOn[u]; forgetPair(); syncLegend(); applyState(); });
+    chipOf[u] = b;
+    chips.appendChild(b);
+  });
+  DATA.upcoming.filter(u => u.subject === key).forEach(u => {
+    const sp = document.createElement('span');
+    sp.className = 'uchip soon';
+    sp.textContent = `${u.code} · ${u.name} · goals coming`;
+    sp.title = 'This unit is planned, but its learning goals are not written yet';
+    chips.appendChild(sp);
+  });
+  legends.appendChild(row);
+});
+
+/* ---------- module bridges ---------- */
+
+/* how many subject bridges join each pair of modules: 'M1|U7' -> 3 */
+const pairCount = {};
+DATA.edges.filter(e => e.type === 'stem').forEach(e => {
+  const k = nodeById.get(e.s).unit + '|' + nodeById.get(e.t).unit;
+  pairCount[k] = (pairCount[k] || 0) + 1;
+});
+const pairBtns = [];
+{
+  const rows = document.getElementById('modrows');
+  const order = Object.keys(DATA.units);
+  const froms = order.filter(u => Object.keys(pairCount).some(k => k.split('|')[0] === u));
+  froms.forEach(a => {
+    const ua = DATA.units[a];
+    const row = document.createElement('div');
+    row.className = 'mrow';
+    const from = document.createElement('div');
+    from.className = 'mfrom';
+    const tag = document.createElement('span');
+    tag.className = 'uchip static';
+    tag.style.borderColor = ua.deep; tag.style.color = ua.deep; tag.style.background = ua.soft;
+    tag.textContent = `${ua.code} · ${ua.name}`;
+    from.appendChild(tag);
+    row.appendChild(from);
+    const chips = document.createElement('div');
+    chips.className = 'lchips';
+    order.filter(b => pairCount[a + '|' + b])
+      .sort((x, y) => pairCount[a + '|' + y] - pairCount[a + '|' + x] || order.indexOf(x) - order.indexOf(y))
+      .forEach(b => {
+        const ub = DATA.units[b], n = pairCount[a + '|' + b];
+        const btn = document.createElement('button');
+        btn.className = 'uchip pair'; btn.type = 'button';
+        btn.dataset.a = a; btn.dataset.b = b;
+        btn.style.borderColor = ub.deep; btn.style.color = ub.deep; btn.style.background = ub.soft;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = `${n} ${n === 1 ? 'bridge' : 'bridges'} between ${ua.name} and ${ub.name}`;
+        btn.append(`${ub.code} · ${ub.name}`);
+        const c = document.createElement('span'); c.className = 'cnt'; c.textContent = '×' + n;
+        btn.appendChild(c);
+        btn.addEventListener('click', () => {
+          if (pairShown && pairShown[0] === a && pairShown[1] === b) { clearPair(); applyState(); resetView(); }
+          else showPair(a, b);
+        });
+        pairBtns.push(btn);
+        chips.appendChild(btn);
+      });
+    row.appendChild(chips);
+    rows.appendChild(row);
+  });
+}
+function syncPair() {
+  pairBtns.forEach(b => b.setAttribute('aria-pressed',
+    String(!!pairShown && pairShown[0] === b.dataset.a && pairShown[1] === b.dataset.b)));
+  const list = document.getElementById('pairlist');
+  list.innerHTML = '';
+  if (!pairShown) return;
+  DATA.edges.filter(e => e.type === 'stem' && nodeById.get(e.s).unit === pairShown[0] && nodeById.get(e.t).unit === pairShown[1])
+    .forEach(e => {
+      const a = nodeById.get(e.s), b = nodeById.get(e.t);
+      const card = document.createElement('button');
+      card.className = 'xlink'; card.type = 'button';
+      card.innerHTML = `${a.emoji} ${esc(a.label)}<span class="arrow">↔</span>${b.emoji} ${esc(b.label)}<span class="xr">${e.reason}</span>`;
+      card.addEventListener('click', () => {
+        select('edge', e.eid);
+        document.querySelector('.stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      list.appendChild(card);
+    });
+}
+/* single out two modules: everything else steps back, the bridges between them stay */
+function showPair(a, b) {
+  activeTrail = null; drawTrail();
+  document.querySelectorAll('#trails .ghost').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  select(null);
+  Object.keys(unitOn).forEach(u => unitOn[u] = (u === a || u === b));
+  stemOn = true;
+  pairShown = [a, b];
+  syncLegend(); syncBridges(); syncPair(); showStatus(); applyState();
+  userInteracted = true;
+  fitUnits([a, b]);
+}
+/* the pair label goes as soon as the units are changed by hand */
+function forgetPair() {
+  if (!pairShown) return;
+  pairShown = null; syncPair(); showStatus();
+}
+/* leave the pair view: all units back on */
+function clearPair() {
+  if (!pairShown) return;
+  Object.keys(unitOn).forEach(u => unitOn[u] = true);
+  pairShown = null;
+  syncLegend(); syncPair(); showStatus();
+}
+
+function syncBridges() {
+  const bc = document.getElementById('btnCross');
+  bc.setAttribute('aria-pressed', String(crossOn));
+  bc.textContent = 'Cross-unit bridges: ' + (crossOn ? 'on' : 'off');
+  const bs = document.getElementById('btnStem');
+  bs.setAttribute('aria-pressed', String(stemOn));
+  bs.textContent = 'Math ↔ science bridges: ' + (stemOn ? 'on' : 'off');
+}
+document.getElementById('btnCross').addEventListener('click', () => {
+  crossOn = !crossOn;
+  syncBridges();
+  applyState();
+});
+document.getElementById('btnStem').addEventListener('click', () => {
+  stemOn = !stemOn;
+  syncBridges();
+  applyState();
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  Object.keys(unitOn).forEach(u => unitOn[u] = true);
+  pairShown = null; syncPair();
+  syncLegend();
+  crossOn = CROSS_DEFAULT;
+  stemOn = STEM_DEFAULT;
+  syncBridges();
+  select(null);
+  activeTrail = null; drawTrail(); showStatus();
+  document.querySelectorAll('#trails .ghost').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  userInteracted = false; resetView();
+});
+
+{
+  const goals = DATA.nodes.filter(n => n.strand !== 'S');
+  const nStu = DATA.nodes.length - goals.length;
+  const per = Object.entries(DATA.subjects)
+    .map(([key, s]) => `${goals.filter(n => subjOf(n) === key).length} ${s.name}`).join(' + ');
+  const nStem = DATA.edges.filter(e => e.type === 'stem').length;
+  COUNTS = `${goals.length} goals: ${per} · ${nStem} math ↔ science bridges` + (nStu ? ` · ${nStu} student stations` : '');
+  showStatus();
+  if (nStu) document.getElementById('stuKey').hidden = false;
+}
+
+syncBridges();
+applyState();
+
+window.addEventListener('resize', autofit);
+setTimeout(autofit, 250);
+setTimeout(autofit, 1200);
+sim.on('end', () => { separateLabels(); ticked(); autofit(); });
+
+/* ---------- sign-in dialog ---------- */
+const kidDlg = document.getElementById('kidDialog');
+document.getElementById('kidBtn').addEventListener('click', () => {
+  kidDlg.hidden = !kidDlg.hidden;
+  document.getElementById('kidOut').hidden = !PROG.kid;
+  document.getElementById('kidErr').textContent = '';
+  if (PROG.kid) document.getElementById('kidName').value = PROG.kid.name;
+});
+document.getElementById('kidGo').addEventListener('click', () => {
+  const name = document.getElementById('kidName').value.trim();
+  const code = document.getElementById('kidCode').value.trim();
+  const err = document.getElementById('kidErr');
+  if (!name || !code) { err.textContent = 'Name and code, please.'; return; }
+  err.textContent = 'Checking…';
+  PROG.login(name, code, d => {
+    if (d.ok) { kidDlg.hidden = true; document.getElementById('kidCode').value = ''; }
+    else err.textContent = d.error === 'auth'
+      ? 'Hmm — that name or code doesn’t match.'
+      : 'Can’t reach the progress server from this browser — open the map in Chrome or Safari and try again.';
+  });
+});
+document.getElementById('kidCode').addEventListener('keydown', ev => { if (ev.key === 'Enter') document.getElementById('kidGo').click(); });
+document.getElementById('kidOut').addEventListener('click', () => { PROG.logout(); kidDlg.hidden = true; });
+document.addEventListener('click', ev => {
+  if (!kidDlg.hidden && !kidDlg.contains(ev.target) && ev.target.id !== 'kidBtn') kidDlg.hidden = true;
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') kidDlg.hidden = true; });
+PROG.load();
+
+window.__S = () => ({ nodes: DATA.nodes.length, edges: DATA.edges.length, selected, kid: PROG.kid,
+                      crossOn, stemOn, activeTrail, pairShown });
+window.__PROG = PROG;
+</script>
+</body>
+</html>
