@@ -197,6 +197,9 @@ function exportText() {
   const L = [];
   L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
   L.push('The trainer was built from the Build a Station sheet exactly as written.');
+  const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
+  L.push(`Stuck points answered: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` +
+    (found < ids.length ? ` (found so far: ${found})` : ''));
   L.push('');
   L.push('WHERE THE BUILDER GOT STUCK');
   seamIds().forEach((id, i) => {
@@ -253,6 +256,10 @@ function reportStage() {
         ${left ? `<h3 class="sub">On the sheet, never used by the trainer</h3><ul class="leftover">${left}</ul>` : ''}
         <h3 class="sub">Hand it in</h3>
         <p class="lead">Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.</p>
+        ${(open => open
+          ? `<div class="cap bad" id="handState"><b>${open} of ${seamIds().length} stuck points ${open === 1 ? 'has' : 'have'} no answer yet.</b>
+              You can still hand the file in, but its first lines will say so. Your answers to the amber cards are the part your teacher needs.</div>`
+          : `<div class="cap good" id="handState">Every stuck point has an answer. Ready to hand in.</div>`)(seamIds().filter(id => !(S.seen[id] && answered(id))).length)}
         <textarea class="fld sheetout" id="sheetOut" rows="10" readonly>${esc(exportText())}</textarea>
         <div class="scenebtns">
           <button type="button" class="act" data-act="copy">Copy my moves</button>

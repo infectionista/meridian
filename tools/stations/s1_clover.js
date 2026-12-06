@@ -11,6 +11,15 @@
    - between step 3 and step 4 the nitrogen has to get from the nodules into
      the soil, and no step says how. The chosen piece is one of the two
      pieces that could say it.
+
+   Second version, 6 Dec 2026, after a student played the first one and handed
+   in the check. Both cards were left unanswered, so the sheet is unchanged.
+   The check did mark one part of the sentence differently from the builder,
+   and rightly: "turn air nitrogen into plant food" had been called shown, on
+   the strength of a change of colour that the builder had added and not
+   declared. It is now marked as a builder's guess in stage 3 and as half
+   shown in the sentence stage. "without synthetic fertilizer" stays not
+   shown; its note now answers the player who saw it.
    ========================================================================== */
 (() => {
 const A = SHEET.A, B = SHEET.B, LN = SHEET.lines;
@@ -179,7 +188,11 @@ boot({
           `<div class="scenebtns"><span class="meter">Nodules filled: <b>${x.n * 2} / 6</b></span></div>` + (x.n >= 3
             ? `<div class="cap good">Every nodule is full. In the words of the sheet: ${iq(PIECE(0))}
                 The nitrogen is now <b>inside the clover&rsquo;s root nodules</b>. Remember where it is.</div>`
-            : `<div class="cap">Tap the air above the field${x.n ? ' again' : ''}.</div>`);
+            : `<div class="cap">Tap the air above the field${x.n ? ' again' : ''}.</div>`) +
+          (x.n ? guess(`Line 3 sends the nitrogen into the nodules and stops there. That the bacteria then change it is in none of
+            the four lines, so the builder could only show it as a change of colour, from grey to green. The sheet does say the
+            player will ${iq(exact(B.wrong, 'see the bacteria doing the conversion'))} when the nodules are opened. But line 2 opens
+            a nodule before line 3 has sent any nitrogen down, and line 3 does not look inside again.`) : '');
       },
       on(act) {
         if (act === 'air' && S.x.n < 3) { S.x.n++; FX = { t: 'send' }; } else return false;
@@ -225,11 +238,11 @@ boot({
 
   cover: [
     { t: 'Rhizobium bacteria inside clover root nodules', shown: 'yes', why: 'Stage 2: you opened a nodule and they were there.' },
-    { t: 'turn air nitrogen into plant food', shown: 'yes', why: 'Stage 3: nitrogen went from the air into the nodules and changed colour there.' },
+    { t: 'turn air nitrogen into plant food', shown: 'half', why: 'Stage 3 sends the nitrogen into the nodules, as line 3 says. The change into plant food is only a change of colour that the builder added. The builder first called this part shown; a player checked, did not see it, and was right.' },
     { t: 'that enriches the soil for later crops', shown: 'half', why: 'Stage 4 shows the crop taking it from the soil — not how it got into the soil.' },
-    { t: 'without synthetic fertilizer', shown: 'no', why: 'There is no fertilizer anywhere in the trainer, so the player has nothing to compare with.' },
+    { t: 'without synthetic fertilizer', shown: 'no', why: 'No fertilizer is ever used in the trainer, and someone who knows the sheet can notice that. But nothing names fertilizer or shows what it would change, so a new player has nothing to compare with.' },
   ],
-  coverNote: 'The part that is only half shown is the same place where the builder got stuck in stage 4.',
+  coverNote: 'Both half-shown parts are things the sheet says happen, but no line of Table B lets the player watch them happen: the bacteria changing the nitrogen, and the nitrogen getting from the clover into the soil.',
 
   fits: [
     'All four lines are things a player can really do, in an order that works: tap, tap, tap, tap.',

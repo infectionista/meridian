@@ -30,6 +30,12 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 SHEETS = {s['id']: s for s in json.loads((REPO / 'tools/goals-map/student-stations.json').read_text(encoding='utf-8'))}
 MODULE_WORDS = ['Energy for life', 'Matter & particles', 'Chemical reactions', 'Cells & microscopy',
                 'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators']
+# What the builder says about each part of the sentence, where a station's history depends on it.
+# U6.S1 part 2 was 'shown' until a student's check on 6 Dec 2026 showed that it was not.
+VERDICTS = {
+    'U6.S1': ['shown', 'half shown', 'half shown', 'not shown'],
+    'U6.S4': ['shown', 'shown', 'shown', 'shown'],
+}
 fails = []
 
 
@@ -60,7 +66,8 @@ WALKS = {
         ('act', 'blossom'), ('text', 'a blossom'), 'locked',
         ('act', 'plant'), ('text', 'under the ground'), ('shot', 'zoom-done'), 'next',
         'locked', ('act', 'nodule'), ('text', 'Rhizobium'), ('shot', 'nodule'), 'next',
-        'locked', ('act', 'air'), ('act', 'air'), 'locked', ('act', 'air'), ('text', 'Every nodule is full'), ('shot', 'air'), 'next',
+        'locked', ('notext', 'change of colour'), ('act', 'air'), ('text', 'only show it as a change of colour'),
+        ('text', 'see the bacteria doing the conversion'), ('act', 'air'), 'locked', ('act', 'air'), ('text', 'Every nodule is full'), ('shot', 'air'), 'next',
         'locked', ('shot', 'next-before'), ('act', 'grain'), ('seam', 'hole'), ('shot', 'next-after'), 'next',
     ],
     'U6.S2': [
@@ -221,6 +228,9 @@ def run(only=None):
                 pg.locator(f'.covtable tr >> nth={i}').locator('button', has_text='I saw it').click()
             pg.click('[data-act="compare"]')
             check(pg.locator('.covtable .chip').count() == n, f'{sid}: the builder gives a verdict on each of the {n} parts')
+            if sid in VERDICTS:
+                got = [x.strip().lower() for x in pg.locator('.covtable .chip').all_inner_texts()]
+                check(got == VERDICTS[sid], f'{sid}: the verdicts on the sentence are {got}')
             for sm in pg.evaluate("() => [...document.querySelectorAll('#stageBody [data-seam]')].map(e => e.dataset.seam)"):
                 met.add(sm)
                 pg.fill(f'#note-{sm}', f'Test answer for {sm}.')
@@ -237,6 +247,8 @@ def run(only=None):
             out = pg.locator('#sheetOut').input_value()
             check(sheet['A']['name'] in out and 'Test answer for' in out, f'{sid}: the hand-in text carries the station name and the answers')
             check(pg.locator('ol.pcs.rep li').count() == len(sheet['pieces']), f'{sid}: the report lists every piece')
+            check(out.splitlines()[2] == f'Stuck points answered: {len(seams)} of {len(seams)}', f'{sid}: the hand-in says on its third line that every card was answered')
+            check('Ready to hand in' in pg.locator('#handState').inner_text(), f'{sid}: the report says the hand-in is complete')
             vt_check(pg, sid, 'report stage')
             pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-report.png'))
 
@@ -253,6 +265,11 @@ def run(only=None):
             pg.click('#btnReset')
             st = pg.evaluate('window.__S()')
             check(st['stage'] == 0 and not st['notes'] and not st['compared'], f'{sid}: Start over clears everything')
+            # a hand-in with no answers has to say so, on the page and in the file
+            pg.evaluate('n => window.__T.go(n)', len(stages) - 1)
+            empty = pg.locator('#sheetOut').input_value()
+            check(empty.splitlines()[2].startswith(f'Stuck points answered: 0 of {len(seams)}'), f'{sid}: an empty hand-in says so on its third line ("{empty.splitlines()[2]}")')
+            check('no answer yet' in pg.locator('#handState').inner_text(), f'{sid}: the report warns that cards are unanswered')
             check(not errors, f'{sid}: no console errors ({errors[:2]})')
             pg.close()
 
