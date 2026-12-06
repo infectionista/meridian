@@ -1,0 +1,65 @@
+[
+ {
+  "id": "crispr",
+  "trainer": "station-perfect-match-scissors",
+  "A": {
+   "invention": "CRISPR-Cas9",
+   "name": "CRISPR: The DNA Scissors",
+   "sentence": "I can explain how CRISPR finds and cuts a specific DNA sequence using guide RNA and Cas9",
+   "module": "Molecular genetics"
+  },
+  "stations": [
+   {
+    "n": 1,
+    "name": "Bacteria's Defense",
+    "what": "Bacteria evolved CRISPR systems to defend themselves against viruses.",
+    "borrowed": "Bacterial immune systems.",
+    "module": "Evolution & ecology",
+    "away": "Without this natural bacterial defense system, scientists would not have discovered CRISPR-Cas9 in the same way, although the engineered tool does not need bacteria to work.",
+    "verdict": "Important for the discovery, but not load-bearing in the engineered tool."
+   },
+   {
+    "n": 2,
+    "name": "The Molecular Scissors",
+    "what": "Cas9 is a protein whose shape allows it to cut DNA.",
+    "borrowed": "From a bacteria’s defence system.",
+    "module": "Biomolecules & enzymes",
+    "away": "If Cas9 loses its working shape, guide RNA can still be present, but the DNA cannot be cut.",
+    "verdict": "Load-bearing"
+   },
+   {
+    "n": 3,
+    "name": "The Perfect Match",
+    "what": "Guide RNA recognizes complementary DNA through chemical interactions between bases.",
+    "borrowed": "Complementary base pairing",
+    "module": "Atoms, bonding & the mole",
+    "away": "Cas9 could still cut DNA, but without reliable RNA–DNA pairing, the guide could not direct it to the chosen sequence.",
+    "verdict": "Load-bearing"
+   },
+   {
+    "n": 4,
+    "name": "Find the Target",
+    "what": "Guide RNA directs Cas9 to matching DNA beside a suitable PAM sequence.",
+    "borrowed": "RNA-guided DNA targeting",
+    "module": "Molecular genetics",
+    "away": "Without the right guide RNA or a suitable PAM, Cas9 cannot reliably cut the intended target.",
+    "verdict": "Load-bearing"
+   },
+   {
+    "n": 5,
+    "name": "Cut and Repair",
+    "what": "Cells repair DNA after Cas9 cuts it, sometimes introducing changes.",
+    "borrowed": "Cellular DNA repair mechanisms",
+    "module": "Molecular genetics",
+    "away": "Cas9 could still cut DNA, but without repair, the cell could not complete a stable edit and might be damaged by the break.",
+    "verdict": "Load-bearing for editing"
+   }
+  ],
+  "C": {
+   "which": "The Perfect Match and The Molecular Scissors",
+   "actions": "0/Introduction: CRISPR is part of a natural defense system found in bacteria that helps them protect themselves against viruses. Scientists discovered this system and adapted it into a technology that allows them to modify DNA (a molecule that carries genetic information) to study genes and treat certain diseases, such as sickle cell disease. Cas9 is an enzyme — a special type of protein that helps chemical reactions happen. It works like molecular scissors because it can cut DNA. Together, they form CRISPR-Cas9 — a gene-editing tool that scientists use to make changes to DNA. Guide RNA helps Cas9 find a specific DNA sequence, and Cas9 cuts it. The cell then tries to repair the cut, sometimes changing the DNA. Scientists use CRISPR-Cas9 to study genes, understand genetic diseases, investigate cancer, and develop new treatments. 1/Match RNA and DNA(task) Introduction(a short reference guide beside the task): DNA contains four bases (A, T, C, G), while RNA uses U instead of T. When RNA pairs with DNA, the bases follow specific rules: DNA A → RNA U DNA T → RNA A DNA C → RNA G DNA G → RNA C  Task- The learner sees a DNA sequence ATCGTACGATGC and must choose the correct complementary RNA sequence from four possible answers. Question - Which of the RNA sequences align with the targeted DNA ATCGTACGATGC?  Answers -   CAGCATGCUACA GCUAGUGCUACG   UAGCAUGCUACG  (the correct answer) UACGACGAUACU Feedback - if the correct answer is chosen it lights up green and says - “Great job! The RNA sequence matches the DNA because all the bases follow the pairing rules. Move on!” If the answer is wrong, it lights up red and says, “Try again! Some bases do not match. Remember: A–U, T–A, C–G, and G–C.” 2/Make CRISPR Work(task) Introduction (a short reference guide beside the task):  Guide RNA acts like a GPS, helping Cas9 find the correct DNA sequence. Cas9 is an enzyme — a special type of protein that helps chemical reactions happen. In CRISPR-Cas9, Cas9 works like molecular scissors, cutting DNA at the targeted location. Cas9 also looks for a short DNA sequence called PAM near the target. PAM acts like a “cutting allowed” sign. Without the right PAM, Cas9 cannot make the cut. Question: Which components are needed to find and cut the targeted DNA? Guide RNA only Guide RNA + Cas9 (the correct answer) Cas9 only Ribosome + Cas9 Feedback: If the correct answer is chosen, it lights up green and says, “Great job! Guide RNA acts like a GPS, guiding Cas9 to the matching DNA sequence. Cas9 then works like molecular scissors and cuts the DNA. Both components have different jobs, but they work together!” If the answer is wrong, it lights up red and says, “Try again! Guide RNA identifies the target, but Cas9 is needed to cut it. Think about what each component does.” 3/ What Happens If Something Is Missing? (task) Introduction (a short reference guide beside the task): CRISPR needs two components to work: guide RNA to find the correct DNA sequence and Cas9 to cut it. Let's see what happens when one of them is missing Task: The learner sees a DNA strand, guide RNA, and Cas9 on the screen. First animation: The learner clicks “Run CRISPR.” An animation shows guide RNA finding the matching DNA sequence and Cas9 cutting the DNA. Question: After the animation, Cas9 disappears from the screen. The learner is asked: “What will happen if we remove Cas9? Will the DNA still be cut?” Answers: Yes, guide RNA can cut the DNA by itself. No, the DNA will not be cut without Cas9. (the correct answer) Yes, the DNA will break automatically. Feedback: If the correct answer is chosen, it turns green and says, “Great job! Guide RNA helps find the target, but Cas9 is the enzyme that cuts DNA.”\nIf the answer is wrong, it turns red and says, “Not quite! Guide RNA cannot cut DNA by itself. Let's see what happens without Cas9!” Second animation: After answering, the learner clicks “See What Happens.” The animation shows guide RNA remaining in the system, but the DNA stays in one piece because Cas9 is missing.",
+   "wrong": "The learner might choose an incorrect guide RNA sequence or select the wrong answer for what happens if the CRISP was not there. If they make a mistake, their answer lights up red, and the trainer explains what went wrong. In the final task, they can see that removing Cas9 prevents DNA from being cut.",
+   "sentence": "Question on the last section - Please identify it your own words what CRISPR is in one sentence.  Reference answer - CRISPR-Cas9 uses guide RNA to find a matching DNA sequence and the Cas9 enzyme to cut it."
+  }
+ }
+]

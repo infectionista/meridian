@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Build the student-station trainers.
 
-One page per sheet in ../goals-map/student-stations.json that names a `trainer`
-slug:  station-<name>.html  in the repo root. Generated output — never edit the
-pages by hand, edit the sources here and rerun.
+One page per sheet that names a `trainer` slug:  station-<name>.html  in the
+repo root. Generated output — never edit the pages by hand, edit the sources
+here and rerun.
 
     python3 tools/stations/build.py
+
+Two kinds of sheet are built, by the same engine and into the same shape of
+page:
+- Build a Station (11-14, ecosystems), from ../goals-map/student-stations.json;
+- the Invention Trail project (15-18, molecular genetics), from
+  ../goals-map-15-18/invention-trails.json — a trail of four to six stations,
+  one or two of which the author chose to become the trainer.
 
 A page is: the shared trainer stylesheet (cut out of copycode.html, so the
 look stays in step with the other trainers) + station.css + engine.js + the
@@ -13,10 +20,12 @@ station's own file (STATION_SRC below).
 
 What this script guarantees:
 - The sheet reaches the page as data, straight from the JSON. Station files
-  quote it by reference (sq / iq / cut / exact in engine.js), so the students'
-  wording, spelling included, cannot drift.
-- Module choices never reach the page (see the note in goals-map/build.py).
-- No names: a page is identified by the station title its author chose.
+  quote it by reference (sq / iq / cut / exact / PIECE / ST in engine.js), so
+  the students' wording, spelling included, cannot drift.
+- On a Build a Station sheet, module choices never reach the page (see the note
+  in goals-map/build.py). An Invention Trail is the other way about: a station
+  per module is what the project asks for, so a trail sheet shows them.
+- No names: a page is identified by the title its author chose.
 """
 import json
 import re
@@ -25,7 +34,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SITE = 'https://meridian-one-jet.vercel.app/'
-SHEETS = json.loads((HERE.parent / 'goals-map' / 'student-stations.json').read_text(encoding='utf-8'))
+STATIONS = json.loads((HERE.parent / 'goals-map' / 'student-stations.json').read_text(encoding='utf-8'))
+TRAILS_FILE = HERE.parent / 'goals-map-15-18' / 'invention-trails.json'
+TRAILS = json.loads(TRAILS_FILE.read_text(encoding='utf-8')) if TRAILS_FILE.exists() else []
 
 # The station file that turns each sheet into stages.
 STATION_SRC = {
@@ -35,6 +46,7 @@ STATION_SRC = {
     'U6.S4': 's4_rice.js',
     'U6.S5': 's5_ant_patrol.js',
     'U6.S6': 's6_rabbits.js',
+    'crispr': 't1_crispr.js',
 }
 
 # How each author separated the things the player does. These only split the
@@ -46,6 +58,7 @@ SPLIT = {
     'U6.S4': r'\n',
     'U6.S5': None,
     'U6.S6': r'\n\s*\n',
+    'crispr': r'(?=\d/)',       # the author numbered the stages 0/… 1/… 2/… 3/…
 }
 
 
@@ -68,28 +81,63 @@ def long_date(iso):
     return f'{d} {MONTHS[m - 1]} {y}'
 
 
+def split_lines(sid, actions):
+    """The instruction cut into the stages its author numbered. Splitting only."""
+    rule = SPLIT[sid]
+    lines = [x.strip() for x in re.split(rule, actions)] if rule else [actions]
+    lines = [x for x in lines if x]
+    for ln in lines:
+        assert ln in actions, f'{sid}: a split line is not on the sheet: {ln!r}'
+    return lines
+
+
 def public_sheet(st):
-    """What a page is given of one sheet: everything except the module choices.
+    """What a page is given of one Build a Station sheet: all but the module choices.
 
     If the author has answered the cards of an earlier version, the answers come
     along word for word (`moves`, by card id), with the version number and date.
     The first sheet is not rewritten: the station file decides what each answer
     settles or replaces."""
-    actions = st['B']['actions']
-    rule = SPLIT[st['id']]
-    lines = [x.strip() for x in re.split(rule, actions)] if rule else [actions]
-    lines = [x for x in lines if x]
-    for ln in lines:
-        assert ln in actions, f"{st['id']}: a split line is not on the sheet: {ln!r}"
     return {
         'id': st['id'],
+        'kind': 'station',
         'invention': st['invention'],
         'purpose': st['purpose'],
         'pieces': [{'text': p['text'], 'chosen': p['chosen']} for p in st['pieces']],
         'A': {k: st['A'][k] for k in ('name', 'what', 'borrowed', 'know', 'away')},
         'B': {k: st['B'][k] for k in ('actions', 'wrong', 'sentence')},
-        'lines': lines,
+        'lines': split_lines(st['id'], st['B']['actions']),
         **revision_of(st),
+    }
+
+
+def public_trail(tr):
+    """What a page is given of one Invention Trail sheet.
+
+    Which stations go into the trainer is read off table C mechanically: a
+    station is marked when its name stands in the "Which station" cell word for
+    word. Nothing is guessed — a name that is not there stays unmarked, and the
+    station file can put a card on that.
+
+    `A` and `B` carry the trail's name and the trainer spec under the names the
+    engine already uses for a Build a Station sheet (the page title, the final
+    sentence and the hand-in file), so one engine serves both kinds.
+    """
+    which, A, C = tr['C']['which'], tr['A'], tr['C']
+    stations = [{'n': s['n'], 'chosen': s['name'] in which,
+                 **{k: s[k] for k in ('name', 'what', 'borrowed', 'module', 'away', 'verdict')}}
+                for s in tr['stations']]
+    assert any(s['chosen'] for s in stations), \
+        f"{tr['id']}: no station name stands in {which!r} — read table C by hand"
+    return {
+        'id': tr['id'],
+        'kind': 'trail',
+        'A': {k: A[k] for k in ('invention', 'name', 'sentence', 'module')},
+        'stations': stations,
+        'C': {k: C[k] for k in ('which', 'actions', 'wrong', 'sentence')},
+        'B': {'actions': C['actions'], 'wrong': C['wrong'], 'sentence': C['sentence']},
+        'lines': split_lines(tr['id'], C['actions']),
+        'version': 1,
     }
 
 
@@ -131,11 +179,10 @@ __STYLE__
 <div class="wrap">
 
   <header>
-    <div class="eyebrow">Meridian Life Sciences &middot; Ecosystems &amp; biodiversity</div>
+    <div class="eyebrow">Meridian Life Sciences &middot; __UNIT__</div>
     <h1><span class="vt">__TITLE__</span></h1>
     <span class="madeby">✏️ Student station &middot; __BADGE__</span>
-    <p class="lede">A student in the class wrote the instructions for this trainer in
-      <a href="__SITE__buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
+    <p class="lede">__LEDE__ It was built from that sheet <b>exactly as written</b>:
       nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
       builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>__REVNOTE__
     <div class="controls">
@@ -155,13 +202,11 @@ __STYLE__
 
   <footer class="foot">
     <div class="cur">
-      <span class="chip con">U6 &middot; ecosystems &amp; biodiversity</span>
+      <span class="chip con">__CHIP__</span>
       <span class="chip plain">student station</span>
     </div>
-    Part of the Meridian map:
-    <a href="__SITE__goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
-    <a href="__SITE__buildastation.html">Build a Station</a><br>
-    The other student stations: __OTHERS__
+    __FOOTLINKS__<br>
+    __OTHERSLABEL__: __OTHERS__
   </footer>
 
 </div>
@@ -185,11 +230,41 @@ def js(value):
     return json.dumps(value, ensure_ascii=False).replace('</', '<\\/')
 
 
+# Where each kind of sheet came from, and where its page points back to.
+CHROME = {
+    'station': {
+        'unit': 'Ecosystems &amp; biodiversity',
+        'chip': 'U6 &middot; ecosystems &amp; biodiversity',
+        'lede': ('A student in the class wrote the instructions for this trainer in '
+                 f'<a href="{SITE}buildastation.html">Build a Station</a>.'),
+        'footlinks': ('Part of the Meridian map: '
+                      f'<a href="{SITE}goals-map-11-14.html">Science Map 11&ndash;14</a> &middot; '
+                      f'<a href="{SITE}buildastation.html">Build a Station</a>'),
+        'otherslabel': 'The other student stations',
+    },
+    'trail': {
+        'unit': 'Molecular genetics',
+        'chip': 'U3 &middot; molecular genetics',
+        'lede': ('A student in the class took one invention apart into the borrowed pieces it stands on, '
+                 'laid them out as a trail of stations, and wrote the instructions for the station that '
+                 'was to become a trainer &mdash; the Invention Trail project.'),
+        'footlinks': ('Part of the Meridian map: '
+                      f'<a href="{SITE}goals-map-15-18.html">Science Map 15&ndash;18</a> &middot; '
+                      f'<a href="{SITE}aimthescissors.html">Aim the Scissors</a>'),
+        'otherslabel': 'The other trails',
+    },
+}
+
+
 def build():
     built = []
-    with_trainer = [st for st in SHEETS if st.get('trainer')]
-    for st in with_trainer:
-        sid, slug = st['id'], st['trainer']
+    jobs = ([('station', st, public_sheet) for st in STATIONS if st.get('trainer')] +
+            [('trail', tr, public_trail) for tr in TRAILS if tr.get('trainer')])
+    titles = {}
+    for kind, raw, _ in jobs:
+        titles[raw['id']] = raw['A']['name']
+    for kind, raw, to_sheet in jobs:
+        sid, slug = raw['id'], raw['trainer']
         assert re.fullmatch(r'station-[a-z0-9-]+', slug), f'{sid}: bad slug {slug!r}'
         src = HERE / STATION_SRC[sid]
         if not src.exists():
@@ -197,41 +272,53 @@ def build():
             continue
         others = ' &middot; '.join(
             f'<a href="{SITE}{o["trainer"]}.html">{esc(o["A"]["name"])}</a>'
-            for o in with_trainer if o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
-        sheet = public_sheet(st)
+            for k, o, _ in jobs if k == kind and o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
+        sheet = to_sheet(raw)
         revised = sheet['version'] > 1
         badge = f"version {sheet['version']}, built exactly as written" if revised else 'built exactly as written'
         revnote = ('\n    <p class="lede rev">This is the <b>second version</b>. The author played the first one and answered every '
-                   f"card in it on {sheet['revised']}. The answers are built in, word for word: a <b>green card</b> shows "
+                   f"card in it on {sheet.get('revised')}. The answers are built in, word for word: a <b>green card</b> shows "
                    'each one at the place it changed, and the lines of the sheet that it overtook are shown in grey.</p>') if revised else ''
         page = (PAGE
                 .replace('__BADGE__', badge)
                 .replace('__REVNOTE__', revnote)
                 .replace('__STYLE__', BASE_STYLE + EXTRA_STYLE)
-                .replace('__TITLE__', esc(st['A']['name']))
+                .replace('__TITLE__', esc(raw['A']['name']))
+                .replace('__UNIT__', CHROME[kind]['unit'])
+                .replace('__CHIP__', CHROME[kind]['chip'])
+                .replace('__LEDE__', CHROME[kind]['lede'])
+                .replace('__FOOTLINKS__', CHROME[kind]['footlinks'])
+                .replace('__OTHERSLABEL__', CHROME[kind]['otherslabel'])
                 .replace('__SITE__', SITE)
                 .replace('__OTHERS__', others or 'none yet')
                 .replace('__ID__', js(sid))
                 .replace('__SLUG__', js(slug))
                 .replace('__SHEET__', js(sheet))
-                .replace('__NAMES__', js({o['id']: o['A']['name'] for o in SHEETS}))
+                .replace('__NAMES__', js(titles))
                 .replace('__ENGINE__', ENGINE)
                 .replace('__STATION__', src.read_text(encoding='utf-8')))
 
         assert page.startswith('<!DOCTYPE html>')
         assert page.count('<script>') == 1 and page.count('</script>') == 1, f'{sid}: script tags'
         assert not re.search(r'__[A-Z]+__', page), f'{sid}: a placeholder was left unfilled'
-        # module choices are not shown for now: they must not reach a page in any form
-        for st_piece in st['pieces']:
-            assert '"mod"' not in page
-            assert not st_piece['mod'] or st_piece['mod'] not in page, f"{sid}: the module label of a piece leaked into the page ({st_piece['mod']})"
-        assert st['A']['modules'] not in page, f'{sid}: the claimed modules leaked into the page'
-        assert 'Energy for life' not in page, f'{sid}: a module name leaked into the page'
+        if kind == 'station':
+            # module choices are not shown for now: they must not reach a page in any form
+            for st_piece in raw['pieces']:
+                assert '"mod"' not in page
+                assert not st_piece['mod'] or st_piece['mod'] not in page, f"{sid}: the module label of a piece leaked into the page ({st_piece['mod']})"
+            assert raw['A']['modules'] not in page, f'{sid}: the claimed modules leaked into the page'
+            assert 'Energy for life' not in page, f'{sid}: a module name leaked into the page'
+        else:
+            # the other way about: the project asks for a station per module, so each one is named
+            for s in sheet['stations']:
+                assert s['module'] in page, f"{sid}: station {s['n']} lost its module ({s['module']})"
 
         out = ROOT / f'{slug}.html'
         out.write_text(page, encoding='utf-8')
         built.append(slug)
-        print(f'  wrote {out.name}  ({len(page)} chars, {len(sheet["lines"])} instruction lines)')
+        n = len(sheet['lines'])
+        print(f'  wrote {out.name}  ({len(page)} chars, {n} instruction lines'
+              + (f", {len(sheet['stations'])} stations" if kind == 'trail' else '') + ')')
     return built
 
 

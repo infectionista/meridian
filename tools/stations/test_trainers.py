@@ -31,6 +31,10 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 SHOTS = pathlib.Path(tempfile.gettempdir()) / 'station-shots'   # pictures of every stage, to look at
 SHOTS.mkdir(parents=True, exist_ok=True)
 SHEETS = {s['id']: s for s in json.loads((REPO / 'tools/goals-map/student-stations.json').read_text(encoding='utf-8'))}
+# the Invention Trail sheets (15-18) are built by the same engine into the same shape of page
+TRAILS_FILE = REPO / 'tools/goals-map-15-18/invention-trails.json'
+if TRAILS_FILE.exists():
+    SHEETS.update({t['id']: dict(t, is_trail=True) for t in json.loads(TRAILS_FILE.read_text(encoding='utf-8'))})
 MODULE_WORDS = ['Energy for life', 'Matter & particles', 'Chemical reactions', 'Cells & microscopy',
                 'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators',
                 'Genes & evolution', 'Human body & health', 'Reproduction', 'Thinking like a scientist']
@@ -43,6 +47,8 @@ VERDICTS = {
     'U6.S2': ['shown', 'shown', 'shown'],
     'U6.S4': ['shown', 'shown', 'shown', 'shown'],
     'U6.S6': ['shown', 'shown'],
+    # everything in the CRISPR sentence is on the screen in plain words before the player moves
+    'crispr': ['half shown', 'half shown'],
 }
 fails = []
 
@@ -64,6 +70,11 @@ def moves_of(sheet):
 
 
 def corpus(sheet):
+    if sheet.get('is_trail'):
+        parts = list(sheet['A'].values()) + list(sheet['C'].values())
+        for st in sheet['stations']:
+            parts += [f"{st['n']}. {st['name']}"] + [st[k] for k in ('name', 'what', 'borrowed', 'module', 'away', 'verdict')]
+        return [norm(x) for x in parts]
     parts = [sheet['invention'], sheet['purpose']] + [p['text'] for p in sheet['pieces']]
     parts += [sheet['A'][k] for k in ('name', 'what', 'borrowed', 'know', 'away')]
     parts += [sheet['B'][k] for k in ('actions', 'wrong', 'sentence')]
@@ -147,6 +158,22 @@ WALKS = {
         'locked', ('act', 'wi', 0), ('text', 'how stage 2 ended'), ('seam', 'away'), ('shot', 'whatif-virus'), 'locked',
         ('act', 'wi', 1), ('noact', 'lab'), 'locked', ('act', 'guess', 0), ('text', 'and you made it'), ('seam', 'local'),
         ('shot', 'whatif-release'), 'next',
+    ],
+    # the Invention Trail (15-18): both planned mistakes are made, then put right
+    'crispr': [
+        ('seam', 'defense'), ('seam', 'circular'), ('shot', 'sheet'), 'next',
+        'locked', ('act', 's', 0), ('act', 's', 1), ('act', 's', 2), 'locked',
+        ('act', 's', 3), ('text', '4 / 4 tapped'), ('seam', 'told'), ('shot', 'intro'), 'next',
+        'locked', ('act', 'q1', 0), ('text', 'Some bases do not match'), ('text', 'The sheet plans for this'),
+        ('seam', 'tee'), ('seam', 'twelve'), ('shot', 'match-wrong', 'full'), 'locked',
+        ('act', 'q1', 2), ('text', 'Move on!'), ('shot', 'match-right'), 'next',
+        'locked', ('act', 'q2', 3), ('text', 'Guide RNA identifies the target'), ('seam', 'pam'), 'locked',
+        ('act', 'q2', 1), ('text', 'they work together'), ('shot', 'parts'), 'next',
+        'locked', ('noact', 'q3'), ('shot', 'missing-start'), ('act', 'run'),
+        ('text', 'Cas9 cutting the DNA'), ('shot', 'missing-cut'), 'locked',
+        ('act', 'q3', 0), ('text', 'Not quite'), ('seam', 'already'), 'locked',
+        ('act', 'q3', 1), ('text', 'that cuts DNA'), 'locked',
+        ('act', 'after'), ('text', 'stays in one piece'), ('seam', 'strand'), ('shot', 'missing-after'), 'next',
     ],
 }
 
@@ -296,7 +323,11 @@ def run(only=None):
 
             check(pg.locator('h1').inner_text().strip() == norm(sheet['A']['name']), f'{sid}: the page title is the station name, verbatim')
             data = pg.evaluate('SHEET')
-            check('modules' not in json.dumps(data) and '"mod"' not in json.dumps(data), f'{sid}: no module choice in the page data')
+            if sheet.get('is_trail'):
+                shown = [st['module'] for st in sheet['stations']]
+                check(all(m in pg.content() for m in shown), f'{sid}: every station names its module ({sorted(set(shown))})')
+            else:
+                check('modules' not in json.dumps(data) and '"mod"' not in json.dumps(data), f'{sid}: no module choice in the page data')
             stages = pg.evaluate('window.__T.stages()')
             seams = pg.evaluate('window.__T.seams()')
             check(stages[0] == 'sheet' and stages[-2:] == ['sentence', 'report'], f'{sid}: stages run sheet … sentence, report ({len(stages)})')
@@ -387,7 +418,9 @@ def run(only=None):
             check('Test answer for' in body, f'{sid}: the report shows the answers typed on the way')
             out = pg.locator('#sheetOut').input_value()
             check(sheet['A']['name'] in out and 'Test answer for' in out, f'{sid}: the hand-in text carries the station name and the answers')
-            check(pg.locator('ol.pcs.rep li').count() == len(sheet['pieces']), f'{sid}: the report lists every piece')
+            n_items = len(sheet['stations'] if sheet.get('is_trail') else sheet['pieces'])
+            check(pg.locator('ol.pcs.rep li').count() == n_items,
+                  f"{sid}: the report lists every {'station' if sheet.get('is_trail') else 'piece'}")
             check(out.splitlines()[2] == f'Stuck points answered: {len(seams)} of {len(seams)}', f'{sid}: the hand-in says on its third line that every card was answered')
             check('Ready to hand in' in pg.locator('#handState').inner_text(), f'{sid}: the report says the hand-in is complete')
             vt_check(pg, sid, 'report stage')

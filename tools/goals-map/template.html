@@ -513,6 +513,30 @@ function select(kind, id) {
     if (n.strand === 'S') {
       const s = n.sheet;
       const row = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+      /* a station of an Invention Trail: one row of the stations table, inside the trail it belongs to */
+      if (s.kind === 'trail') {
+        const st = s.station;
+        body.innerHTML =
+          `<div class="chips">
+            <span class="chip" style="background:${u.soft};color:${u.deep}">Unit ${n.unit} · ${u.name}</span>
+            <span class="chip stu">✏️ Student work</span>
+          </div>
+          <h3>${n.emoji} ${esc(st.name)}</h3>
+          <p class="ev" style="margin-top:-2px">${n.id} · Station ${st.n} of ${s.of} on a student's Invention Trail. The text is exactly as it was handed in — nothing has been corrected.</p>
+          <div class="rsec"><h4>The trail it belongs to</h4>
+            <p class="goal">${esc(s.trail.name)}</p>
+            <p class="ev"><b>The invention:</b> ${esc(s.trail.invention)} · <b>mainly in:</b> ${esc(s.trail.module)}</p>
+            <p class="ev"><b>What a visitor can say after walking it:</b> ${esc(s.trail.sentence)}</p>
+            <p class="ev">Press <b>${esc(s.trail.name)}</b> in the Trails row above to light the whole trail on the map.</p></div>
+          <div class="rsec"><h4>This station</h4>
+            <table class="sheet">${row('What it is', st.what)}${row('Borrowed from', st.borrowed)}${row('Module', st.module)}${row('Take it out — what breaks?', st.away)}${row('Load-bearing, or just usable?', st.verdict)}</table></div>
+          <div class="rsec"><h4>The station that becomes a trainer</h4>
+            <p class="ev">${esc(s.which)}</p>
+            <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">${st.chosen ? 'this station is one of the two it is built from' : 'amber cards mark where the sheet did not fit together'}</span></a></div>`;
+        document.getElementById('panel').classList.add('open');
+        applyState(null);
+        return;
+      }
       body.innerHTML =
         `<div class="chips">
           <span class="chip" style="background:${u.soft};color:${u.deep}">Unit ${n.unit} · ${u.name}</span>

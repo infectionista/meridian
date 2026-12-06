@@ -151,7 +151,7 @@ with sync_playwright() as p:
     check(not errors, f'no console errors on 11-14 ({errors[:2]})')
     pg.close()
 
-    # ---------------- 15-18: shares the template, must be untouched ----------------
+    # ---------------- 15-18: shares the template; its goals must be untouched ----------------
     pg = br.new_page(viewport={'width': 1440, 'height': 960})
     errors2 = []
     pg.on('pageerror', lambda e: errors2.append(str(e)))
@@ -160,13 +160,26 @@ with sync_playwright() as p:
     pg.wait_for_function('window.__S && window.__S().nodes > 0')
     pg.wait_for_timeout(1500)
     hint2 = pg.locator('#hint').inner_text()
-    check(hint2 == '68 goals · 83 links', f'15-18 count line unchanged: "{hint2}"')
+    n_stu = pg.evaluate("DATA.nodes.filter(n => n.strand === 'S').length")
+    want = '68 goals · 83 links' + (f' · {n_stu} student stations' if n_stu else '')
+    check(hint2 == want, f'15-18 count line unchanged: "{hint2}"')
     check(pg.evaluate(VIS, 'cross') == 28, f"15-18 still opens with its 28 bridges drawn ({pg.evaluate(VIS, 'cross')})")
     check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: on', '15-18 bridge button starts as "on"')
-    check(not pg.locator('#stuKey').is_visible(), '15-18 legend has no student entry')
-    check(pg.locator('.node .shape.student').count() == 0, '15-18 has no student shapes')
+    check(pg.locator('#stuKey').is_visible() == bool(n_stu), f'15-18 legend has a student entry when it has stations ({n_stu})')
+    check(pg.locator('.node .shape.student').count() == n_stu, f'15-18 draws its {n_stu} student stations as student shapes')
     pg.evaluate("select('node', DATA.nodes[0].id)")
     check('Evidence:' in pg.locator('#panelBody').inner_text(), '15-18 goal panel still works')
+    # a station of an Invention Trail: its own row, the trail it sits on, and the trainer
+    for sid in pg.evaluate("DATA.nodes.filter(n => n.strand === 'S').map(n => n.id)"):
+        pg.evaluate('id => select("node", id)', sid)
+        txt = pg.locator('#panelBody').inner_text()
+        sheet = pg.evaluate('id => nodeById.get(id).sheet', sid)
+        ok = (sheet['kind'] == 'trail' and sheet['trail']['name'] in txt
+              and sheet['station']['what'] in txt and sheet['station']['module'] in txt
+              and pg.locator('#panelBody a.lnk').count() == 1)
+        check(ok, f'15-18 {sid}: the panel carries the trail, the station row and the trainer link')
+    n_tr = pg.evaluate("DATA.trails.filter(t => t.steps.every(s => nodeById.get(s).strand === 'S')).length")
+    check(n_tr == (1 if n_stu else 0), f'15-18 has {n_tr} student trail(s) in the Trails row')
     check(not errors2, f'no console errors on 15-18 ({errors2[:2]})')
     pg.close()
 

@@ -393,6 +393,41 @@ ol.pcs li.chosen { background: #FFF3C4; border-radius: 8px; padding: 6px 8px; ma
 .pnote { display: block; font-size: 13px; color: var(--fg-dim); margin-top: 3px; }
 ol.pcs.rep .chip { font-size: 10px; padding: 3px 8px; vertical-align: 1px; }
 
+/* ---------- an Invention Trail sheet: a card per station, and a quiz ---------- */
+
+ol.stations { margin: 0; padding: 0; list-style: none; }
+ol.stations li { margin: 10px 0 14px; }
+ol.stations li.chosen { background: #FFF3C4; border-radius: 8px; padding: 8px 10px; margin-left: -10px; }
+ol.stations li.chosen table.sheet th { color: var(--amber-ink); }
+h4.stn { margin: 0 0 4px; font-size: 14px; }
+h4.stn .vt { font-size: 14px; font-weight: 700; }
+table.sheet { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.sheet th { text-align: left; vertical-align: top; width: 38%; padding: 4px 8px 4px 0; color: var(--fg-dim); font-weight: 600; border-top: 1px solid var(--line); }
+table.sheet td { vertical-align: top; padding: 4px 0; border-top: 1px solid var(--line); }
+table.sheet td.vt { font-size: 12.5px; }
+
+ul.sents { list-style: none; padding: 0; margin: 8px 0 0; }
+ul.sents li { margin: 0 0 10px; }
+.sentbtn {
+  display: block; width: 100%; max-width: 80ch; text-align: left; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+}
+.sentbtn:hover { border-color: var(--violet); }
+.sentbtn.on { background: var(--violet-soft); border-color: var(--violet); }
+.sentbtn .vt { font-size: 12.5px; }
+
+.qz { display: grid; gap: 8px; margin: 12px 0 4px; max-width: 520px; }
+.qopt {
+  text-align: left; cursor: pointer; font: 600 14px/1.4 var(--ui); color: var(--fg);
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 13px;
+}
+.qopt:hover:not(:disabled) { border-color: var(--violet); }
+.qopt .vt { font-size: 13.5px; }
+.qopt.right { background: var(--mint); border-color: var(--mint-deep); }
+.qopt.wrong { background: var(--pink-soft); border-color: var(--pink-deep); }
+.qopt:disabled { cursor: default; }
+.seqlet { font: 700 15px var(--mono); text-anchor: middle; }
+
 /* ---------- the sentence, part by part ---------- */
 
 .covtable { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
@@ -530,8 +565,7 @@ ul.leftover li { margin: 12px 0; }
     <div class="eyebrow">Meridian Life Sciences &middot; Ecosystems &amp; biodiversity</div>
     <h1><span class="vt">Lichen</span></h1>
     <span class="madeby">✏️ Student station &middot; version 2, built exactly as written</span>
-    <p class="lede">A student in the class wrote the instructions for this trainer in
-      <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
+    <p class="lede">A student in the class wrote the instructions for this trainer in <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
       nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
       builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>
     <p class="lede rev">This is the <b>second version</b>. The author played the first one and answered every card in it on 6 December 2026. The answers are built in, word for word: a <b>green card</b> shows each one at the place it changed, and the lines of the sheet that it overtook are shown in grey.</p>
@@ -555,9 +589,7 @@ ul.leftover li { margin: 12px 0; }
       <span class="chip con">U6 &middot; ecosystems &amp; biodiversity</span>
       <span class="chip plain">student station</span>
     </div>
-    Part of the Meridian map:
-    <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
-    <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
+    Part of the Meridian map: <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot; <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
     The other student stations: <a href="https://meridian-one-jet.vercel.app/station-clover-roots.html">The Secret of Clover Roots</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rice.html">How rice grow in water ?</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rabbit-escape.html">The 1859 Rabbit Escape.</a>
   </footer>
 
@@ -567,8 +599,8 @@ ul.leftover li { margin: 12px 0; }
 'use strict';
 const STATION_ID = "U6.S2";
 const SLUG = "station-lichen";
-const SHEET = {"id": "U6.S2", "invention": "Lichen on a wall, to measure the air", "purpose": "Lichen on a wall.It measures air pollution", "pieces": [{"text": "4. this exact climate and place to leave is very important to leave in that place. if they would not have some of that things thay would not be leaving", "chosen": false}, {"text": "3. by accident lichen produces oxygen and cleans the air beacause it is breathing and it works like a filter you breath the bad oxygen and you breath out good oxygen", "chosen": false}, {"text": "2. its getting out of carbon dioxide,sunlight and water important things to leave in that place", "chosen": true}], "A": {"name": "Lichen", "what": "its a living thing that lives on a wall or some hard vertical object", "borrowed": "to clean air also the suck poison substances and keep it is side of lichen. in the north, when its winter lichen is food for animals for examples deers and oxes,in the forests it is food for deera nd  moose", "know": "in the forest and in north winter it was food for animals so they know about it.", "away": "lichen will be gone"}, "B": {"actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air", "wrong": "learning about lichen and how it helps", "sentence": "lichen helps us at cleaning the air"}, "lines": ["1.lichen build from fungui and plants", "2.look at it", "3. how it cleans the air"], "version": 2, "revised": "6 December 2026", "moves": {"plants": "1.Photosynthesis: captures light, turns carbon dioxide and water into sugars. Both the algae and the fungus feed on these sugars. 2. Oxygen production: oxygen is released as a byproduct of photosynthesis. In a lichen, the fungus immediately uses it for respiration, but only the algae have the ability to make oxygen from light. Green algae (about 90% of lichens) belong to the Plant kingdom. The most common genus is Trebouxia.", "wrong": "a lichen is not one plant but a partnership (fungus + alga/cyanobacterium), it does not grow from soil like a plant", "gas": "Green cells absorb carbon dioxide (CO₂) and release oxygen (O₂) — that’s photosynthesis.  \n\nBut there’s a catch: at night, without light, they breathe like all living things — they take in oxygen and release CO₂. And the fungus breathes all the time, so inside a lichen there’s a constant exchange: during the day, the algae feed oxygen, and at night both the fungus and the algae consume oxygen. Absorbs moisture over the entire surface — like a sponge. The thallus swells quickly after rain or fog. It can survive complete drying out — during a drought, the lichen dries up and goes into 'hibernation,' and then comes back to life after the first rain. That's why it can live on bare rock, where there isn't a drop of soil moisture.", "clean": "A wall with lichens isn’t a “filter,” it’s a natural indicator. It doesn’t clean the air, but it tells you what it’s like."}};
-const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees", "U6.S6": "The 1859 Rabbit Escape."};
+const SHEET = {"id": "U6.S2", "kind": "station", "invention": "Lichen on a wall, to measure the air", "purpose": "Lichen on a wall.It measures air pollution", "pieces": [{"text": "4. this exact climate and place to leave is very important to leave in that place. if they would not have some of that things thay would not be leaving", "chosen": false}, {"text": "3. by accident lichen produces oxygen and cleans the air beacause it is breathing and it works like a filter you breath the bad oxygen and you breath out good oxygen", "chosen": false}, {"text": "2. its getting out of carbon dioxide,sunlight and water important things to leave in that place", "chosen": true}], "A": {"name": "Lichen", "what": "its a living thing that lives on a wall or some hard vertical object", "borrowed": "to clean air also the suck poison substances and keep it is side of lichen. in the north, when its winter lichen is food for animals for examples deers and oxes,in the forests it is food for deera nd  moose", "know": "in the forest and in north winter it was food for animals so they know about it.", "away": "lichen will be gone"}, "B": {"actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air", "wrong": "learning about lichen and how it helps", "sentence": "lichen helps us at cleaning the air"}, "lines": ["1.lichen build from fungui and plants", "2.look at it", "3. how it cleans the air"], "version": 2, "revised": "6 December 2026", "moves": {"plants": "1.Photosynthesis: captures light, turns carbon dioxide and water into sugars. Both the algae and the fungus feed on these sugars. 2. Oxygen production: oxygen is released as a byproduct of photosynthesis. In a lichen, the fungus immediately uses it for respiration, but only the algae have the ability to make oxygen from light. Green algae (about 90% of lichens) belong to the Plant kingdom. The most common genus is Trebouxia.", "wrong": "a lichen is not one plant but a partnership (fungus + alga/cyanobacterium), it does not grow from soil like a plant", "gas": "Green cells absorb carbon dioxide (CO₂) and release oxygen (O₂) — that’s photosynthesis.  \n\nBut there’s a catch: at night, without light, they breathe like all living things — they take in oxygen and release CO₂. And the fungus breathes all the time, so inside a lichen there’s a constant exchange: during the day, the algae feed oxygen, and at night both the fungus and the algae consume oxygen. Absorbs moisture over the entire surface — like a sponge. The thallus swells quickly after rain or fog. It can survive complete drying out — during a drought, the lichen dries up and goes into 'hibernation,' and then comes back to life after the first rain. That's why it can live on bare rock, where there isn't a drop of soil moisture.", "clean": "A wall with lichens isn’t a “filter,” it’s a natural indicator. It doesn’t clean the air, but it tells you what it’s like."}};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees", "U6.S6": "The 1859 Rabbit Escape.", "crispr": "CRISPR: The DNA Scissors"};
 /* ==========================================================================
    Student-station trainers: shared runtime.
 
@@ -638,6 +670,15 @@ function exact(full, s) {
 }
 const PIECE = i => SHEET.pieces[i].text;
 const TICKED = () => SHEET.pieces.find(p => p.chosen).text;
+/* An Invention Trail sheet (SHEET.kind === 'trail') is laid out differently: a
+   trail, a table of stations, and the trainer spec. Its words are quoted by
+   reference just the same. ST(n) takes the station's own number, as the author
+   numbered the rows; TR and TC are table A and table C. */
+const ST = n => SHEET.stations.find(s => s.n === n);
+const STC = (n, key) => ST(n)[key];
+const TR = key => SHEET.A[key];
+const TC = key => SHEET.C[key];
+const ITEMS = () => SHEET.kind === 'trail' ? SHEET.stations : SHEET.pieces;
 /* the author's answer to a card of the version before this one, word for word */
 const MOVE = id => {
   const m = (SHEET.moves || {})[id];
@@ -757,6 +798,7 @@ function sheetStage() {
       : 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
     done: () => true,
     html() {
+      if (SHEET.kind === 'trail') return trailSheet();
       const tags = DEF.pieceTags || {};
       const rep = DEF.replaced || {};
       const line = (key, text, src) => rep[key]
@@ -796,6 +838,39 @@ function sheetStage() {
     },
     on() {},
   };
+}
+
+/* the sheet of an Invention Trail: the trail, its stations, and the trainer spec */
+function trailSheet() {
+  const tags = DEF.stationTags || {};
+  const row = (k, v) => `<tr><th>${k}</th><td class="vt">${esc(v)}</td></tr>`;
+  const cards = SHEET.stations.map(s =>
+    `<li class="${s.chosen ? 'chosen' : ''}">
+      <h4 class="stn"><span class="vt">${s.n}. ${esc(s.name)}</span>${s.chosen ? ' <b class="tick">★ goes into the trainer</b>' : ''}</h4>
+      <table class="sheet">
+        ${row('What it is', s.what)}${row('Borrowed from', s.borrowed)}${row('Module', s.module)}
+        ${row('Take it out — what breaks?', s.away)}${row('Load-bearing, or just usable?', s.verdict)}
+      </table>${tags[s.n] ? `<p class="ptag">${tags[s.n]}</p>` : ''}</li>`).join('');
+  return `<div class="sheetgrid">
+    <div>
+      <h3 class="sub">A · the trail</h3>
+      ${sq(TR('invention'), 'The invention')}
+      ${sq(TR('name'), 'Your name for the trail')}
+      ${sq(TR('sentence'), 'What a visitor can say after walking it')}
+      ${sq(TR('module'), 'Which module it mainly belongs to')}
+      <h3 class="sub">C · the station that becomes a trainer</h3>
+      ${sq(TC('which'), 'Which station')}
+      ${sq(TC('wrong'), 'What they should get wrong')}
+      ${sq(TC('sentence'), 'The one sentence afterwards')}
+    </div>
+    <div>
+      <h3 class="sub">B · the stations</h3>
+      <ol class="stations">${cards}</ol>
+    </div>
+  </div>
+  <h3 class="sub">C · what the learner does there, in order</h3>
+  ${sq(TC('actions'), 'The whole instruction, as handed in')}
+  ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
 const VERDICT = { yes: ['shown', 'v-yes'], half: ['half shown', 'v-half'], no: ['not shown', 'v-no'] };
@@ -855,8 +930,11 @@ function sentenceStage() {
 
 function exportText() {
   const L = [];
-  L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
-  L.push('The trainer was built from the Build a Station sheet exactly as written.' +
+  const trail = SHEET.kind === 'trail';
+  L.push(`${trail ? 'TRAIL' : 'STATION'} CHECK — ${SHEET.A.name} (${STATION_ID})`);
+  L.push((trail
+    ? `The trainer was built from the Invention Trail sheet exactly as written. The station in it: ${SHEET.C.which}.`
+    : 'The trainer was built from the Build a Station sheet exactly as written.') +
     (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : ''));
   const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
   L.push(ids.length
@@ -891,10 +969,11 @@ function reportStage() {
     done: () => true,
     html() {
       const fits = (DEF.fits || []).map(f => `<li>${f}</li>`).join('');
-      const use = DEF.pieceUse || [];
-      const pieces = SHEET.pieces.map((p, i) => {
+      const trail = SHEET.kind === 'trail';
+      const use = (trail ? DEF.stationUse : DEF.pieceUse) || [];
+      const pieces = ITEMS().map((p, i) => {
         const u = use[i] || { use: 'no', note: '' };
-        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(trail ? p.name : p.text)}</span>` +
           (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
           ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
           (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
@@ -914,7 +993,7 @@ function reportStage() {
       return `
         <h3 class="sub ok">What holds together</h3>
         <ul class="fits">${fits}</ul>
-        <h3 class="sub">The pieces, and whether the trainer needed them</h3>
+        <h3 class="sub">${trail ? 'The stations of the trail, and whether the trainer used them' : 'The pieces, and whether the trainer needed them'}</h3>
         <ol class="pcs rep">${pieces}</ol>
         <h3 class="sub warn">Where the builder got stuck</h3>
         ${seamIds().length ? `<ul class="seamlist">${seams}</ul>` : '<p class="lead">Nowhere in this version.</p>'}

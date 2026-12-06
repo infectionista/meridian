@@ -6,6 +6,31 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEMPLATE = HERE.parent / 'goals-map' / 'template.html'   # shared with the 11-14 map
 
+# Invention Trail sheets handed in by students (add_trail.py puts them here).
+TRAILS_FILE = HERE / 'invention-trails.json'
+STUDENT_TRAILS = json.loads(TRAILS_FILE.read_text(encoding='utf-8')) if TRAILS_FILE.exists() else []
+
+# Which unit each module of the project's list is, and the goal inside that unit
+# that a station of it hangs from. A station gets exactly one link, and it stays
+# inside its own unit: the trail itself is what crosses the map, and it is drawn
+# as a trail, not as curriculum bridges nobody wrote.
+MODULE_UNIT = {
+    'Biomolecules & enzymes':    (1, 'U1.K2', 'A protein doing a job because of the shape it holds.'),
+    'Cells & membranes':         (2, 'U2.K2', 'The station rests on what a cell lets in and keeps out.'),
+    'Molecular genetics':        (3, 'U3.K3', 'The station rests on the switches, scissors and photocopiers of this goal.'),
+    'Division & inheritance':    (4, 'U4.K1', 'The station rests on the two kinds of cell.'),
+    'Energy in cells':           (5, 'U5.K1', 'The station rests on where a cell gets its energy.'),
+    'Evolution & ecology':       (6, 'U6.K1', 'The station rests on something that evolved for its own reasons.'),
+    'Microbes & body systems':   (7, 'U7.K2', 'The station rests on how a body, or a microbe, defends itself.'),
+    'Atoms, bonding & the mole': (8, 'U8.K3', 'The station rests on what makes molecules stick to each other.'),
+    'Reactions & energy':        (9, 'U9.K2', 'The station rests on how fast a reaction goes, and over what hill.'),
+    'Thinking like a scientist': (10, 'U10.K2', 'The station rests on how the claim behind it was tested.'),
+}
+# A few stations will want a goal of their own rather than their unit's hub.
+STATION_ANCHOR = {
+    ('crispr', 5): ('U3.K2', 'Repair is this goal: typos, fixes and the mending that follows a break.'),
+}
+
 wb = openpyxl.load_workbook(HERE / 'Learning_goals_15-18_classroom.xlsx', data_only=True)
 ws = wb['Learning goals']
 rows = list(ws.iter_rows(values_only=True))[1:]
@@ -272,10 +297,56 @@ edges = [
  E('U1.A2','U4.A2','cross','Results against expectations - the chi-square habit starts early.'),
 ]
 
+GOAL_COUNT = len(nodes)
+
+# ---- the Invention Trail sheets students handed in ----------------------------
+# A station goes on the map in the unit of the module its author put it in. That
+# is the opposite of the rule for the 11-14 Build a Station sheets, where the
+# module claims were dropped: there every sheet named the same module and the
+# claims meant nothing, while this project asks for a station per module and the
+# trail is the path between them. The text is shown exactly as handed in.
+for tr in STUDENT_TRAILS:
+    C, A, slug = tr['C'], tr['A'], tr.get('trainer')
+    page = {'t': f"{A['name']} — the trail’s trainer", 'u': SITE + slug + '.html', 'k': 'trainer'} if slug else None
+    steps = []
+    for st in tr['stations']:
+        assert st['module'] in MODULE_UNIT, f"{tr['id']}: unknown module {st['module']!r}"
+        unit, hub, why = MODULE_UNIT[st['module']]
+        hub, why = STATION_ANCHOR.get((tr['id'], st['n']), (hub, why))
+        sid = f"U{unit}.S{st['n']}"
+        chosen = st['name'] in C['which']
+        steps.append(sid)
+        nodes.append({
+            'id': sid, 'unit': unit, 'strand': 'S', 'emoji': '✏️',
+            'label': st['name'], 'formal': f"{A['name']} · station {st['n']}", 'text': st['what'],
+            'evidence': st['away'],
+            'sheet': {'kind': 'trail', 'of': len(tr['stations']), 'which': C['which'],
+                      'trail': {k: A[k] for k in ('invention', 'name', 'sentence', 'module')},
+                      'station': {**{k: st[k] for k in ('n', 'name', 'what', 'borrowed', 'module', 'away', 'verdict')},
+                                  'chosen': chosen},
+                      'trainer': page},
+            # the badge on the map goes on the stations the trainer was built from
+            'links': [page] if (page and chosen) else [],
+        })
+        edges.append(E(hub, sid, 'unit', f'Student station, made in the Invention Trail project. {why}'))
+    if len(steps) > 1:
+        TRAILS.append({'id': tr['id'], 'name': '✏️ ' + A['name'],
+                       'desc': f"A student's Invention Trail: {A['invention']} taken apart into the "
+                               f"{len(steps)} borrowed pieces it stands on, one per module",
+                       'steps': steps})
+
 # validation
 ids = {n['id'] for n in nodes}
-assert len(nodes) == 68, f'expected 68 nodes, got {len(nodes)}'
-assert len(ids) == 68
+assert GOAL_COUNT == 68, f'expected 68 goals, got {GOAL_COUNT}'
+student_ids = {n['id'] for n in nodes if n['strand'] == 'S'}
+assert len(nodes) == 68 + len(student_ids), f'expected {68 + len(student_ids)} nodes, got {len(nodes)}'
+assert len(ids) == len(nodes)
+# a station never invents a bridge between units: the trail is the path across the map
+assert not any(e['type'] == 'cross' and (e['s'] in student_ids or e['t'] in student_ids) for e in edges), \
+    'a student station has a cross-unit bridge'
+for n in nodes:
+    if n['strand'] == 'S':
+        assert sum(1 for e in edges if n['id'] in (e['s'], e['t'])) == 1, f"{n['id']}: a station has exactly one link"
 pairs = set()
 for e in edges:
     assert e['s'] in ids, 'unknown source ' + e['s']
@@ -293,9 +364,10 @@ print('nodes:', len(nodes), 'edges:', len(edges),
 print('isolated nodes:', isolated or 'none')
 assert not isolated, 'isolated: ' + str(isolated)
 
-assert set(KID) == ids, 'KID mismatch: ' + str(set(KID) ^ ids)
-assert set(EMOJI) == ids, 'EMOJI mismatch: ' + str(set(EMOJI) ^ ids)
-assert set(FORMAL) == ids, 'FORMAL mismatch: ' + str(set(FORMAL) ^ ids)
+goal_ids = ids - student_ids
+assert set(KID) == goal_ids, 'KID mismatch: ' + str(set(KID) ^ goal_ids)
+assert set(EMOJI) == goal_ids, 'EMOJI mismatch: ' + str(set(EMOJI) ^ goal_ids)
+assert set(FORMAL) == goal_ids, 'FORMAL mismatch: ' + str(set(FORMAL) ^ goal_ids)
 assert len(set(EMOJI.values())) == len(EMOJI), 'duplicate emoji'
 units_used = {n['unit'] for n in nodes}
 assert units_used == set(UNITS), 'unit mismatch: ' + str(units_used ^ set(UNITS))

@@ -67,6 +67,15 @@ function exact(full, s) {
 }
 const PIECE = i => SHEET.pieces[i].text;
 const TICKED = () => SHEET.pieces.find(p => p.chosen).text;
+/* An Invention Trail sheet (SHEET.kind === 'trail') is laid out differently: a
+   trail, a table of stations, and the trainer spec. Its words are quoted by
+   reference just the same. ST(n) takes the station's own number, as the author
+   numbered the rows; TR and TC are table A and table C. */
+const ST = n => SHEET.stations.find(s => s.n === n);
+const STC = (n, key) => ST(n)[key];
+const TR = key => SHEET.A[key];
+const TC = key => SHEET.C[key];
+const ITEMS = () => SHEET.kind === 'trail' ? SHEET.stations : SHEET.pieces;
 /* the author's answer to a card of the version before this one, word for word */
 const MOVE = id => {
   const m = (SHEET.moves || {})[id];
@@ -186,6 +195,7 @@ function sheetStage() {
       : 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
     done: () => true,
     html() {
+      if (SHEET.kind === 'trail') return trailSheet();
       const tags = DEF.pieceTags || {};
       const rep = DEF.replaced || {};
       const line = (key, text, src) => rep[key]
@@ -225,6 +235,39 @@ function sheetStage() {
     },
     on() {},
   };
+}
+
+/* the sheet of an Invention Trail: the trail, its stations, and the trainer spec */
+function trailSheet() {
+  const tags = DEF.stationTags || {};
+  const row = (k, v) => `<tr><th>${k}</th><td class="vt">${esc(v)}</td></tr>`;
+  const cards = SHEET.stations.map(s =>
+    `<li class="${s.chosen ? 'chosen' : ''}">
+      <h4 class="stn"><span class="vt">${s.n}. ${esc(s.name)}</span>${s.chosen ? ' <b class="tick">★ goes into the trainer</b>' : ''}</h4>
+      <table class="sheet">
+        ${row('What it is', s.what)}${row('Borrowed from', s.borrowed)}${row('Module', s.module)}
+        ${row('Take it out — what breaks?', s.away)}${row('Load-bearing, or just usable?', s.verdict)}
+      </table>${tags[s.n] ? `<p class="ptag">${tags[s.n]}</p>` : ''}</li>`).join('');
+  return `<div class="sheetgrid">
+    <div>
+      <h3 class="sub">A · the trail</h3>
+      ${sq(TR('invention'), 'The invention')}
+      ${sq(TR('name'), 'Your name for the trail')}
+      ${sq(TR('sentence'), 'What a visitor can say after walking it')}
+      ${sq(TR('module'), 'Which module it mainly belongs to')}
+      <h3 class="sub">C · the station that becomes a trainer</h3>
+      ${sq(TC('which'), 'Which station')}
+      ${sq(TC('wrong'), 'What they should get wrong')}
+      ${sq(TC('sentence'), 'The one sentence afterwards')}
+    </div>
+    <div>
+      <h3 class="sub">B · the stations</h3>
+      <ol class="stations">${cards}</ol>
+    </div>
+  </div>
+  <h3 class="sub">C · what the learner does there, in order</h3>
+  ${sq(TC('actions'), 'The whole instruction, as handed in')}
+  ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
 const VERDICT = { yes: ['shown', 'v-yes'], half: ['half shown', 'v-half'], no: ['not shown', 'v-no'] };
@@ -284,8 +327,11 @@ function sentenceStage() {
 
 function exportText() {
   const L = [];
-  L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
-  L.push('The trainer was built from the Build a Station sheet exactly as written.' +
+  const trail = SHEET.kind === 'trail';
+  L.push(`${trail ? 'TRAIL' : 'STATION'} CHECK — ${SHEET.A.name} (${STATION_ID})`);
+  L.push((trail
+    ? `The trainer was built from the Invention Trail sheet exactly as written. The station in it: ${SHEET.C.which}.`
+    : 'The trainer was built from the Build a Station sheet exactly as written.') +
     (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : ''));
   const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
   L.push(ids.length
@@ -320,10 +366,11 @@ function reportStage() {
     done: () => true,
     html() {
       const fits = (DEF.fits || []).map(f => `<li>${f}</li>`).join('');
-      const use = DEF.pieceUse || [];
-      const pieces = SHEET.pieces.map((p, i) => {
+      const trail = SHEET.kind === 'trail';
+      const use = (trail ? DEF.stationUse : DEF.pieceUse) || [];
+      const pieces = ITEMS().map((p, i) => {
         const u = use[i] || { use: 'no', note: '' };
-        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
+        return `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(trail ? p.name : p.text)}</span>` +
           (p.chosen ? ' <b class="tick">★ chosen</b>' : '') +
           ` <span class="chip ${USE[u.use][1]}">${USE[u.use][0]}</span>` +
           (u.note ? `<span class="pnote">${u.note}</span>` : '') + '</li>';
@@ -343,7 +390,7 @@ function reportStage() {
       return `
         <h3 class="sub ok">What holds together</h3>
         <ul class="fits">${fits}</ul>
-        <h3 class="sub">The pieces, and whether the trainer needed them</h3>
+        <h3 class="sub">${trail ? 'The stations of the trail, and whether the trainer used them' : 'The pieces, and whether the trainer needed them'}</h3>
         <ol class="pcs rep">${pieces}</ol>
         <h3 class="sub warn">Where the builder got stuck</h3>
         ${seamIds().length ? `<ul class="seamlist">${seams}</ul>` : '<p class="lead">Nowhere in this version.</p>'}

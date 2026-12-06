@@ -93,6 +93,41 @@ ol.pcs li.chosen { background: #FFF3C4; border-radius: 8px; padding: 6px 8px; ma
 .pnote { display: block; font-size: 13px; color: var(--fg-dim); margin-top: 3px; }
 ol.pcs.rep .chip { font-size: 10px; padding: 3px 8px; vertical-align: 1px; }
 
+/* ---------- an Invention Trail sheet: a card per station, and a quiz ---------- */
+
+ol.stations { margin: 0; padding: 0; list-style: none; }
+ol.stations li { margin: 10px 0 14px; }
+ol.stations li.chosen { background: #FFF3C4; border-radius: 8px; padding: 8px 10px; margin-left: -10px; }
+ol.stations li.chosen table.sheet th { color: var(--amber-ink); }
+h4.stn { margin: 0 0 4px; font-size: 14px; }
+h4.stn .vt { font-size: 14px; font-weight: 700; }
+table.sheet { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.sheet th { text-align: left; vertical-align: top; width: 38%; padding: 4px 8px 4px 0; color: var(--fg-dim); font-weight: 600; border-top: 1px solid var(--line); }
+table.sheet td { vertical-align: top; padding: 4px 0; border-top: 1px solid var(--line); }
+table.sheet td.vt { font-size: 12.5px; }
+
+ul.sents { list-style: none; padding: 0; margin: 8px 0 0; }
+ul.sents li { margin: 0 0 10px; }
+.sentbtn {
+  display: block; width: 100%; max-width: 80ch; text-align: left; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+}
+.sentbtn:hover { border-color: var(--violet); }
+.sentbtn.on { background: var(--violet-soft); border-color: var(--violet); }
+.sentbtn .vt { font-size: 12.5px; }
+
+.qz { display: grid; gap: 8px; margin: 12px 0 4px; max-width: 520px; }
+.qopt {
+  text-align: left; cursor: pointer; font: 600 14px/1.4 var(--ui); color: var(--fg);
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 13px;
+}
+.qopt:hover:not(:disabled) { border-color: var(--violet); }
+.qopt .vt { font-size: 13.5px; }
+.qopt.right { background: var(--mint); border-color: var(--mint-deep); }
+.qopt.wrong { background: var(--pink-soft); border-color: var(--pink-deep); }
+.qopt:disabled { cursor: default; }
+.seqlet { font: 700 15px var(--mono); text-anchor: middle; }
+
 /* ---------- the sentence, part by part ---------- */
 
 .covtable { width: 100%; border-collapse: collapse; margin: 6px 0 4px; }
