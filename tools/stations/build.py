@@ -57,8 +57,22 @@ def cut(text, start, end, label):
     return piece
 
 
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+          'September', 'October', 'November', 'December']
+
+
+def long_date(iso):
+    y, m, d = (int(x) for x in iso.split('-'))
+    return f'{d} {MONTHS[m - 1]} {y}'
+
+
 def public_sheet(st):
-    """What a page is given of one sheet: everything except the module choices."""
+    """What a page is given of one sheet: everything except the module choices.
+
+    If the author has answered the cards of an earlier version, the answers come
+    along word for word (`moves`, by card id), with the version number and date.
+    The first sheet is not rewritten: the station file decides what each answer
+    settles or replaces."""
     actions = st['B']['actions']
     rule = SPLIT[st['id']]
     lines = [x.strip() for x in re.split(rule, actions)] if rule else [actions]
@@ -73,6 +87,20 @@ def public_sheet(st):
         'A': {k: st['A'][k] for k in ('name', 'what', 'borrowed', 'know', 'away')},
         'B': {k: st['B'][k] for k in ('actions', 'wrong', 'sentence')},
         'lines': lines,
+        **revision_of(st),
+    }
+
+
+def revision_of(st):
+    revs = st.get('revisions') or []
+    if not revs:
+        return {'version': 1}
+    assert len(revs) == 1, f"{st['id']}: a third version needs the moves of both rounds kept apart — extend this first"
+    rev = revs[-1]
+    return {
+        'version': 1 + len(revs),
+        'revised': long_date(rev['date']),
+        'moves': {m['card']: m['text'] for m in rev['moves']},
     }
 
 
@@ -103,11 +131,11 @@ __STYLE__
   <header>
     <div class="eyebrow">Meridian Life Sciences &middot; Ecosystems &amp; biodiversity</div>
     <h1><span class="vt">__TITLE__</span></h1>
-    <span class="madeby">✏️ Student station &middot; built exactly as written</span>
+    <span class="madeby">✏️ Student station &middot; __BADGE__</span>
     <p class="lede">A student in the class wrote the instructions for this trainer in
       <a href="__SITE__buildastation.html">Build a Station</a>. It was built from that sheet <b>exactly as written</b>:
       nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
-      builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>
+      builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>__REVNOTE__
     <div class="controls">
       <div class="seg" id="segStages" role="tablist" aria-label="Stages"></div>
       <button class="ghost" id="btnReset" type="button">Start over</button>
@@ -169,7 +197,14 @@ def build():
             f'<a href="{SITE}{o["trainer"]}.html">{esc(o["A"]["name"])}</a>'
             for o in with_trainer if o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
         sheet = public_sheet(st)
+        revised = sheet['version'] > 1
+        badge = f"version {sheet['version']}, built exactly as written" if revised else 'built exactly as written'
+        revnote = ('\n    <p class="lede rev">This is the <b>second version</b>. The author played the first one and answered every '
+                   f"card in it on {sheet['revised']}. The answers are built in, word for word: a <b>green card</b> shows "
+                   'each one at the place it changed, and the lines of the sheet that it overtook are shown in grey.</p>') if revised else ''
         page = (PAGE
+                .replace('__BADGE__', badge)
+                .replace('__REVNOTE__', revnote)
                 .replace('__STYLE__', BASE_STYLE + EXTRA_STYLE)
                 .replace('__TITLE__', esc(st['A']['name']))
                 .replace('__SITE__', SITE)

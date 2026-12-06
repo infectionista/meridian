@@ -4,6 +4,7 @@
 For each page: the walk in WALKS is played in a real browser. Along the way
 the test checks that
   - every word shown as coming from the sheet (.vt) really stands on the sheet,
+    or, for a second version, in the answers its author handed in,
   - Next stays locked until the stage's task is done,
   - every seam listed for the station is met on the walk,
   - no module name and no student name can be found on the page,
@@ -32,8 +33,11 @@ MODULE_WORDS = ['Energy for life', 'Matter & particles', 'Chemical reactions', '
                 'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators']
 # What the builder says about each part of the sentence, where a station's history depends on it.
 # U6.S1 part 2 was 'shown' until a student's check on 6 Dec 2026 showed that it was not.
+# U6.S2 is a second version: the trainer is checked against the author's answer of 6 Dec 2026,
+# and stage 4 shows all three parts of it. (The sheet's own sentence was shown / not shown.)
 VERDICTS = {
     'U6.S1': ['shown', 'half shown', 'half shown', 'not shown'],
+    'U6.S2': ['shown', 'shown', 'shown'],
     'U6.S4': ['shown', 'shown', 'shown', 'shown'],
 }
 fails = []
@@ -49,16 +53,25 @@ def norm(s):
     return re.sub(r'\s+', ' ', s).strip()
 
 
+def moves_of(sheet):
+    """The author's answers to the cards of the version before, by card id (empty for a first version)."""
+    revs = sheet.get('revisions') or []
+    return {m['card']: m['text'] for m in revs[-1]['moves']} if revs else {}
+
+
 def corpus(sheet):
     parts = [sheet['invention'], sheet['purpose']] + [p['text'] for p in sheet['pieces']]
     parts += [sheet['A'][k] for k in ('name', 'what', 'borrowed', 'know', 'away')]
     parts += [sheet['B'][k] for k in ('actions', 'wrong', 'sentence')]
+    parts += list(moves_of(sheet).values())
     return [norm(x) for x in parts]
 
 
 # ---- one walk per station: what a player does, stage by stage ----
 # ('act', name[, nth]) clicks a tappable thing; 'next' goes on; ('seam', id) expects that card on screen;
 # ('text', s) expects s in the stage; ('type', selector, text) fills a field; ('shot', name) keeps a picture.
+# Second versions: ('settled', id) expects the green card of an answered card, ('nosettled', id) its absence;
+# ('held', True/False) says whether the stage is holding its sheet line back; ('noact', name) that a thing cannot be tapped yet.
 WALKS = {
     'U6.S1': [
         ('seam', 'tick'), ('shot', 'sheet'), 'next',
@@ -70,15 +83,21 @@ WALKS = {
         ('text', 'see the bacteria doing the conversion'), ('act', 'air'), 'locked', ('act', 'air'), ('text', 'Every nodule is full'), ('shot', 'air'), 'next',
         'locked', ('shot', 'next-before'), ('act', 'grain'), ('seam', 'hole'), ('shot', 'next-after'), 'next',
     ],
+    # second version (6 Dec 2026): both guesses are made the wrong way, as the author planned
     'U6.S2': [
-        ('shot', 'sheet'), 'next',
-        'locked', ('act', 'open'), ('text', 'threads are the fungus'), ('seam', 'plants'), ('shot', 'built'), 'next',
-        'locked', ('act', 'lichen', 0), ('act', 'lichen', 1), 'locked', ('act', 'lichen', 2), ('text', 'Looked at: 3 / 3'),
-        ('seam', 'wrong'), ('shot', 'look'), 'next',
-        'locked', ('seam', 'gas'), ('shot', 'clean-0'), ('act', 'run'), ('text', 'no roots and no waxy skin'), ('shot', 'clean-1'),
-        ('act', 'run'), ('shot', 'clean-2'), ('act', 'run'), 'locked', ('act', 'run'), ('text', 'As dirty as before'),
-        ('seam', 'clean'), ('shot', 'clean-4'),
-        ('act', 'cmp', 0), ('text', 'Look again'), ('act', 'cmp', 1), ('text', 'measured the air with a lichen'), ('shot', 'walls', 'last'), 'next',
+        ('text', 'answered every card'), ('notext', 'Trebouxia'), ('notext', 'partnership'), ('shot', 'sheet'), 'next',
+        'locked', ('held', True), ('noact', 'open'), ('shot', 'built-0'),
+        ('act', 'idea', 0), ('held', False), ('text', 'tap the lichen'), 'locked',
+        ('act', 'open'), ('text', 'Not one plant'), ('text', 'threads are the fungus'), ('settled', 'wrong'), ('settled', 'plants'),
+        ('text', 'Trebouxia'), ('shot', 'built', 'full'), 'next',
+        'locked', ('act', 'lichen', 0), ('act', 'lichen', 1), 'locked', ('act', 'lichen', 2), ('text', 'Looked at: 3 / 3'), ('shot', 'look'), 'next',
+        'locked', ('nosettled', 'gas'), ('shot', 'gas-0'), ('act', 'gas', 0), ('text', 'In the light'), ('shot', 'gas-day'), 'locked',
+        ('act', 'gas', 1), ('text', 'In the dark'), ('settled', 'gas'), ('seam', 'day'), ('shot', 'gas-night', 'full'), 'next',
+        'locked', ('noact', 'run'), ('act', 'water', 0), ('text', 'No roots, and no soil'), ('text', 'like a sponge'), ('shot', 'dirt-0'),
+        ('act', 'run'), ('text', 'over its whole surface'), ('shot', 'dirt-1'), ('act', 'run'), ('act', 'run'), 'locked',
+        ('act', 'run'), ('text', 'As dirty as before'), ('settled', 'clean'), ('shot', 'dirt-4'), 'locked',
+        ('act', 'cmp', 0), ('text', 'Look again'), 'locked', ('act', 'cmp', 1), ('text', 'measured the air with a lichen'), ('seam', 'lines'),
+        ('shot', 'walls', 'last'), ('shot', 'dirt-end', 'full'), 'next',
     ],
     'U6.S3': [
         ('shot', 'sheet'), 'next',
@@ -112,6 +131,53 @@ WALKS = {
         ('act', 'sap', 0), ('text', 'All removed'), ('text', 'wander less energetically'), ('shot', 'mistake-after'), 'next',
     ],
 }
+
+
+# the author's answer as a settled card or a report entry shows it: the text of the quote headed "The author's answer"
+ANSWER_IN = """el => {
+  const q = [...el.querySelectorAll('.sq')].find(b => b.querySelector('.src').textContent.startsWith('The author’s answer'));
+  return q ? q.querySelector('.vt').textContent : null;
+}"""
+
+
+def second_version_checks(pg, sid, sheet, stages):
+    """What only a second version has. Called on the report stage, after the walk."""
+    moves = moves_of(sheet)
+    check(pg.evaluate('SHEET.version') == 2 and 'version 2' in pg.locator('.madeby').text_content(), f'{sid}: the page says it is version 2')
+    check(pg.evaluate('window.__T.settled()') == list(moves), f'{sid}: every card the author answered is settled, in the order of the first version ({list(moves)})')
+    got = pg.locator('#stageBody ul.settledlist li').evaluate_all(f'els => els.map({ANSWER_IN})')
+    check(got == list(moves.values()), f'{sid}: the report carries all {len(moves)} answers, character for character')
+    check('Version 2' in pg.locator('#sheetOut').input_value().splitlines()[1], f'{sid}: the hand-in says on its second line which version was played')
+    keys = pg.evaluate('Object.keys(localStorage)')
+    check(keys == [f'meridian-station-{sid}-v2'], f'{sid}: the second version keeps its own saved state ({keys})')
+    # the sheet stage lists the answered cards but keeps the answers for the stages: a guess must stay a guess
+    pg.evaluate('window.__T.go(0)')
+    body = norm(pg.locator('#stageBody').inner_text())
+    check(pg.locator('#stageBody ul.settledlist li').count() == len(moves), f'{sid}: the sheet stage lists the {len(moves)} answered cards')
+    spoiled = [k for k, v in moves.items() if norm(v)[:40] in body]
+    check(not spoiled, f'{sid}: the sheet stage does not print the answers ahead of the stages ({spoiled})')
+    check(pg.locator('#stageBody .sq.old').count() == len(pg.evaluate('Object.keys(DEF.replaced || {})')), f'{sid}: each line an answer overtook is greyed on the sheet')
+    pg.evaluate('n => window.__T.go(n)', len(stages) - 1)
+
+
+def lichen_extras(pg, sid, stages):
+    """U6.S2 from a fresh start: both guesses made the right way, and the page with no open card."""
+    pg.evaluate('window.__T.go(1)')
+    click_act(pg, 'idea', 1)
+    click_act(pg, 'open')
+    check('Yes, two' in pg.locator('#stageBody').inner_text(), f'{sid}: the right first guess is told so')
+    pg.evaluate('window.__T.go(4)')
+    click_act(pg, 'water', 1)
+    check('Yes.' in pg.locator('#stageBody .cap.good').first.inner_text(), f'{sid}: the right guess about water is told so')
+    pg.evaluate('n => window.__T.go(n)', len(stages) - 1)
+    out = pg.locator('#sheetOut').input_value()
+    check('MY GUESSES' in out and 'two living things' in out and 'from rain and fog' in out, f'{sid}: the hand-in carries both guesses')
+    # a version with no card left (what a third version may be): the page has to say so everywhere
+    pg.evaluate('() => { DEF.seams = {}; S.seen = {}; S.notes = {}; go(STAGES.length - 1); }')
+    check(pg.locator('#logCount').text_content() == 'nothing open', f'{sid}: with no card left, the log says "nothing open"')
+    check('Nowhere in this version' in pg.locator('#stageBody').inner_text(), f'{sid}: with no card left, the report says the builder got stuck nowhere')
+    check('No card is waiting' in pg.locator('#handState').inner_text(), f'{sid}: with no card left, the hand-in notice says so')
+    check(pg.locator('#sheetOut').input_value().splitlines()[2] == 'No stuck points in this version.', f'{sid}: with no card left, the hand-in says so on its third line')
 
 
 def vt_check(pg, sid, where):
@@ -191,6 +257,18 @@ def run(only=None):
                     check(ok, f'{sid}: seam "{op[1]}" is on screen')
                     met.add(op[1])
                     pg.fill(f'#note-{op[1]}', f'Test answer for {op[1]}.')
+                elif kind == 'settled':
+                    card = pg.locator(f'#stageBody [data-settled="{op[1]}"]')
+                    got = card.evaluate(ANSWER_IN) if card.count() == 1 else None
+                    check(got == moves_of(sheet)[op[1]], f'{sid}: the settled card "{op[1]}" is on screen and carries the author\'s answer, character for character')
+                elif kind == 'nosettled':
+                    check(pg.locator(f'#stageBody [data-settled="{op[1]}"]').count() == 0, f'{sid}: the settled card "{op[1]}" is not shown yet')
+                elif kind == 'held':
+                    held = pg.locator('#stageHost .held').count() == 1
+                    strip = pg.locator('#stageHost .card.stage > .sq').count() == 1
+                    check(held == op[1] and strip != op[1], f"{sid}: the sheet line of this stage is {'held back' if op[1] else 'shown'}")
+                elif kind == 'noact':
+                    check(pg.locator(f'#stageBody [data-act="{op[1]}"]').count() == 0, f'{sid}: "{op[1]}" cannot be tapped yet')
                 elif kind == 'text':
                     check(op[1] in pg.locator('#stageBody').inner_text(), f'{sid}: stage shows "{op[1][:50]}"')
                 elif kind == 'notext':
@@ -251,6 +329,11 @@ def run(only=None):
             check('Ready to hand in' in pg.locator('#handState').inner_text(), f'{sid}: the report says the hand-in is complete')
             vt_check(pg, sid, 'report stage')
             pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-report.png'))
+            if sheet.get('revisions'):
+                second_version_checks(pg, sid, sheet, stages)
+            else:
+                check(pg.evaluate('SHEET.version') == 1 and 'version' not in pg.locator('.madeby').text_content(), f'{sid}: a first version, and the page does not claim otherwise')
+                check(pg.evaluate('window.__T.settled()') == [] and pg.locator('.seam.done, .sq.old, .held').count() == 0, f'{sid}: nothing on the page is marked as settled or overtaken')
 
             # ---- what must never be on the page ----
             everything = pg.content()
@@ -270,6 +353,8 @@ def run(only=None):
             empty = pg.locator('#sheetOut').input_value()
             check(empty.splitlines()[2].startswith(f'Stuck points answered: 0 of {len(seams)}'), f'{sid}: an empty hand-in says so on its third line ("{empty.splitlines()[2]}")')
             check('no answer yet' in pg.locator('#handState').inner_text(), f'{sid}: the report warns that cards are unanswered')
+            if sid == 'U6.S2':
+                lichen_extras(pg, sid, stages)
             check(not errors, f'{sid}: no console errors ({errors[:2]})')
             pg.close()
 

@@ -16,7 +16,17 @@
      marked with guess(), so it is never mistaken for the student's idea.
    - No names. The author recognises the station by its title.
 
-   SHEET, STATION_ID, LINKS are injected by build.py. A station file calls
+   A sheet can have a second version. When the author has played the trainer
+   and answered its cards, the answers are stored beside the sheet word for
+   word (SHEET.moves, by card id) and the station file is gone through again.
+   A card whose cause the answer removes becomes a green "settled" card: it
+   shows the answer at the place it changed. A line of the sheet that the
+   answer overtook stays on the page, greyed, as the first version.
+   The sheet itself is never rewritten, and an answer is not a new line of the
+   sheet: only the author can rewrite a line. Where the sheet still says what
+   an answer has taken back, that is a new amber card.
+
+   SHEET, STATION_ID, SLUG, NAMES are injected by build.py. A station file calls
    boot({...}) with its stages, seams, sentence parts and report notes.
    ========================================================================== */
 'use strict';
@@ -50,6 +60,16 @@ function exact(full, s) {
 }
 const PIECE = i => SHEET.pieces[i].text;
 const TICKED = () => SHEET.pieces.find(p => p.chosen).text;
+/* the author's answer to a card of the version before this one, word for word */
+const MOVE = id => {
+  const m = (SHEET.moves || {})[id];
+  if (typeof m !== 'string') throw new Error('no answer on file for card ' + id);
+  return m;
+};
+/* a line of the first version that the author has since replaced or corrected */
+function sqOld(text, src) {
+  return `<blockquote class="sq old"><span class="src">${esc(src)}</span><span class="vt">${esc(text)}</span></blockquote>`;
+}
 
 /* ---------------- the builder's own voice ---------------- */
 
@@ -66,7 +86,9 @@ function guess(html) {
 
 /* ---------------- state ---------------- */
 
-const SAVE_KEY = 'meridian-station-' + STATION_ID;
+/* each version of a sheet keeps its own saved state: marks and answers made on
+   the first version must not be laid over the cards and sentence of the second */
+const SAVE_KEY = 'meridian-station-' + STATION_ID + (SHEET.version > 1 ? '-v' + SHEET.version : '');
 let DEF = null, STAGES = [], S = null, FX = null;
 
 function freshState() {
@@ -104,15 +126,54 @@ function seam(id) {
 const seamIds = () => Object.keys(DEF.seams);
 const answered = id => (S.notes[id] || '').trim().length > 0;
 
+/* a card of the earlier version that the author's answer has settled */
+const settledIds = () => Object.keys(DEF.settled || {});
+function settled(id) {
+  const m = (DEF.settled || {})[id];
+  if (!m) throw new Error('unknown settled card ' + id);
+  return `<section class="seam done" data-settled="${id}">
+    <div class="seamhead"><span class="seamtag">✅ Settled by the author</span><span class="chip k-${m.kind}">first version: ${KIND[m.kind].toLowerCase()}</span></div>
+    <h3>${m.title}</h3>
+    <div class="seambody">${m.was()}</div>
+    ${sq(MOVE(id), 'The author’s answer · ' + SHEET.revised)}
+    <p class="seamreply"><b>The builder:</b> ${m.reply}</p>
+  </section>`;
+}
+/* the same card in the report, with the answer */
+function settledBrief(id) {
+  const m = DEF.settled[id];
+  const at = STAGES.findIndex(s => s.key === m.stage);
+  return `<li><span class="chip v-yes">settled</span> <b>${m.title}</b>
+    ${sq(MOVE(id), 'The author’s answer · ' + SHEET.revised)}
+    <p class="lwhy">${m.now} <button type="button" class="ghost sm" data-act="go" data-n="${at}">See it in stage ${at}</button></p></li>`;
+}
+/* and on the sheet stage, without it: an answer is shown where it is built in,
+   so that a guess the trainer asks for on the way is still a guess */
+function settledLine(id) {
+  const m = DEF.settled[id];
+  const at = STAGES.findIndex(s => s.key === m.stage);
+  return `<li><span class="chip v-yes">settled</span> <b>${m.title}</b>
+    <p class="lwhy">${m.now} <button type="button" class="ghost sm" data-act="go" data-n="${at}">See it in stage ${at}</button></p></li>`;
+}
+/* the sentence the trainer is held to. DEF.sentence is set when an answer of the
+   author has overtaken the sentence on the sheet; it must come from MOVE(). */
+const SENTENCE = () => DEF.sentence || SHEET.B.sentence;
+
 /* ---------------- the three stages every station has ---------------- */
 
 function sheetStage() {
   return {
     key: 'sheet', label: 'The sheet', title: 'The sheet this trainer was built from',
-    note: 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
+    note: SHEET.version > 1
+      ? 'Read it first: the sheet <b>exactly as it was handed in</b>, and under it the cards the author has answered since. Everything after this stage was built from the sheet and from those answers, and from nothing else.'
+      : 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
     done: () => true,
     html() {
       const tags = DEF.pieceTags || {};
+      const rep = DEF.replaced || {};
+      const line = (key, text, src) => rep[key]
+        ? sqOld(text, src + ' · first version') + `<p class="oldnote">${rep[key]}</p>`
+        : sq(text, src);
       const pieces = SHEET.pieces.map((p, i) =>
         `<li class="${p.chosen ? 'chosen' : ''}"><span class="vt">${esc(p.text)}</span>` +
         (p.chosen ? ' <b class="tick">★ chosen as the station</b>' : '') +
@@ -134,11 +195,16 @@ function sheetStage() {
           ${sq(SHEET.A.away, 'Take it away')}
           <h3 class="sub">Table B — the trainer instruction</h3>
           ${sq(SHEET.B.actions, 'What the player does, in order')}
-          ${sq(SHEET.B.wrong, 'What they should get wrong')}
-          ${sq(SHEET.B.sentence, 'The one sentence afterwards')}
+          ${line('wrong', SHEET.B.wrong, 'What they should get wrong')}
+          ${line('sentence', SHEET.B.sentence, 'The one sentence afterwards')}
         </div>
       </div>
-      ${(DEF.sheetSeams || []).map(seam).join('')}`;
+      ${(DEF.sheetSeams || []).map(seam).join('')}
+      ${settledIds().length ? `<h3 class="sub ok">The second version · ${SHEET.revised}</h3>
+        <p class="lead">The author played the first version of this trainer and answered every card the builder had left in it.
+        The answers are built into the stages that follow, and each one is shown word for word at the place it changed.
+        The lines of the sheet that an answer overtook stay above, in grey.</p>
+        <ul class="settledlist">${settledIds().map(settledLine).join('')}</ul>` : ''}`;
     },
     on() {},
   };
@@ -175,8 +241,14 @@ function sentenceStage() {
             : `The trainer showed ${nYes} of the ${parts.length} parts of its own sentence.`}</div>
         ${DEF.coverNote ? `<p class="lead">${DEF.coverNote}</p>` : ''}
         ${(DEF.coverSeams || []).map(seam).join('')}`;
-      return `<p class="lead">The sheet says that after this trainer you should be able to say:</p>
-        ${sq(SHEET.B.sentence, 'Table B · the one sentence afterwards')}
+      return `<p class="lead">${DEF.sentence
+          ? 'The first version could not show the whole sentence on the sheet, and the author has since answered otherwise. So after this trainer you should be able to say:'
+          : 'The sheet says that after this trainer you should be able to say:'}</p>
+        ${DEF.sentence
+          ? sq(SENTENCE(), 'The author’s answer · ' + SHEET.revised) +
+            sqOld(SHEET.B.sentence, 'Table B · the one sentence afterwards · first version') +
+            (DEF.sentenceNote ? guess(DEF.sentenceNote) : '')
+          : sq(SHEET.B.sentence, 'Table B · the one sentence afterwards')}
         <p class="lead">Here it is in parts. For each part: did the trainer <b>show</b> it to you? Mark every part, then compare with the builder&rsquo;s notes.</p>
         <table class="covtable">${rows}</table>
         <div class="scenebtns">
@@ -196,12 +268,15 @@ function sentenceStage() {
 function exportText() {
   const L = [];
   L.push(`STATION CHECK — ${SHEET.A.name} (${STATION_ID})`);
-  L.push('The trainer was built from the Build a Station sheet exactly as written.');
+  L.push('The trainer was built from the Build a Station sheet exactly as written.' +
+    (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : ''));
   const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
-  L.push(`Stuck points answered: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` +
-    (found < ids.length ? ` (found so far: ${found})` : ''));
+  L.push(ids.length
+    ? `Stuck points answered: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` + (found < ids.length ? ` (found so far: ${found})` : '')
+    : 'No stuck points in this version.');
   L.push('');
   L.push('WHERE THE BUILDER GOT STUCK');
+  if (!ids.length) L.push('(nowhere in this version)');
   seamIds().forEach((id, i) => {
     const m = DEF.seams[id];
     L.push(`${i + 1}. [${KIND[m.kind]}] ${m.plain || m.title}`);
@@ -222,7 +297,8 @@ const USE = { yes: ['in the trainer', 'v-yes'], pic: ['in the picture only', 'v-
 function reportStage() {
   return {
     key: 'report', label: 'Report', title: 'The builder&rsquo;s report',
-    note: 'Everything in one place: what holds together, where the builder got stuck, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>',
+    note: 'Everything in one place: what holds together, where the builder got stuck, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>'
+      + (SHEET.version > 1 ? ' The cards the author settled after the first version are listed too, with the answers.' : ''),
     done: () => true,
     html() {
       const fits = (DEF.fits || []).map(f => `<li>${f}</li>`).join('');
@@ -252,11 +328,15 @@ function reportStage() {
         <h3 class="sub">The pieces, and whether the trainer needed them</h3>
         <ol class="pcs rep">${pieces}</ol>
         <h3 class="sub warn">Where the builder got stuck</h3>
-        <ul class="seamlist">${seams}</ul>
+        ${seamIds().length ? `<ul class="seamlist">${seams}</ul>` : '<p class="lead">Nowhere in this version.</p>'}
+        ${settledIds().length ? `<h3 class="sub ok">Settled since the first version</h3>
+          <ul class="settledlist">${settledIds().map(settledBrief).join('')}</ul>` : ''}
         ${left ? `<h3 class="sub">On the sheet, never used by the trainer</h3><ul class="leftover">${left}</ul>` : ''}
         <h3 class="sub">Hand it in</h3>
         <p class="lead">Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.</p>
-        ${(open => open
+        ${(open => !seamIds().length
+          ? `<div class="cap good" id="handState">No card is waiting for an answer in this version. The file carries your marks on the sentence.</div>`
+          : open
           ? `<div class="cap bad" id="handState"><b>${open} of ${seamIds().length} stuck points ${open === 1 ? 'has' : 'have'} no answer yet.</b>
               You can still hand the file in, but its first lines will say so. Your answers to the amber cards are the part your teacher needs.</div>`
           : `<div class="cap good" id="handState">Every stuck point has an answer. Ready to hand in.</div>`)(seamIds().filter(id => !(S.seen[id] && answered(id))).length)}
@@ -304,18 +384,22 @@ function renderSeg() {
 function renderLog() {
   const ids = seamIds();
   const seen = ids.filter(id => S.seen[id]).length;
-  $('#logCount').textContent = `${seen} / ${ids.length}`;
+  $('#logCount').textContent = ids.length ? `${seen} / ${ids.length}` : 'nothing open';
   $('#logTable').innerHTML = ids.map(id => {
     const m = DEF.seams[id];
     if (!S.seen[id]) return `<tr class="off"><td><span class="dot"></span><span class="nm">Not found yet</span></td><td></td></tr>`;
     return `<tr class="on"><td><span class="dot"></span><span class="nm">${m.title}</span></td>
       <td><span class="chip ${answered(id) ? 'v-yes' : 'plain'}">${answered(id) ? 'answered' : 'no answer yet'}</span></td></tr>`;
-  }).join('');
+  }).join('') + settledIds().map(id =>
+    `<tr class="on"><td><span class="dot"></span><span class="nm">${DEF.settled[id].title}</span></td>
+      <td><span class="chip v-yes">settled by the author</span></td></tr>`).join('');
   const all = seen === ids.length;
   const done = ids.every(id => S.seen[id] && answered(id));
   const ld = $('#logDone');
   ld.hidden = !all;
-  ld.textContent = done
+  ld.textContent = !ids.length
+    ? 'Nothing is stuck in this version: the author answered every card of the first one.'
+    : done
     ? 'Every stuck point is found and answered. Copy your moves from the Report stage and hand them in.'
     : 'You have found every place where the builder got stuck. Answer them, then open the Report stage.';
 }
@@ -327,7 +411,9 @@ function render() {
   $('#stageNote').innerHTML = st.note || '';
   $('#stageHost').innerHTML = `<section class="card stage" data-stage="${st.key}">
       <h2>${S.stage} · ${st.title}</h2>
-      ${st.line ? sq(st.line, st.src) : ''}
+      ${!st.line ? '' : st.showLine && !st.showLine()
+        ? `<p class="held">${st.held || 'The sheet’s line for this stage is shown after your first move.'}</p>`
+        : sq(st.line, st.src)}
       <div id="stageBody">${st.html()}</div>
       <div class="navrow">
         ${S.stage > 0 ? '<button type="button" class="ghost" data-go="' + (S.stage - 1) + '">← Back</button>' : '<span></span>'}
@@ -356,7 +442,11 @@ function boot(def) {
   seamIds().forEach(id => {
     if (!STAGES.some(s => s.key === DEF.seams[id].stage)) throw new Error(`seam ${id}: no stage "${DEF.seams[id].stage}"`);
   });
-  DEF.cover.forEach(p => { if (!SHEET.B.sentence.includes(p.t)) throw new Error('sentence part is not in the sentence: ' + p.t); });
+  DEF.cover.forEach(p => { if (!SENTENCE().includes(p.t)) throw new Error('sentence part is not in the sentence: ' + p.t); });
+  settledIds().forEach(id => {
+    MOVE(id);
+    if (!STAGES.some(s => s.key === DEF.settled[id].stage)) throw new Error(`settled card ${id}: no stage "${DEF.settled[id].stage}"`);
+  });
   S = loadState();
   if (S.stage >= STAGES.length) S.stage = 0;
 
@@ -395,7 +485,7 @@ function syncNext() {
 }
 
 window.__S = () => JSON.parse(JSON.stringify(S));
-window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds() };
+window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds(), settled: () => settledIds() };
 
 /* ---------------- drawing helpers shared by the stations ---------------- */
 

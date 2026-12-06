@@ -93,7 +93,13 @@ with sync_playwright() as p:
         check((REPO / (s['trainer'] + '.html')).exists(), f"{s['id']}: the trainer page is in the repo")
         a = pg.locator('#panelBody a.lnk')
         check(a.count() == 1 and a.get_attribute('href') == want and a.get_attribute('target') == '_blank', f"{s['id']}: the panel opens the trainer in a new tab")
-        check('Play the trainer built from this sheet' in body, f"{s['id']}: the panel says what the link is")
+        second = bool(s.get('revisions'))   # the author answered the cards of the first version; the trainer was built again
+        label = 'Play the trainer — second version' if second else 'Play the trainer built from this sheet'
+        check(label in body, f"{s['id']}: the panel says what the link is ({'second version' if second else 'first version'})")
+        note = pg.locator('#panelBody a.lnk .k').text_content()   # shown in capitals; the text itself is not
+        check(note == ('green cards show what the author settled · amber cards mark what is still open' if second
+                       else 'amber cards mark where the sheet did not fit together'), f"{s['id']}: the note under the link fits the version")
+        check('nothing has been corrected' in body, f"{s['id']}: the sheet on the map is still the sheet as handed in")
         pg.screenshot(path=str(SHOTS / f"panel-{s['id']}.png"))
 
     # the mistakes must survive untouched

@@ -664,7 +664,7 @@ function select(kind, id) {
         <h3>${n.emoji} ${esc(n.label)}</h3>
         <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. The text is exactly as it was handed in — nothing has been corrected.${s.modulesShown ? '' : ' Module choices are not shown for now.'}</p>
         ${n.links.length ? `<div class="rsec"><h4>The trainer</h4>${n.links.map(l =>
-          `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">⚡ ${esc(l.t)}<span class="k">amber cards mark where the sheet did not fit together</span></a>`).join('')}</div>` : ''}
+          `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">⚡ ${esc(l.t)}<span class="k">${esc(l.note || 'amber cards mark where the sheet did not fit together')}</span></a>`).join('')}</div>` : ''}
         <div class="rsec"><h4>Invention</h4>
           <p class="goal">${esc(s.invention)}</p>
           <p class="ev"><b>What it is for:</b> ${esc(s.purpose)}</p></div>

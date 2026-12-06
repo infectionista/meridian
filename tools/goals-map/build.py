@@ -195,7 +195,14 @@ def station_links(st):
     slug = st.get('trainer')
     if not slug or not (ROOT / f'{slug}.html').exists():
         return []
-    return [L('Play the trainer built from this sheet, exactly as written', SITE + slug + '.html', 'trainer')]
+    link = L('Play the trainer built from this sheet, exactly as written', SITE + slug + '.html', 'trainer')
+    if st.get('revisions'):
+        # The author has played the first version and answered its cards; the trainer was built
+        # again with the answers in it (tools/stations/README.md). The sheet shown on the map
+        # stays the sheet as handed in — the answers live in the trainer.
+        link['t'] = 'Play the trainer — second version, with the author’s answers built in'
+        link['note'] = 'green cards show what the author settled · amber cards mark what is still open'
+    return [link]
 
 for st in STUDENT:
     sid = st['id']

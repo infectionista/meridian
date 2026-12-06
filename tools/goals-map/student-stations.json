@@ -84,7 +84,51 @@
    "actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air",
    "wrong": "learning about lichen and how it helps",
    "sentence": "lichen helps us at cleaning the air"
-  }
+  },
+  "revisions": [
+   {
+    "date": "2026-12-06",
+    "of_version": 1,
+    "moves": [
+     {
+      "card": "plants",
+      "kind": "Check this fact",
+      "title": "A fungus and … plants?",
+      "text": "1.Photosynthesis: captures light, turns carbon dioxide and water into sugars. Both the algae and the fungus feed on these sugars. 2. Oxygen production: oxygen is released as a byproduct of photosynthesis. In a lichen, the fungus immediately uses it for respiration, but only the algae have the ability to make oxygen from light. Green algae (about 90% of lichens) belong to the Plant kingdom. The most common genus is Trebouxia."
+     },
+     {
+      "card": "wrong",
+      "kind": "Could not be built",
+      "title": "Nothing can go wrong in this trainer",
+      "text": "a lichen is not one plant but a partnership (fungus + alga/cyanobacterium), it does not grow from soil like a plant"
+     },
+     {
+      "card": "gas",
+      "kind": "Check this fact",
+      "title": "Bad oxygen in, good oxygen out?",
+      "text": "Green cells absorb carbon dioxide (CO₂) and release oxygen (O₂) — that’s photosynthesis.  \n\nBut there’s a catch: at night, without light, they breathe like all living things — they take in oxygen and release CO₂. And the fungus breathes all the time, so inside a lichen there’s a constant exchange: during the day, the algae feed oxygen, and at night both the fungus and the algae consume oxygen. Absorbs moisture over the entire surface — like a sponge. The thallus swells quickly after rain or fog. It can survive complete drying out — during a drought, the lichen dries up and goes into 'hibernation,' and then comes back to life after the first rain. That's why it can live on bare rock, where there isn't a drop of soil moisture."
+     },
+     {
+      "card": "clean",
+      "kind": "Two lines disagree",
+      "title": "Cleaning the air — or measuring it?",
+      "text": "A wall with lichens isn’t a “filter,” it’s a natural indicator. It doesn’t clean the air, but it tells you what it’s like."
+     }
+    ],
+    "sentence": [
+     {
+      "part": "lichen helps us",
+      "me": "I saw it",
+      "builder": "shown"
+     },
+     {
+      "part": "at cleaning the air",
+      "me": "I did not see it",
+      "builder": "not shown"
+     }
+    ]
+   }
+  ]
  },
  {
   "id": "U6.S3",
