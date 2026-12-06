@@ -122,11 +122,11 @@ with sync_playwright() as p:
 
     # ---- counts and the three kinds of link ----
     st = pg.evaluate('window.__S()')
-    check(st['nodes'] == 79, f"79 nodes: 60 + 14 goals + 5 student stations ({st['nodes']})")
+    check(st['nodes'] == 80, f"80 nodes: 60 + 14 goals + 6 student stations ({st['nodes']})")
     hint = pg.locator('#hint').inner_text()
-    check(hint == '74 goals: 60 Life Sciences + 14 School Math · 22 math ↔ science bridges · 5 student stations', f'count line: "{hint}"')
+    check(hint == '74 goals: 60 Life Sciences + 14 School Math · 22 math ↔ science bridges · 6 student stations', f'count line: "{hint}"')
     kinds = {k: sum(1 for e in D['edges'] if e['type'] == k) for k in ('unit', 'cross', 'stem')}
-    check(kinds == {'unit': 67, 'cross': 29, 'stem': 22}, f'links by kind {kinds}')
+    check(kinds == {'unit': 68, 'cross': 29, 'stem': 22}, f'links by kind {kinds} (the unit links include one to each of the 6 student stations)')
     check(all(subj(e['s']) == 'math' and subj(e['t']) == 'ls' for e in D['edges'] if e['type'] == 'stem'),
           'every dotted bridge joins a math goal to a science goal')
     check(all(subj(e['s']) == subj(e['t']) for e in D['edges'] if e['type'] != 'stem'), 'no other link crosses between subjects')
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     check(pg.evaluate(VIS, 'stem') == 22, f"all 22 are drawn ({pg.evaluate(VIS, 'stem')})")
     check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: off', 'cross-unit bridges start hidden, as on the Science Map')
     check(pg.evaluate(VIS, 'cross') == 0, 'none of them is drawn at the start')
-    check(pg.evaluate(VIS, 'unit') == 67, f"all skill paths are drawn ({pg.evaluate(VIS, 'unit')})")
+    check(pg.evaluate(VIS, 'unit') == 68, f"all skill paths are drawn ({pg.evaluate(VIS, 'unit')})")
     pg.click('#btnCross')
     check(pg.evaluate(VIS, 'cross') == 29, f"the button shows the 26 + 3 cross-unit bridges ({pg.evaluate(VIS, 'cross')})")
     pg.click('#btnStem')
@@ -216,7 +216,7 @@ with sync_playwright() as p:
     pg.evaluate('select(null)')
 
     # student stations are untouched
-    check(pg.locator('.node .shape.student').count() == 5, 'the five student stations are on the map')
+    check(pg.locator('.node .shape.student').count() == 6, 'the six student stations are on the map')
     pg.evaluate("select('node', 'U6.S3')")
     b3 = pg.locator('#panelBody').inner_text()
     check('student work' in b3.lower() and all(t in b3 for t in ['othe insects', 'matirials']), 'a student sheet is still shown exactly as handed in')

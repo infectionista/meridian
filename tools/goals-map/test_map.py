@@ -39,13 +39,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500)   # let the force layout settle
 
     st = pg.evaluate('window.__S()')
-    check(st['nodes'] == 65, f"65 nodes on the map (got {st['nodes']})")
+    check(st['nodes'] == 66, f"66 nodes on the map: 60 goals and 6 student stations (got {st['nodes']})")
     hint = pg.locator('#hint').inner_text()
-    check(hint == '60 goals · 75 links · 5 student stations', f'count line keeps the curriculum numbers: "{hint}"')
+    check(hint == '60 goals · 75 links · 6 student stations', f'count line keeps the curriculum numbers: "{hint}"')
     check(pg.locator('#stuKey').is_visible(), 'legend explains the student-station mark')
-    check(pg.locator('.node .shape.student').count() == 5, 'five dashed student shapes drawn')
+    check(pg.locator('.node .shape.student').count() == 6, 'six dashed student shapes drawn')
     badged = pg.evaluate("() => [...document.querySelectorAll('.node')].filter(g => g.querySelector('.shape.student') && g.querySelector('a.badge-link')).length")
-    check(badged == 5, f'every student station shows the trainer badge on the map ({badged})')
+    check(badged == 6, f'every student station shows the trainer badge on the map ({badged})')
     pg.screenshot(path=str(SHOTS / 'map-overview.png'))
 
     # ---- bridges: hidden when the page opens, shown on demand, hidden again on reset ----
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: off', 'bridge button starts as "off"')
     check(pg.locator('#btnCross').get_attribute('aria-pressed') == 'false', 'bridge button starts unpressed')
     check(pg.evaluate(VIS, 'cross') == 0, 'no bridge is drawn when the 11-14 map opens')
-    check(pg.evaluate(VIS, 'unit') == 54, f"all in-unit links are still drawn ({pg.evaluate(VIS, 'unit')})")
+    check(pg.evaluate(VIS, 'unit') == 55, f"all in-unit links are still drawn: 49 of the curriculum and one to each of the 6 stations ({pg.evaluate(VIS, 'unit')})")
     pg.click('#btnCross')
     check(pg.evaluate(VIS, 'cross') == 26, f"the button brings back all 26 bridges ({pg.evaluate(VIS, 'cross')})")
     check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: on', 'button then reads "on"')
@@ -111,6 +111,11 @@ with sync_playwright() as p:
     b2 = pg.locator('#panelBody').inner_text()
     for typo in ['fungui', 'you breath the bad oxygen', 'lichen will be gone']:
         check(typo in b2, f'U6.S2 keeps "{typo}"')
+    pg.evaluate("select('node', 'U6.S6')")
+    b6 = pg.locator('#panelBody').inner_text()
+    for typo in ['littarly', 'New South Whales, Aastralia', 'labatory', 'all thies rabbits', 'inbalance', 'The 1859 Rabbit Escape.']:
+        check(typo in b6, f'U6.S6 keeps "{typo}"')
+    check(all(w not in b6 for w in ['Thinking like a scientist', 'Reproduction', 'Genes & evolution']), 'U6.S6: none of its module labels is in the panel')
 
     # multi-line actions keep their line breaks
     pg.evaluate("select('node', 'U6.S4')")

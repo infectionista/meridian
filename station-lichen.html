@@ -484,6 +484,18 @@ ul.leftover li { margin: 12px 0; }
 .smoke { fill: #5B5B66; opacity: .7; }
 .smoke.in { animation: travel .9s ease-in both; }
 
+/* rabbits: dots on the map, the virus, and the two bars under the picture */
+.rdot { fill: #7A5230; }
+.germ { fill: #D64545; }
+.germ.go { animation: travel 1.1s ease-in both; }
+.act.alt:disabled { background: var(--panel); color: var(--gray-letter); border-color: var(--line); }
+.bars { display: grid; gap: 6px; margin-top: 10px; max-width: 760px; }
+.bar { display: grid; grid-template-columns: 70px minmax(0, 1fr) 128px; gap: 10px; align-items: center; font-size: 12.5px; }
+.bar .bl { font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
+.bar .bt { height: 12px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.bar .bt i { display: block; height: 100%; border-radius: 999px; }
+.bar .bv { font-weight: 600; color: var(--fg); }
+
 /* reading card and the quiz that could not be built */
 .reading { max-width: 780px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 10px; background: #fff; margin-top: 12px; }
 .emptyquiz { border: 1px dashed var(--gray-letter); border-radius: 10px; padding: 4px 14px 10px; background: #fff; margin: 10px 0; max-width: 620px; }
@@ -503,7 +515,7 @@ ul.leftover li { margin: 12px 0; }
   .navrow { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .germ.go, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
   .patrol, .ndot.drift { animation: none !important; }
 }
 
@@ -544,7 +556,7 @@ ul.leftover li { margin: 12px 0; }
     Part of the Meridian map:
     <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
     <a href="https://meridian-one-jet.vercel.app/buildastation.html">Build a Station</a><br>
-    The other student stations: <a href="https://meridian-one-jet.vercel.app/station-clover-roots.html">The Secret of Clover Roots</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rice.html">How rice grow in water ?</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a>
+    The other student stations: <a href="https://meridian-one-jet.vercel.app/station-clover-roots.html">The Secret of Clover Roots</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ants-and-tree.html">Ant's and tree</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rice.html">How rice grow in water ?</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-ant-patrol.html">Ant Patrol on Orange Trees</a> &middot; <a href="https://meridian-one-jet.vercel.app/station-rabbit-escape.html">The 1859 Rabbit Escape.</a>
   </footer>
 
 </div>
@@ -554,7 +566,7 @@ ul.leftover li { margin: 12px 0; }
 const STATION_ID = "U6.S2";
 const SLUG = "station-lichen";
 const SHEET = {"id": "U6.S2", "invention": "Lichen on a wall, to measure the air", "purpose": "Lichen on a wall.It measures air pollution", "pieces": [{"text": "4. this exact climate and place to leave is very important to leave in that place. if they would not have some of that things thay would not be leaving", "chosen": false}, {"text": "3. by accident lichen produces oxygen and cleans the air beacause it is breathing and it works like a filter you breath the bad oxygen and you breath out good oxygen", "chosen": false}, {"text": "2. its getting out of carbon dioxide,sunlight and water important things to leave in that place", "chosen": true}], "A": {"name": "Lichen", "what": "its a living thing that lives on a wall or some hard vertical object", "borrowed": "to clean air also the suck poison substances and keep it is side of lichen. in the north, when its winter lichen is food for animals for examples deers and oxes,in the forests it is food for deera nd  moose", "know": "in the forest and in north winter it was food for animals so they know about it.", "away": "lichen will be gone"}, "B": {"actions": "1.lichen build from fungui and plants 2.look at it 3. how it cleans the air", "wrong": "learning about lichen and how it helps", "sentence": "lichen helps us at cleaning the air"}, "lines": ["1.lichen build from fungui and plants", "2.look at it", "3. how it cleans the air"], "version": 2, "revised": "6 December 2026", "moves": {"plants": "1.Photosynthesis: captures light, turns carbon dioxide and water into sugars. Both the algae and the fungus feed on these sugars. 2. Oxygen production: oxygen is released as a byproduct of photosynthesis. In a lichen, the fungus immediately uses it for respiration, but only the algae have the ability to make oxygen from light. Green algae (about 90% of lichens) belong to the Plant kingdom. The most common genus is Trebouxia.", "wrong": "a lichen is not one plant but a partnership (fungus + alga/cyanobacterium), it does not grow from soil like a plant", "gas": "Green cells absorb carbon dioxide (CO₂) and release oxygen (O₂) — that’s photosynthesis.  \n\nBut there’s a catch: at night, without light, they breathe like all living things — they take in oxygen and release CO₂. And the fungus breathes all the time, so inside a lichen there’s a constant exchange: during the day, the algae feed oxygen, and at night both the fungus and the algae consume oxygen. Absorbs moisture over the entire surface — like a sponge. The thallus swells quickly after rain or fog. It can survive complete drying out — during a drought, the lichen dries up and goes into 'hibernation,' and then comes back to life after the first rain. That's why it can live on bare rock, where there isn't a drop of soil moisture.", "clean": "A wall with lichens isn’t a “filter,” it’s a natural indicator. It doesn’t clean the air, but it tells you what it’s like."}};
-const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees"};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees", "U6.S6": "The 1859 Rabbit Escape."};
 /* ==========================================================================
    Student-station trainers: shared runtime.
 

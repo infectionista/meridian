@@ -184,6 +184,18 @@ ul.leftover li { margin: 12px 0; }
 .smoke { fill: #5B5B66; opacity: .7; }
 .smoke.in { animation: travel .9s ease-in both; }
 
+/* rabbits: dots on the map, the virus, and the two bars under the picture */
+.rdot { fill: #7A5230; }
+.germ { fill: #D64545; }
+.germ.go { animation: travel 1.1s ease-in both; }
+.act.alt:disabled { background: var(--panel); color: var(--gray-letter); border-color: var(--line); }
+.bars { display: grid; gap: 6px; margin-top: 10px; max-width: 760px; }
+.bar { display: grid; grid-template-columns: 70px minmax(0, 1fr) 128px; gap: 10px; align-items: center; font-size: 12.5px; }
+.bar .bl { font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
+.bar .bt { height: 12px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.bar .bt i { display: block; height: 100%; border-radius: 999px; }
+.bar .bv { font-weight: 600; color: var(--fg); }
+
 /* reading card and the quiz that could not be built */
 .reading { max-width: 780px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px 10px; background: #fff; margin-top: 12px; }
 .emptyquiz { border: 1px dashed var(--gray-letter); border-radius: 10px; padding: 4px 14px 10px; background: #fff; margin: 10px 0; max-width: 620px; }
@@ -203,6 +215,6 @@ ul.leftover li { margin: 12px 0; }
   .navrow { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .germ.go, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
   .patrol, .ndot.drift { animation: none !important; }
 }

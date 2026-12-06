@@ -30,7 +30,8 @@ SHOTS = pathlib.Path(tempfile.gettempdir()) / 'station-shots'   # pictures of ev
 SHOTS.mkdir(parents=True, exist_ok=True)
 SHEETS = {s['id']: s for s in json.loads((REPO / 'tools/goals-map/student-stations.json').read_text(encoding='utf-8'))}
 MODULE_WORDS = ['Energy for life', 'Matter & particles', 'Chemical reactions', 'Cells & microscopy',
-                'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators']
+                'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators',
+                'Genes & evolution', 'Human body & health', 'Reproduction', 'Thinking like a scientist']
 # What the builder says about each part of the sentence, where a station's history depends on it.
 # U6.S1 part 2 was 'shown' until a student's check on 6 Dec 2026 showed that it was not.
 # U6.S2 is a second version: the trainer is checked against the author's answer of 6 Dec 2026,
@@ -39,6 +40,7 @@ VERDICTS = {
     'U6.S1': ['shown', 'half shown', 'half shown', 'not shown'],
     'U6.S2': ['shown', 'shown', 'shown'],
     'U6.S4': ['shown', 'shown', 'shown', 'shown'],
+    'U6.S6': ['shown', 'shown'],
 }
 fails = []
 
@@ -129,6 +131,20 @@ WALKS = {
         ('shot', 'bridge-after'), 'next',
         'locked', ('seam', 'second'), ('shot', 'mistake-before'), ('act', 'sap', 0), ('act', 'sap', 0), ('act', 'sap', 0), 'locked',
         ('act', 'sap', 0), ('text', 'All removed'), ('text', 'wander less energetically'), ('shot', 'mistake-after'), 'next',
+    ],
+    # the planned wrong guess of stage 4 is made the wrong way, as the sheet plans
+    'U6.S6': [
+        ('notext', 'The builder got stuck'), ('shot', 'sheet'), 'next',
+        'locked', ('shot', 'out-before'), ('act', 'gate'), ('text', 'twenty-four rabbits are out'), ('seam', 'moves'), ('seam', 'accident'),
+        ('shot', 'out-after'), 'next',
+        'locked', ('shot', 'boom-0'), ('noact', 'on'), ('act', 'years'), ('text', 'Twenty years on'), ('act', 'years'), ('act', 'years'),
+        ('text', 'coast to coast'), 'locked', ('shot', 'boom-3'), ('act', 'on'), ('text', 'reach the beach'), ('seam', 'sea'), ('shot', 'boom-sea'), 'next',
+        'locked', ('noact', 'after'), ('shot', 'virus-before'), ('act', 'lab'), ('text', 'nine dots in ten are gone'), 'locked', ('shot', 'virus-hit'),
+        ('act', 'after'), ('text', 'Half the food is gone again'), ('seam', 'restore'), ('act', 'after'), ('text', 'As many rabbits as before'),
+        ('shot', 'virus-after'), 'next',
+        'locked', ('act', 'wi', 0), ('text', 'how stage 2 ended'), ('seam', 'away'), ('shot', 'whatif-virus'), 'locked',
+        ('act', 'wi', 1), ('noact', 'lab'), 'locked', ('act', 'guess', 0), ('text', 'and you made it'), ('seam', 'local'),
+        ('shot', 'whatif-release'), 'next',
     ],
 }
 

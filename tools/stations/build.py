@@ -34,6 +34,7 @@ STATION_SRC = {
     'U6.S3': 's3_ants_tree.js',
     'U6.S4': 's4_rice.js',
     'U6.S5': 's5_ant_patrol.js',
+    'U6.S6': 's6_rabbits.js',
 }
 
 # How each author separated the things the player does. These only split the
@@ -44,6 +45,7 @@ SPLIT = {
     'U6.S3': r'\n',
     'U6.S4': r'\n',
     'U6.S5': None,
+    'U6.S6': r'\n\s*\n',
 }
 
 
@@ -222,6 +224,7 @@ def build():
         # module choices are not shown for now: they must not reach a page in any form
         for st_piece in st['pieces']:
             assert '"mod"' not in page
+            assert not st_piece['mod'] or st_piece['mod'] not in page, f"{sid}: the module label of a piece leaked into the page ({st_piece['mod']})"
         assert st['A']['modules'] not in page, f'{sid}: the claimed modules leaked into the page'
         assert 'Energy for life' not in page, f'{sid}: a module name leaked into the page'
 

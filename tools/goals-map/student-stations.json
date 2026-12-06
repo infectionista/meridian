@@ -252,5 +252,46 @@
    "wrong": "Tap to remove every sap-feeding insect while expecting ants to clear the tree on their own—and they see ants lose a steady sugar source, wander less energetically, and leave more leaf-chewing caterpillars behind.",
    "sentence": "Predatory ants protect orange trees from leaf-eating pests because they are pursuing their own food and colony needs—hunting prey for protein and collecting honeydew from sap-sucking insects—rather than working for the grower."
   }
+ },
+ {
+  "id": "U6.S6",
+  "trainer": "station-rabbit-escape",
+  "invention": "Twenty-four rabbits let loose in Australia",
+  "purpose": "A person gets out of this littarly just hunting.",
+  "pieces": [
+   {
+    "text": "Thomas Austin released 24 rabbits in Australia for hunting.",
+    "mod": "Thinking like a scientist",
+    "chosen": true
+   },
+   {
+    "text": "The rabbits spread wildly throughout countries around Australia and Australia itself.",
+    "mod": "Reproduction",
+    "chosen": false
+   },
+   {
+    "text": "Rabbits are reported from Victoria to New South Whales, Aastralia.",
+    "mod": "Ecosystems — food webs",
+    "chosen": false
+   },
+   {
+    "text": "A rabbit killing virus escapes from a labatory on an island near Australia, and kills 90% of rabbits.",
+    "mod": "Genes & evolution",
+    "chosen": false
+   }
+  ],
+  "A": {
+   "name": "The 1859 Rabbit Escape.",
+   "what": "Thomas Austin released 24 rabbits in Australia for hunting.",
+   "borrowed": "The creature is getting more population across Australia and New Zealand.",
+   "modules": "Ecosystems · Thinking like a scientist",
+   "know": "The people of Australia did not know that the population was spreading, eventually finding out about this massive population when the rabbits started to eat all of the crops, taking food lower than before.",
+   "away": "If you took the virus that killed 90% of rabbits, the rabbit population would grow so much Australia would have to be abandoned and called rabbit land."
+  },
+  "B": {
+   "actions": "Austin let his rabbits out by accident, and that took a wild turn. \n\nThe rabbits population exploded, eating crops and destroying food supply. \n\nA rabbit killing virus escaped a lab and 90% of the population was killed, restoring all food and supply.",
+   "wrong": "If Austin did not release all thies rabbits, the virus that escaped would kill local rabbits, and predators would be more aggressive, even to humans.",
+   "sentence": "If we put some inbalance in nature, you would have consequences."
+  }
  }
 ]
