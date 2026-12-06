@@ -372,6 +372,8 @@ ul.settledlist li:first-child { border-top: 0; }
 }
 .fld:focus { outline: 2px solid var(--violet); outline-offset: 1px; border-color: var(--violet); }
 .fld::placeholder { color: var(--gray-letter); }
+/* a field that still holds only the builder's typed start: the builder's colour, until the player adds to it */
+.fld.isclue { color: var(--violet); font-style: italic; }
 .fld.sheetout { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); }
 
 .navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -594,6 +596,13 @@ const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3"
    sheet: only the author can rewrite a line. Where the sheet still says what
    an answer has taken back, that is a new amber card.
 
+   A card may come with a typed start (`clue`): the first words of the answer
+   the builder expects, put into the answer field so that the author does not
+   face an empty box. They are the builder's words, not the author's. A field
+   that still holds only the typed start has NOT been answered, and the hand-in
+   file names the typed start on a line of its own, so that nobody takes it for
+   the author's wording later.
+
    SHEET, STATION_ID, SLUG, NAMES are injected by build.py. A station file calls
    boot({...}) with its stages, seams, sentence parts and report notes.
    ========================================================================== */
@@ -682,17 +691,27 @@ function seam(id) {
   const m = DEF.seams[id];
   if (!m) throw new Error('unknown seam ' + id);
   S.seen[id] = true;
+  /* an untouched field shows the typed start; a field the player has emptied stays empty */
+  const clue = clueOf(id);
+  const value = S.notes[id] !== undefined ? S.notes[id] : clue;
   return `<section class="seam" data-seam="${id}">
     <div class="seamhead"><span class="seamtag">🧩 The builder got stuck</span><span class="chip k-${m.kind}">${KIND[m.kind]}</span></div>
     <h3>${m.title}</h3>
     <div class="seambody">${m.body()}</div>
     <p class="seamask">${m.ask}</p>
-    <label class="seamlab" for="note-${id}">Your move — change it, or say why it is right as it is:</label>
-    <textarea class="fld" id="note-${id}" data-note="${id}" rows="2" placeholder="I would change … / It is right, because …">${esc(S.notes[id] || '')}</textarea>
+    <label class="seamlab" for="note-${id}">${clue
+      ? 'Your move — the first words are typed to start you off. Finish them, or delete them and write your own:'
+      : 'Your move — change it, or say why it is right as it is:'}</label>
+    <textarea class="fld${clue && value && !answered(id) ? ' isclue' : ''}" id="note-${id}" data-note="${id}" rows="${Math.max(2, value.split('\n').length + (clue ? 1 : 0))}" placeholder="I would change … / It is right, because …">${esc(value)}</textarea>
   </section>`;
 }
 const seamIds = () => Object.keys(DEF.seams);
-const answered = id => (S.notes[id] || '').trim().length > 0;
+/* the typed start of a card's answer, if the station gives one */
+const clueOf = id => (DEF.seams[id] && DEF.seams[id].clue) || '';
+const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
+/* A card is answered once the player has written something of their own.
+   A field that holds nothing, or only the typed start, is not an answer. */
+const answered = id => { const v = flat(S.notes[id]); return v.length > 0 && v !== flat(clueOf(id)); };
 
 /* a card of the earlier version that the author's answer has settled */
 const settledIds = () => Object.keys(DEF.settled || {});
@@ -848,7 +867,8 @@ function exportText() {
   seamIds().forEach((id, i) => {
     const m = DEF.seams[id];
     L.push(`${i + 1}. [${KIND[m.kind]}] ${m.plain || m.title}`);
-    L.push(S.seen[id] ? `   My move: ${(S.notes[id] || '').trim() || '(no answer yet)'}` : '   (not found yet)');
+    if (S.seen[id] && clueOf(id)) L.push(`   Typed to start the player off: ${clueOf(id).split('\n').map(x => x.trim()).filter(Boolean).join(' / ')}`);
+    L.push(S.seen[id] ? `   My move: ${answered(id) ? S.notes[id].trim() : '(no answer yet)'}` : '   (not found yet)');
   });
   L.push('');
   L.push('THE SENTENCE, PART BY PART');
@@ -1036,7 +1056,11 @@ function boot(def) {
   /* typing never redraws the stage: the caret would jump */
   document.addEventListener('input', ev => {
     const t = ev.target;
-    if (t.dataset && t.dataset.note) { S.notes[t.dataset.note] = t.value; saveState(); renderLog(); }
+    if (t.dataset && t.dataset.note) {
+      S.notes[t.dataset.note] = t.value;
+      t.classList.toggle('isclue', !!clueOf(t.dataset.note) && !!t.value.trim() && !answered(t.dataset.note));
+      saveState(); renderLog();
+    }
     else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
   });
   $('#btnReset').addEventListener('click', () => {
@@ -1095,6 +1119,11 @@ function hot(act, inner, attrs, label) {
               rabbits" on this sheet, and no predator anywhere on it.
    - missing  (sentence) The sentence fits almost any trainer. The assignment
               asked of this invention: which piece was missing?
+
+   Every card has a typed start (`clue`): the first words of the answer the
+   builder expects, so that the author does not face an empty box (asked for by
+   Oksana on 6 Dec 2026). Each start says which way the answer goes and stops
+   before the part the author has to find or decide.
 
    Facts behind the cards, checked on 6 Dec 2026: Thomas Austin had 24 rabbits
    shipped from England and released them on his estate in Victoria in 1859, to
@@ -1402,6 +1431,7 @@ boot({
         <p>Each one tells what somebody else did: Austin, the rabbits, a virus. It is the story, and it is in the right order. But a player cannot <i>do</i> a story.
         So in every stage the builder had to invent the move — here, a gate to tap — and says so each time.</p>`,
       ask: 'What does the player do in each of the three stages? Write the three lines again so that each one starts with the player: tap …, choose …, count …, drag …',
+      clue: '1. The player taps the gate and \n2. The player \n3. The player ',
     },
     accident: {
       kind: 'disagree', stage: 'out', title: 'By accident — or for hunting?',
@@ -1410,6 +1440,7 @@ boot({
         ${sq(SHEET.purpose, 'What it is for')}
         <p>And the name of the station can be read both ways: ${iq(A.name)}</p>`,
       ask: 'What happened in 1859 — a release or an accident? Then read your last sentence again: who put the imbalance into nature?',
+      clue: 'It was a release, not an accident: Austin let the rabbits out because he wanted to \nSo the imbalance was put into nature by ',
     },
     sea: {
       kind: 'fact', stage: 'boom', title: 'Countries around Australia?',
@@ -1418,6 +1449,7 @@ boot({
         ${sq(A.borrowed, 'Table A · borrowed from')}
         <p>That could not be built. There is sea on every side of Australia — about 2,000 km of it on the way to New Zealand — and no rabbit swims that far.</p>`,
       ask: 'New Zealand does have wild rabbits. So how did they get there — and was that before 1859, or after?',
+      clue: 'No rabbit swam to New Zealand. The rabbits got there because people \nIt happened ',
     },
     restore: {
       kind: 'disagree', stage: 'virus', title: 'All the food back — for how long?',
@@ -1427,6 +1459,7 @@ boot({
         ${sq(LN[1], 'Table B · what the player does · line 2')}
         <p>So the years button still works, and you have just seen what it does.</p>`,
       ask: 'Is the story over once the virus has passed? Think about the rabbits that did not die: what might they pass on to their young?',
+      clue: 'No, the story is not over, because the rabbits that lived \nThey can pass on to their young ',
     },
     away: {
       kind: 'disagree', stage: 'whatif', title: 'Take it away — but that is another piece',
@@ -1437,6 +1470,7 @@ boot({
         <p>The builder built it anyway, and it is a world you have already played: stage 2, all the years before the virus got out. The food is low there.
         But nobody has left — line 3 needs people for the food to come back to. Build a Station warns about this kind of answer: <b>“it all collapses”</b> is usually the lazy one.</p>`,
       ask: 'How many years did Australia live with the rabbits before any virus? Was the country abandoned — and what did people do instead?',
+      clue: 'Before any virus, Australia lived with the rabbits for about \nThe country was not abandoned. Instead, people ',
     },
     local: {
       kind: 'hole', stage: 'whatif', title: 'And what does the player see after the wrong guess?',
@@ -1446,6 +1480,7 @@ boot({
         With no release the map is empty, and there are no ${iq(exact(B.wrong, 'local rabbits'))} for a virus to kill.
         The second half could not be built at all: ${iq(cut(B.wrong, 'predators would be more aggressive', 'even to humans'))} — and no predator stands anywhere on the sheet.</p>`,
       ask: 'Why was a rabbit-killing virus being kept on an island near Australia in the first place? And what should a player see right after this wrong guess?',
+      clue: 'The virus was on the island because scientists wanted to \nRight after the wrong guess, the player should see ',
     },
     missing: {
       kind: 'hole', stage: 'sentence', title: 'Which piece was missing?',
@@ -1453,6 +1488,7 @@ boot({
         Build a Station says of this box: <b>“A vague sentence makes a vague trainer.”</b></p>
         <p>The assignment put one question to this invention: <b>“${ASKED}”</b> The sheet tells very well what went wrong. No line on it names a missing piece.</p>`,
       ask: 'The 24 came by ship from England, where rabbits had lived for hundreds of years. What held their numbers down there that was missing in Australia? Put it into your one sentence.',
+      clue: 'In England the rabbits were held down by \nMy one sentence, written again: ',
     },
   },
 

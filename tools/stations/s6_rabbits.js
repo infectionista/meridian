@@ -25,6 +25,11 @@
    - missing  (sentence) The sentence fits almost any trainer. The assignment
               asked of this invention: which piece was missing?
 
+   Every card has a typed start (`clue`): the first words of the answer the
+   builder expects, so that the author does not face an empty box (asked for by
+   Oksana on 6 Dec 2026). Each start says which way the answer goes and stops
+   before the part the author has to find or decide.
+
    Facts behind the cards, checked on 6 Dec 2026: Thomas Austin had 24 rabbits
    shipped from England and released them on his estate in Victoria in 1859, to
    hunt them. Rabbits crossed into New South Wales in 1880 and reached Western
@@ -331,6 +336,7 @@ boot({
         <p>Each one tells what somebody else did: Austin, the rabbits, a virus. It is the story, and it is in the right order. But a player cannot <i>do</i> a story.
         So in every stage the builder had to invent the move — here, a gate to tap — and says so each time.</p>`,
       ask: 'What does the player do in each of the three stages? Write the three lines again so that each one starts with the player: tap …, choose …, count …, drag …',
+      clue: '1. The player taps the gate and \n2. The player \n3. The player ',
     },
     accident: {
       kind: 'disagree', stage: 'out', title: 'By accident — or for hunting?',
@@ -339,6 +345,7 @@ boot({
         ${sq(SHEET.purpose, 'What it is for')}
         <p>And the name of the station can be read both ways: ${iq(A.name)}</p>`,
       ask: 'What happened in 1859 — a release or an accident? Then read your last sentence again: who put the imbalance into nature?',
+      clue: 'It was a release, not an accident: Austin let the rabbits out because he wanted to \nSo the imbalance was put into nature by ',
     },
     sea: {
       kind: 'fact', stage: 'boom', title: 'Countries around Australia?',
@@ -347,6 +354,7 @@ boot({
         ${sq(A.borrowed, 'Table A · borrowed from')}
         <p>That could not be built. There is sea on every side of Australia — about 2,000 km of it on the way to New Zealand — and no rabbit swims that far.</p>`,
       ask: 'New Zealand does have wild rabbits. So how did they get there — and was that before 1859, or after?',
+      clue: 'No rabbit swam to New Zealand. The rabbits got there because people \nIt happened ',
     },
     restore: {
       kind: 'disagree', stage: 'virus', title: 'All the food back — for how long?',
@@ -356,6 +364,7 @@ boot({
         ${sq(LN[1], 'Table B · what the player does · line 2')}
         <p>So the years button still works, and you have just seen what it does.</p>`,
       ask: 'Is the story over once the virus has passed? Think about the rabbits that did not die: what might they pass on to their young?',
+      clue: 'No, the story is not over, because the rabbits that lived \nThey can pass on to their young ',
     },
     away: {
       kind: 'disagree', stage: 'whatif', title: 'Take it away — but that is another piece',
@@ -366,6 +375,7 @@ boot({
         <p>The builder built it anyway, and it is a world you have already played: stage 2, all the years before the virus got out. The food is low there.
         But nobody has left — line 3 needs people for the food to come back to. Build a Station warns about this kind of answer: <b>“it all collapses”</b> is usually the lazy one.</p>`,
       ask: 'How many years did Australia live with the rabbits before any virus? Was the country abandoned — and what did people do instead?',
+      clue: 'Before any virus, Australia lived with the rabbits for about \nThe country was not abandoned. Instead, people ',
     },
     local: {
       kind: 'hole', stage: 'whatif', title: 'And what does the player see after the wrong guess?',
@@ -375,6 +385,7 @@ boot({
         With no release the map is empty, and there are no ${iq(exact(B.wrong, 'local rabbits'))} for a virus to kill.
         The second half could not be built at all: ${iq(cut(B.wrong, 'predators would be more aggressive', 'even to humans'))} — and no predator stands anywhere on the sheet.</p>`,
       ask: 'Why was a rabbit-killing virus being kept on an island near Australia in the first place? And what should a player see right after this wrong guess?',
+      clue: 'The virus was on the island because scientists wanted to \nRight after the wrong guess, the player should see ',
     },
     missing: {
       kind: 'hole', stage: 'sentence', title: 'Which piece was missing?',
@@ -382,6 +393,7 @@ boot({
         Build a Station says of this box: <b>“A vague sentence makes a vague trainer.”</b></p>
         <p>The assignment put one question to this invention: <b>“${ASKED}”</b> The sheet tells very well what went wrong. No line on it names a missing piece.</p>`,
       ask: 'The 24 came by ship from England, where rabbits had lived for hundreds of years. What held their numbers down there that was missing in Australia? Put it into your one sentence.',
+      clue: 'In England the rabbits were held down by \nMy one sentence, written again: ',
     },
   },
 

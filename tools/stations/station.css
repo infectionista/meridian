@@ -72,6 +72,8 @@ ul.settledlist li:first-child { border-top: 0; }
 }
 .fld:focus { outline: 2px solid var(--violet); outline-offset: 1px; border-color: var(--violet); }
 .fld::placeholder { color: var(--gray-letter); }
+/* a field that still holds only the builder's typed start: the builder's colour, until the player adds to it */
+.fld.isclue { color: var(--violet); font-style: italic; }
 .fld.sheetout { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); }
 
 .navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }

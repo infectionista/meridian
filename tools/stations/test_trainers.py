@@ -7,6 +7,8 @@ the test checks that
     or, for a second version, in the answers its author handed in,
   - Next stays locked until the stage's task is done,
   - every seam listed for the station is met on the walk,
+  - a card's answer field starts with the typed start the station gives it (or empty), and
+    a field that holds only the typed start is not counted as an answer,
   - no module name and no student name can be found on the page,
   - nothing scrolls sideways on a phone,
 and it saves pictures of every stage to look at (the folder is printed at the end).
@@ -196,6 +198,49 @@ def lichen_extras(pg, sid, stages):
     check(pg.locator('#sheetOut').input_value().splitlines()[2] == 'No stuck points in this version.', f'{sid}: with no card left, the hand-in says so on its third line')
 
 
+def typed_start_check(pg, sid, seam):
+    """An untouched answer field holds the typed start of its card and nothing else — and that is not an answer yet."""
+    clue = pg.evaluate("id => DEF.seams[id].clue || ''", seam)
+    field = pg.locator(f'#note-{seam}')
+    marked = 'isclue' in (field.get_attribute('class') or '')
+    check(field.input_value() == clue and marked == bool(clue) and not pg.evaluate('id => answered(id)', seam),
+          f'{sid}: the field of "{seam}" starts ' + ('with its typed start, marked as the builder\'s words, and not yet an answer' if clue else 'empty'))
+
+
+def typed_start_extras(pg, sid, stages, walk, seam):
+    """From a fresh start: reach one card, then check what counts as an answer when the field comes with a typed start."""
+    last = len(stages) - 1
+    for kind, *args in walk:
+        if kind == 'go':
+            pg.evaluate('n => window.__T.go(n)', args[0])
+        else:
+            click_act(pg, *args)
+    clue = pg.evaluate("id => DEF.seams[id].clue", seam)
+    field = f'#note-{seam}'
+    n = len(pg.evaluate('window.__T.seams()'))
+
+    def hand_in():
+        pg.evaluate('n => window.__T.go(n)', last)
+        out = pg.locator('#sheetOut').input_value()
+        pg.evaluate('n => window.__T.go(n)', walk[0][1])
+        return out
+
+    out = hand_in()
+    one_line = ' / '.join(x.strip() for x in clue.split('\n') if x.strip())
+    check(out.splitlines()[2].startswith(f'Stuck points answered: 0 of {n}'), f'{sid}: a typed start left as it is counts as no answer ("{out.splitlines()[2]}")')
+    check(f'   Typed to start the player off: {one_line}' in out and '   My move: (no answer yet)' in out, f'{sid}: the hand-in names the typed start on its own line and no answer under it')
+    pg.fill(field, clue + 'lets the rabbits out.')
+    check('isclue' not in (pg.locator(field).get_attribute('class') or ''), f'{sid}: once the player adds words, the field stops being marked as a clue')
+    out = hand_in()
+    check(out.splitlines()[2].startswith(f'Stuck points answered: 1 of {n}') and 'lets the rabbits out.' in out, f'{sid}: a typed start that was carried on counts as an answer')
+    check(pg.locator(field).input_value() == clue + 'lets the rabbits out.', f'{sid}: the carried-on answer is still in the field after leaving the stage and coming back')
+    pg.fill(field, clue)
+    check('isclue' in (pg.locator(field).get_attribute('class') or '') and not pg.evaluate('id => answered(id)', seam), f'{sid}: back to the bare typed start is back to no answer')
+    pg.fill(field, '')
+    pg.evaluate('n => window.__T.go(n)', walk[0][1])
+    check(pg.locator(field).input_value() == '', f'{sid}: a field the player has emptied stays empty — the typed start does not come back')
+
+
 def vt_check(pg, sid, where):
     texts = pg.evaluate("() => [...document.querySelectorAll('.vt')].map(e => e.textContent)")
     cp = corpus(SHEETS[sid])
@@ -272,6 +317,7 @@ def run(only=None):
                     ok = pg.locator(f'#stageBody [data-seam="{op[1]}"]').count() == 1
                     check(ok, f'{sid}: seam "{op[1]}" is on screen')
                     met.add(op[1])
+                    typed_start_check(pg, sid, op[1])
                     pg.fill(f'#note-{op[1]}', f'Test answer for {op[1]}.')
                 elif kind == 'settled':
                     card = pg.locator(f'#stageBody [data-settled="{op[1]}"]')
@@ -327,6 +373,7 @@ def run(only=None):
                 check(got == VERDICTS[sid], f'{sid}: the verdicts on the sentence are {got}')
             for sm in pg.evaluate("() => [...document.querySelectorAll('#stageBody [data-seam]')].map(e => e.dataset.seam)"):
                 met.add(sm)
+                typed_start_check(pg, sid, sm)
                 pg.fill(f'#note-{sm}', f'Test answer for {sm}.')
             vt_check(pg, sid, 'sentence stage')
             pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-sentence.png'))
@@ -371,6 +418,8 @@ def run(only=None):
             check('no answer yet' in pg.locator('#handState').inner_text(), f'{sid}: the report warns that cards are unanswered')
             if sid == 'U6.S2':
                 lichen_extras(pg, sid, stages)
+            if sid == 'U6.S6':
+                typed_start_extras(pg, sid, stages, [('go', 1), ('act', 'gate')], 'moves')
             check(not errors, f'{sid}: no console errors ({errors[:2]})')
             pg.close()
 

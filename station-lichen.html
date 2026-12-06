@@ -372,6 +372,8 @@ ul.settledlist li:first-child { border-top: 0; }
 }
 .fld:focus { outline: 2px solid var(--violet); outline-offset: 1px; border-color: var(--violet); }
 .fld::placeholder { color: var(--gray-letter); }
+/* a field that still holds only the builder's typed start: the builder's colour, until the player adds to it */
+.fld.isclue { color: var(--violet); font-style: italic; }
 .fld.sheetout { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); }
 
 .navrow { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -595,6 +597,13 @@ const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3"
    sheet: only the author can rewrite a line. Where the sheet still says what
    an answer has taken back, that is a new amber card.
 
+   A card may come with a typed start (`clue`): the first words of the answer
+   the builder expects, put into the answer field so that the author does not
+   face an empty box. They are the builder's words, not the author's. A field
+   that still holds only the typed start has NOT been answered, and the hand-in
+   file names the typed start on a line of its own, so that nobody takes it for
+   the author's wording later.
+
    SHEET, STATION_ID, SLUG, NAMES are injected by build.py. A station file calls
    boot({...}) with its stages, seams, sentence parts and report notes.
    ========================================================================== */
@@ -683,17 +692,27 @@ function seam(id) {
   const m = DEF.seams[id];
   if (!m) throw new Error('unknown seam ' + id);
   S.seen[id] = true;
+  /* an untouched field shows the typed start; a field the player has emptied stays empty */
+  const clue = clueOf(id);
+  const value = S.notes[id] !== undefined ? S.notes[id] : clue;
   return `<section class="seam" data-seam="${id}">
     <div class="seamhead"><span class="seamtag">🧩 The builder got stuck</span><span class="chip k-${m.kind}">${KIND[m.kind]}</span></div>
     <h3>${m.title}</h3>
     <div class="seambody">${m.body()}</div>
     <p class="seamask">${m.ask}</p>
-    <label class="seamlab" for="note-${id}">Your move — change it, or say why it is right as it is:</label>
-    <textarea class="fld" id="note-${id}" data-note="${id}" rows="2" placeholder="I would change … / It is right, because …">${esc(S.notes[id] || '')}</textarea>
+    <label class="seamlab" for="note-${id}">${clue
+      ? 'Your move — the first words are typed to start you off. Finish them, or delete them and write your own:'
+      : 'Your move — change it, or say why it is right as it is:'}</label>
+    <textarea class="fld${clue && value && !answered(id) ? ' isclue' : ''}" id="note-${id}" data-note="${id}" rows="${Math.max(2, value.split('\n').length + (clue ? 1 : 0))}" placeholder="I would change … / It is right, because …">${esc(value)}</textarea>
   </section>`;
 }
 const seamIds = () => Object.keys(DEF.seams);
-const answered = id => (S.notes[id] || '').trim().length > 0;
+/* the typed start of a card's answer, if the station gives one */
+const clueOf = id => (DEF.seams[id] && DEF.seams[id].clue) || '';
+const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
+/* A card is answered once the player has written something of their own.
+   A field that holds nothing, or only the typed start, is not an answer. */
+const answered = id => { const v = flat(S.notes[id]); return v.length > 0 && v !== flat(clueOf(id)); };
 
 /* a card of the earlier version that the author's answer has settled */
 const settledIds = () => Object.keys(DEF.settled || {});
@@ -849,7 +868,8 @@ function exportText() {
   seamIds().forEach((id, i) => {
     const m = DEF.seams[id];
     L.push(`${i + 1}. [${KIND[m.kind]}] ${m.plain || m.title}`);
-    L.push(S.seen[id] ? `   My move: ${(S.notes[id] || '').trim() || '(no answer yet)'}` : '   (not found yet)');
+    if (S.seen[id] && clueOf(id)) L.push(`   Typed to start the player off: ${clueOf(id).split('\n').map(x => x.trim()).filter(Boolean).join(' / ')}`);
+    L.push(S.seen[id] ? `   My move: ${answered(id) ? S.notes[id].trim() : '(no answer yet)'}` : '   (not found yet)');
   });
   L.push('');
   L.push('THE SENTENCE, PART BY PART');
@@ -1037,7 +1057,11 @@ function boot(def) {
   /* typing never redraws the stage: the caret would jump */
   document.addEventListener('input', ev => {
     const t = ev.target;
-    if (t.dataset && t.dataset.note) { S.notes[t.dataset.note] = t.value; saveState(); renderLog(); }
+    if (t.dataset && t.dataset.note) {
+      S.notes[t.dataset.note] = t.value;
+      t.classList.toggle('isclue', !!clueOf(t.dataset.note) && !!t.value.trim() && !answered(t.dataset.note));
+      saveState(); renderLog();
+    }
     else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
   });
   $('#btnReset').addEventListener('click', () => {
