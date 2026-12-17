@@ -1,10 +1,19 @@
-import json, re
+import hashlib, json, os, re
 from pathlib import Path
 import openpyxl
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-TEMPLATE = HERE.parent / 'goals-map' / 'template.html'   # shared with the 11-14 map
+# Since 17 Dec 2026 this map has its own page: template.html holds the markup and
+# the styles, app.js the behaviour. The 11-14 map keeps tools/goals-map/template.html.
+TEMPLATE = HERE / 'template.html'
+APP = HERE / 'app.js'
+# Where every node sits. Written by layout.py and committed, so the map looks the
+# same on every device and old nodes never move when a new one is added.
+LAYOUT = HERE / 'layout.json'
+# The progress backend (Google Apps Script web app); the script is tools/progress/Code.gs.
+PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec'
+MAP_ID = '15-18'
 
 # Invention Trail sheets handed in by students (add_trail.py puts them here).
 TRAILS_FILE = HERE / 'invention-trails.json'
@@ -188,18 +197,78 @@ NODE_LINKS = {
  'U10.A3': [ASSIGN_CER, READ_CER, SLIDES_COS],
 }
 
+# ---- how a goal is shown: the catalogue of checks ------------------------------
+# Eight kinds of check. Seven come from sorting the 68 Evidence lines of the goals
+# table; the eighth, 'trainer', is what the site records by itself.
+WAYS = ('test', 'artefact', 'oral', 'practical', 'problems', 'case', 'project', 'trainer')
+# Who writes "done" into the teacher's sheet. A goal's standard check (its Evidence
+# line) is always recorded by the teacher, whatever its kind; a trainer records
+# itself; an assignment attached to a goal is handed in by the student on the map.
+STUDENT_WAYS = ('artefact', 'problems', 'case', 'project')
+# The kind of a goal's standard check is the first thing its Evidence line names.
+WAY_WORDS = [
+    ('practical', r'on-site|fieldwork'),
+    ('test',      r'quiz|short-answer test|\btest\b'),
+    ('artefact',  r'diagram|comparison table|concept map|sorting task|card sort|matching task|planning sheet'),
+    ('oral',      r'\boral\b'),
+    ('problems',  r'problem set|worksheet|calculation problems|data-analysis tasks'),
+    ('case',      r'case task|case analysis|debate'),
+]
+
+def evidence_way(code, evidence):
+    if code.split('.')[1][0] == 'C':
+        return 'project'          # every Creation line is a product scored on a rubric or IB criteria
+    hits = [(m.start(), i, way) for i, (way, pat) in enumerate(WAY_WORDS)
+            for m in [re.search(pat, evidence, re.I)] if m]
+    assert hits, f'{code}: cannot tell the kind of check from its Evidence line: {evidence!r}'
+    return min(hits)[2]
+
+# Assignment files a student hands in on the map: file name without extension -> kind.
+# An assignment file that is not a task of its own (a template for another one) goes
+# into NOT_A_TASK, so that a new assignment cannot slip in without this decision.
+HAND_IN = {
+    'build-a-tree-assignment': 'problems',
+    'family-genealogical-chart': 'artefact',
+    'medical-detective-workbook': 'case',
+}
+NOT_A_TASK = {'pedigree-answer-sheet'}
+
+def trainer_slug(url):
+    m = re.search(r'/([\w-]+)\.html$', url)
+    return m.group(1) if m else 'buildatree'       # the site root is Build a Tree
+
+def ways_of(code, evidence, links):
+    ways = [{'id': 'e', 'way': evidence_way(code, evidence), 'who': 'teacher', 'title': evidence}]
+    for l in links:
+        if l['k'] == 'trainer':
+            ways.append({'id': 't:' + trainer_slug(l['u']), 'way': 'trainer', 'who': 'auto', 'title': l['t'], 'u': l['u']})
+        elif l['k'] == 'assignment':
+            stem = l['u'].rsplit('/', 1)[1].rsplit('.', 1)[0]
+            assert stem in HAND_IN or stem in NOT_A_TASK, f'{code}: is the assignment {stem!r} handed in? add it to HAND_IN or NOT_A_TASK'
+            if stem in HAND_IN:
+                assert HAND_IN[stem] in STUDENT_WAYS
+                ways.append({'id': 'a:' + stem, 'way': HAND_IN[stem], 'who': 'student', 'title': l['t'], 'u': l['u']})
+    assert len({w['id'] for w in ways}) == len(ways), f'{code}: two checks with one id'
+    return ways
+
 nodes = []
+MASTERY_ROW = {}
 for r in rows:
     code = str(r[0]).strip()
     if not re.match(r'^U\d+\.[KAC]\d+$', code): continue
     unit = int(code[1:code.index('.')])
     strand = code.split('.')[1][0]
+    evidence = str(r[5]).strip()
+    links = NODE_LINKS.get(code, [])
+    if r[6] is not None:
+        MASTERY_ROW[code] = int(r[6])
     nodes.append({
         'id': code, 'unit': unit, 'strand': strand,
         'label': KID[code], 'formal': FORMAL[code], 'emoji': EMOJI[code],
         'text': str(r[4]).strip(),
-        'evidence': str(r[5]).strip(),
-        'links': NODE_LINKS.get(code, []),
+        'evidence': evidence,
+        'ways': ways_of(code, evidence, links),
+        'links': links,
     })
 
 def E(s, t, type_, reason, links=None):
@@ -381,10 +450,50 @@ for t in TRAILS:
         assert s in ids, f"trail {t['id']}: unknown step {s}"
 print('trails:', len(TRAILS))
 
+# every station on this map belongs to an Invention Trail; the page draws no other kind
+assert all(n['sheet']['kind'] == 'trail' for n in nodes if n['strand'] == 'S')
+
+# ---- the catalogue of checks, published next to the map -------------------------
+# No student data in it. The progress script (tools/progress/Code.gs) reads this
+# file to know which goal a trainer belongs to and what each task is called.
+cat_goals = [{
+    'id': n['id'], 'unit': n['unit'], 'unitName': UNITS[n['unit']]['name'], 'strand': n['strand'],
+    'label': n['label'], 'formal': n['formal'], 'row': MASTERY_ROW.get(n['id'], ''),
+    'tasks': [{'id': w['id'], 'way': w['way'], 'who': w['who'], 'title': w['title'], **({'url': w['u']} if 'u' in w else {})}
+              for w in n['ways']],
+} for n in nodes if n['strand'] != 'S']
+cat_v = hashlib.sha1(json.dumps(cat_goals, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:10]
+catalogue = {'map': MAP_ID, 'page': 'goals-map-15-18.html', 'v': cat_v, 'ways': list(WAYS), 'goals': cat_goals}
+(ROOT / 'tasks-15-18.json').write_text(json.dumps(catalogue, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+print('catalogue:', sum(len(g['tasks']) for g in cat_goals), 'tasks on', len(cat_goals), 'goals, version', cat_v)
+
+# ---- where every node sits -------------------------------------------------------
+layout = json.loads(LAYOUT.read_text(encoding='utf-8')) if LAYOUT.exists() else {}
+unplaced = [n['id'] for n in nodes if n['id'] not in layout]
+if unplaced and not os.environ.get('MAP_LAYOUT_PENDING'):
+    raise SystemExit('no position yet for: ' + ', '.join(unplaced) +
+                     '\nrun  python3 tools/goals-map-15-18/layout.py  (it places new nodes and leaves the old ones where they are)')
+for n in nodes:
+    if n['id'] in layout:
+        n['x'], n['y'] = layout[n['id']]
+
+def js(obj):
+    # JSON that is safe inside a <script> block: student text could contain "</script>"
+    return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
+
 data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
-tpl = open(TEMPLATE, encoding='utf-8').read()
-html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '15–18').replace('__CROSSLINK__', '<a class="ghost" style="text-decoration:none" href="goals-map-11-14.html">🧭 Need the basics? Science Map 11–14</a>')\
-          .replace('__CROSS_DEFAULT__', 'true' if BRIDGES_ON_AT_START else 'false')
-assert '__CROSS_DEFAULT__' not in html and '__DATA__' not in html, 'a template placeholder was left unfilled'
+cfg = {
+    'map': MAP_ID, 'ages': '15–18', 'bridgesOn': BRIDGES_ON_AT_START, 'progressUrl': PROGRESS_URL,
+    'sibling': {'href': 'goals-map-11-14.html', 'long': '🧭 Need the basics? Science Map 11–14', 'short': '🧭 Map 11–14'},
+    'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids),
+               'links': sum(1 for e in edges if e['s'] not in student_ids and e['t'] not in student_ids)},
+}
+tpl = TEMPLATE.read_text(encoding='utf-8')
+app = APP.read_text(encoding='utf-8')
+assert '</script' not in app, 'app.js must not contain a closing script tag'
+for ph in ('__APP__', '__DATA__', '__CFG__', '__AGES__'):
+    assert ph in tpl, ph + ' is missing from the template'
+html = tpl.replace('__APP__', app).replace('__DATA__', js(data)).replace('__CFG__', js(cfg)).replace('__AGES__', '15–18')
+assert not re.search(r'__[A-Z]+__', html), 'a template placeholder was left unfilled'
 open(ROOT / 'goals-map-15-18.html', 'w', encoding='utf-8').write(html)
 print('written', ROOT / 'goals-map-15-18.html', ',', len(html), 'bytes')
