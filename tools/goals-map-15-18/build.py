@@ -10,6 +10,11 @@ TEMPLATE = HERE.parent / 'goals-map' / 'template.html'   # shared with the 11-14
 TRAILS_FILE = HERE / 'invention-trails.json'
 STUDENT_TRAILS = json.loads(TRAILS_FILE.read_text(encoding='utf-8')) if TRAILS_FILE.exists() else []
 
+# Cross-unit bridges are hidden when this map opens (Oksana, 17 Dec 2026), as on
+# the 11-14 map: the ten units read as ten clusters first. The button in the
+# toolbar still shows them, and Reset view returns to this setting.
+BRIDGES_ON_AT_START = False
+
 # Which unit each module of the project's list is, and the goal inside that unit
 # that a station of it hangs from. A station gets exactly one link, and it stays
 # inside its own unit: the trail itself is what crosses the map, and it is drawn
@@ -379,7 +384,7 @@ print('trails:', len(TRAILS))
 data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
 tpl = open(TEMPLATE, encoding='utf-8').read()
 html = tpl.replace('__DATA__', json.dumps(data, ensure_ascii=False)).replace('__AGES__', '15–18').replace('__CROSSLINK__', '<a class="ghost" style="text-decoration:none" href="goals-map-11-14.html">🧭 Need the basics? Science Map 11–14</a>')\
-          .replace('__CROSS_DEFAULT__', 'true')   # bridges drawn from the start on this map
+          .replace('__CROSS_DEFAULT__', 'true' if BRIDGES_ON_AT_START else 'false')
 assert '__CROSS_DEFAULT__' not in html and '__DATA__' not in html, 'a template placeholder was left unfilled'
 open(ROOT / 'goals-map-15-18.html', 'w', encoding='utf-8').write(html)
 print('written', ROOT / 'goals-map-15-18.html', ',', len(html), 'bytes')

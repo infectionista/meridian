@@ -173,7 +173,8 @@ SHOW_STUDENT_MODULES = False
 
 # Cross-unit bridges are hidden when this map opens (Oksana, 29 Nov 2026): the
 # class should see the units first. The button in the toolbar still shows them,
-# and Reset view returns to this setting. The 15-18 map keeps them on.
+# and Reset view returns to this setting. The 15-18 map has its own switch of
+# the same name in its build.py; since 17 Dec 2026 it is off there too.
 BRIDGES_ON_AT_START = False
 
 def student_sheet(st):

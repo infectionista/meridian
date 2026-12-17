@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks on the two Science Maps: the student stations on 11-14 (verbatim text, no module labels,
-one link each, the trainer attached), the bridges' starting state, and that 15-18 is untouched.
+one link each, the trainer attached), the bridges' starting state on both maps (hidden until the
+button is pressed), and that the 15-18 goals are untouched.
 
     python3 tools/goals-map/test_map.py
 
@@ -163,8 +164,23 @@ with sync_playwright() as p:
     n_stu = pg.evaluate("DATA.nodes.filter(n => n.strand === 'S').length")
     want = '68 goals · 83 links' + (f' · {n_stu} student stations' if n_stu else '')
     check(hint2 == want, f'15-18 count line unchanged: "{hint2}"')
-    check(pg.evaluate(VIS, 'cross') == 28, f"15-18 still opens with its 28 bridges drawn ({pg.evaluate(VIS, 'cross')})")
-    check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: on', '15-18 bridge button starts as "on"')
+    # bridges on 15-18: hidden when the page opens (since 17 Dec 2026), shown on demand, hidden again on reset
+    check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: off', '15-18 bridge button starts as "off"')
+    check(pg.locator('#btnCross').get_attribute('aria-pressed') == 'false', '15-18 bridge button starts unpressed')
+    check(pg.evaluate(VIS, 'cross') == 0, f"no bridge is drawn when the 15-18 map opens ({pg.evaluate(VIS, 'cross')})")
+    check(pg.evaluate(VIS, 'unit') == 55 + n_stu, f"15-18 in-unit links are all still drawn: 55 of the curriculum and one to each station ({pg.evaluate(VIS, 'unit')})")
+    pg.screenshot(path=str(SHOTS / 'map-15-18-opens.png'))
+    pg.click('#btnCross')
+    check(pg.evaluate(VIS, 'cross') == 28, f"the 15-18 button brings back all 28 bridges ({pg.evaluate(VIS, 'cross')})")
+    check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: on', '15-18 button then reads "on"')
+    pg.screenshot(path=str(SHOTS / 'map-15-18-bridges-on.png'))
+    pg.click('#btnReset')
+    pg.wait_for_timeout(600)
+    check(pg.evaluate(VIS, 'cross') == 0, '15-18 Reset view hides the bridges again')
+    check(pg.locator('#btnCross').inner_text() == 'Cross-unit bridges: off', '15-18 after reset the button reads "off"')
+    pg.click('#trails .ghost >> nth=0')
+    check(pg.locator('path.trailpath').count() == 1, '15-18: a trail still draws its own path with bridges off')
+    pg.click('#trails .ghost >> nth=0')
     check(pg.locator('#stuKey').is_visible() == bool(n_stu), f'15-18 legend has a student entry when it has stations ({n_stu})')
     check(pg.locator('.node .shape.student').count() == n_stu, f'15-18 draws its {n_stu} student stations as student shapes')
     pg.evaluate("select('node', DATA.nodes[0].id)")

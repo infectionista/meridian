@@ -228,7 +228,7 @@ const root = svg.append('g');
 const unitOn = {}; Object.keys(DATA.units).forEach(u => unitOn[u] = true);
 /* Whether the bridges between units are drawn when the page opens. Set per map
    by its build.py; Reset view goes back to this, not to 'on'. */
-const CROSS_DEFAULT = true;
+const CROSS_DEFAULT = false;
 let crossOn = CROSS_DEFAULT;
 let selected = null; /* {kind:'node'|'edge', id} */
 
