@@ -88,7 +88,7 @@ const rowOf = (t, goal) => t.find(x => x[0] === goal);
 check(/^✓ trainer: Build the Protein · \d{1,2} [A-Z][a-z]{2}$/.test(rowOf(done, 'U3.K1')[6]), 'the cell says what was done and when: "' + rowOf(done, 'U3.K1')[6] + '"');
 check(rowOf(done, 'U3.K1')[5] === '1 of 4' && rowOf(done, 'U1.K1')[5] === '0 of 4', '"Done by" counts students');
 check(rowOf(done, 'U1.K1')[4] === 10 && rowOf(done, 'U2.K1')[4] === 38, 'the mastery sheet row of each goal is there');
-check(g.sheet('Tasks 15–18') && g.rows('Tasks 15–18').length === 87, 'a copy of the task list (86 tasks) is kept in the sheet');
+check(g.sheet('Tasks 15–18') && g.rows('Tasks 15–18').length === 88, 'a copy of the task list (87 tasks) is kept in the sheet');
 
 /* ---------- 4. a student hands in a task on the map ---------- */
 r = g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U6.A2', task: 'a:family-genealogical-chart', link: 'https://docs.google.com/document/d/abc123/edit' });
