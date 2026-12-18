@@ -161,7 +161,8 @@ WALKS = {
     ],
     # the Invention Trail (15-18): both planned mistakes are made, then put right
     'crispr': [
-        ('seam', 'defense'), ('seam', 'circular'), ('shot', 'sheet'), 'next',
+        ('seam', 'defense'), ('text', 'They are not eight mistakes'),
+        ('text', 'One real slip'), ('text', 'Not a problem at all'), ('shot', 'sheet'), 'next',
         'locked', ('act', 's', 0), ('act', 's', 1), ('act', 's', 2), 'locked',
         ('act', 's', 3), ('text', '4 / 4 tapped'), ('seam', 'told'), ('shot', 'intro'), 'next',
         'locked', ('act', 'q1', 0), ('text', 'Some bases do not match'), ('text', 'The sheet plans for this'),
@@ -331,6 +332,18 @@ def run(only=None):
             stages = pg.evaluate('window.__T.stages()')
             seams = pg.evaluate('window.__T.seams()')
             check(stages[0] == 'sheet' and stages[-2:] == ['sentence', 'report'], f'{sid}: stages run sheet … sentence, report ({len(stages)})')
+            # a page that sorts its cards into groups must sort every one of them, exactly once
+            groups = pg.evaluate('window.__T.groups()')
+            if groups:
+                listed = [c for g in groups for c in g['cards']]
+                check(sorted(listed) == sorted(seams) and len(listed) == len(set(listed)),
+                      f'{sid}: every card is in exactly one group ({sorted(set(listed) ^ set(seams)) or "all"})')
+                key = pg.locator('.gkey').inner_text().lower()
+                check(f'the {len(seams)} questions' in key, f'{sid}: the key counts the cards it has ({len(seams)})')
+                for g in groups:
+                    check(f"{g['key']} · {g['name']}".lower() in key, f"{sid}: the key names group {g['key']}")
+                check('got stuck' not in pg.locator('body').inner_text().lower(),
+                      f'{sid}: a grouped page never says the builder got stuck')
 
             shots, met = [], set()
             vt_check(pg, sid, 'sheet stage')
@@ -421,7 +434,8 @@ def run(only=None):
             n_items = len(sheet['stations'] if sheet.get('is_trail') else sheet['pieces'])
             check(pg.locator('ol.pcs.rep li').count() == n_items,
                   f"{sid}: the report lists every {'station' if sheet.get('is_trail') else 'piece'}")
-            check(out.splitlines()[2] == f'Stuck points answered: {len(seams)} of {len(seams)}', f'{sid}: the hand-in says on its third line that every card was answered')
+            counted = 'Questions answered' if groups else 'Stuck points answered'
+            check(out.splitlines()[2] == f'{counted}: {len(seams)} of {len(seams)}', f'{sid}: the hand-in says on its third line that every card was answered')
             check('Ready to hand in' in pg.locator('#handState').inner_text(), f'{sid}: the report says the hand-in is complete')
             vt_check(pg, sid, 'report stage')
             pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-report.png'))
@@ -447,7 +461,7 @@ def run(only=None):
             # a hand-in with no answers has to say so, on the page and in the file
             pg.evaluate('n => window.__T.go(n)', len(stages) - 1)
             empty = pg.locator('#sheetOut').input_value()
-            check(empty.splitlines()[2].startswith(f'Stuck points answered: 0 of {len(seams)}'), f'{sid}: an empty hand-in says so on its third line ("{empty.splitlines()[2]}")')
+            check(empty.splitlines()[2].startswith(f'{counted}: 0 of {len(seams)}'), f'{sid}: an empty hand-in says so on its third line ("{empty.splitlines()[2]}")')
             check('no answer yet' in pg.locator('#handState').inner_text(), f'{sid}: the report warns that cards are unanswered')
             if sid == 'U6.S2':
                 lichen_extras(pg, sid, stages)

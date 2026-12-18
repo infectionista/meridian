@@ -255,3 +255,20 @@ ul.leftover li { margin: 12px 0; }
   .ndot.bounce, .ndot.send, .food.rise, .walkin, .leave, .smoke.in, .germ.go, .popin, .fadein, .fadeout { animation-duration: .01s !important; animation-delay: 0s !important; }
   .patrol, .ndot.drift { animation: none !important; }
 }
+
+/* ---------- the key: what the cards on this page are ---------- */
+
+.gkey { margin: 0 0 20px; padding: 14px 16px 16px; background: var(--violet-soft); border: 1px solid var(--violet); border-radius: 12px; }
+.gkey h3.sub { margin-top: 0; }
+.gkey .lead { margin: 0 0 10px; }
+ol.glist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ol.glist li { background: var(--panel); border-radius: 9px; padding: 9px 12px; border-left: 5px solid var(--line); }
+ol.glist li b { font-size: 13.5px; }
+.gn { font-size: 11.5px; font-weight: 700; color: var(--fg-dim); text-transform: uppercase; letter-spacing: .05em; }
+.gnote { display: block; font-size: 12.5px; color: var(--fg-dim); margin-top: 2px; }
+.chip.grp { background: var(--panel); border: 1px solid var(--line); color: var(--fg-dim); }
+.g-A { border-left-color: var(--mint-deep); } .chip.grp.g-A { background: var(--mint); color: var(--mint-deep); border-color: var(--mint-deep); }
+.g-B { border-left-color: var(--violet); }    .chip.grp.g-B { background: var(--violet-soft); color: #5B21B6; border-color: var(--violet); }
+.g-C { border-left-color: var(--orange-deep); } .chip.grp.g-C { background: var(--orange-soft); color: var(--orange-deep); border-color: var(--orange-deep); }
+.g-D { border-left-color: var(--amber); }     .chip.grp.g-D { background: #FFF3C4; color: var(--amber-ink); border-color: var(--amber); }
+.g-E { border-left-color: var(--leaf); }      .chip.grp.g-E { background: var(--leaf-soft); color: #3D6B14; border-color: var(--leaf); }

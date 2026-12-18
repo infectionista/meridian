@@ -89,6 +89,20 @@ function sqOld(text, src) {
 
 /* ---------------- the builder's own voice ---------------- */
 
+/* A page may sort its cards into named groups. When it does, the cards stop
+   being "stuck points" and become questions: a student meeting nine identical
+   amber "THE BUILDER GOT STUCK" headings reads nine failures, which is not what
+   they are. The groups say which is which, and the key at the top of the sheet
+   stage gives the shape of the page before the first card is met. */
+const GROUP = id => (DEF.groups || []).find(g => g.cards.includes(id));
+const WORDS = () => DEF.groups
+  ? { head: '❓ A question about your sheet', title: 'The questions about your sheet',
+      one: 'question', many: 'questions', file: 'THE QUESTIONS ABOUT YOUR SHEET',
+      counted: 'Questions answered' }
+  : { head: '🧩 The builder got stuck', title: 'Where the builder got stuck',
+      one: 'stuck point', many: 'stuck points', file: 'WHERE THE BUILDER GOT STUCK',
+      counted: 'Stuck points answered' };
+
 const KIND = {
   disagree: 'Two lines disagree',
   hole: 'The sheet does not say',
@@ -134,7 +148,9 @@ function seam(id) {
   const clue = clueOf(id);
   const value = S.notes[id] !== undefined ? S.notes[id] : clue;
   return `<section class="seam" data-seam="${id}">
-    <div class="seamhead"><span class="seamtag">🧩 The builder got stuck</span><span class="chip k-${m.kind}">${KIND[m.kind]}</span></div>
+    <div class="seamhead"><span class="seamtag">${WORDS().head}</span>${(g =>
+      g ? `<span class="chip grp g-${g.key}">${g.key} · ${g.name}</span>`
+        : `<span class="chip k-${m.kind}">${KIND[m.kind]}</span>`)(GROUP(id))}</div>
     <h3>${m.title}</h3>
     <div class="seambody">${m.body()}</div>
     <p class="seamask">${m.ask}</p>
@@ -248,7 +264,7 @@ function trailSheet() {
         ${row('What it is', s.what)}${row('Borrowed from', s.borrowed)}${row('Module', s.module)}
         ${row('Take it out — what breaks?', s.away)}${row('Load-bearing, or just usable?', s.verdict)}
       </table>${tags[s.n] ? `<p class="ptag">${tags[s.n]}</p>` : ''}</li>`).join('');
-  return `<div class="sheetgrid">
+  return groupKey() + `<div class="sheetgrid">
     <div>
       <h3 class="sub">A · the trail</h3>
       ${sq(TR('invention'), 'The invention')}
@@ -268,6 +284,18 @@ function trailSheet() {
   <h3 class="sub">C · what the learner does there, in order</h3>
   ${sq(TC('actions'), 'The whole instruction, as handed in')}
   ${(DEF.sheetSeams || []).map(seam).join('')}`;
+}
+
+/* the shape of the page's questions, shown at the top of the sheet stage */
+function groupKey() {
+  if (!DEF.groups) return '';
+  return `<div class="gkey">
+    <h3 class="sub">The ${seamIds().length} questions on this page</h3>
+    <p class="lead">${DEF.groupsLede}</p>
+    <ol class="glist">${DEF.groups.map(g => `<li class="g-${g.key}">
+      <b>${g.key} · ${g.name}</b> <span class="gn">${g.cards.length} ${g.cards.length === 1 ? 'question' : 'questions'}</span>
+      <span class="gnote">${g.note}</span></li>`).join('')}</ol>
+  </div>`;
 }
 
 const VERDICT = { yes: ['shown', 'v-yes'], half: ['half shown', 'v-half'], no: ['not shown', 'v-no'] };
@@ -335,10 +363,10 @@ function exportText() {
     (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : ''));
   const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
   L.push(ids.length
-    ? `Stuck points answered: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` + (found < ids.length ? ` (found so far: ${found})` : '')
-    : 'No stuck points in this version.');
+    ? `${WORDS().counted}: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` + (found < ids.length ? ` (found so far: ${found})` : '')
+    : `No ${WORDS().many} in this version.`);
   L.push('');
-  L.push('WHERE THE BUILDER GOT STUCK');
+  L.push(WORDS().file);
   if (!ids.length) L.push('(nowhere in this version)');
   seamIds().forEach((id, i) => {
     const m = DEF.seams[id];
@@ -361,7 +389,7 @@ const USE = { yes: ['in the trainer', 'v-yes'], pic: ['in the picture only', 'v-
 function reportStage() {
   return {
     key: 'report', label: 'Report', title: 'The builder&rsquo;s report',
-    note: 'Everything in one place: what holds together, where the builder got stuck, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>'
+    note: `Everything in one place: what holds together, ${DEF.groups ? 'the questions about your sheet' : 'where the builder got stuck'}, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>`
       + (SHEET.version > 1 ? ' The cards the author settled after the first version are listed too, with the answers.' : ''),
     done: () => true,
     html() {
@@ -392,7 +420,7 @@ function reportStage() {
         <ul class="fits">${fits}</ul>
         <h3 class="sub">${trail ? 'The stations of the trail, and whether the trainer used them' : 'The pieces, and whether the trainer needed them'}</h3>
         <ol class="pcs rep">${pieces}</ol>
-        <h3 class="sub warn">Where the builder got stuck</h3>
+        <h3 class="sub warn">${WORDS().title}</h3>
         ${seamIds().length ? `<ul class="seamlist">${seams}</ul>` : '<p class="lead">Nowhere in this version.</p>'}
         ${settledIds().length ? `<h3 class="sub ok">Settled since the first version</h3>
           <ul class="settledlist">${settledIds().map(settledBrief).join('')}</ul>` : ''}
@@ -402,9 +430,9 @@ function reportStage() {
         ${(open => !seamIds().length
           ? `<div class="cap good" id="handState">No card is waiting for an answer in this version. The file carries your marks on the sentence.</div>`
           : open
-          ? `<div class="cap bad" id="handState"><b>${open} of ${seamIds().length} stuck points ${open === 1 ? 'has' : 'have'} no answer yet.</b>
+          ? `<div class="cap bad" id="handState"><b>${open} of ${seamIds().length} ${open === 1 ? WORDS().one : WORDS().many} ${open === 1 ? 'has' : 'have'} no answer yet.</b>
               You can still hand the file in, but its first lines will say so. Your answers to the amber cards are the part your teacher needs.</div>`
-          : `<div class="cap good" id="handState">Every stuck point has an answer. Ready to hand in.</div>`)(seamIds().filter(id => !(S.seen[id] && answered(id))).length)}
+          : `<div class="cap good" id="handState">Every ${WORDS().one} has an answer. Ready to hand in.</div>`)(seamIds().filter(id => !(S.seen[id] && answered(id))).length)}
         <textarea class="fld sheetout" id="sheetOut" rows="10" readonly>${esc(exportText())}</textarea>
         <div class="scenebtns">
           <button type="button" class="act" data-act="copy">Copy my moves</button>
@@ -463,10 +491,10 @@ function renderLog() {
   const ld = $('#logDone');
   ld.hidden = !all;
   ld.textContent = !ids.length
-    ? 'Nothing is stuck in this version: the author answered every card of the first one.'
+    ? `No ${WORDS().many} in this version: the author answered every card of the first one.`
     : done
-    ? 'Every stuck point is found and answered. Copy your moves from the Report stage and hand them in.'
-    : 'You have found every place where the builder got stuck. Answer them, then open the Report stage.';
+    ? `Every ${WORDS().one} is found and answered. Copy your moves from the Report stage and hand them in.`
+    : `You have found every ${WORDS().one} on this page. Answer them, then open the Report stage.`;
 }
 
 function render() {
@@ -554,7 +582,7 @@ function syncNext() {
 }
 
 window.__S = () => JSON.parse(JSON.stringify(S));
-window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds(), settled: () => settledIds() };
+window.__T = { go, stages: () => STAGES.map(s => s.key), seams: () => seamIds(), settled: () => settledIds(), groups: () => DEF.groups || null };
 
 /* ---------------- drawing helpers shared by the stations ---------------- */
 

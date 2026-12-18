@@ -8,13 +8,14 @@
    author's own words. The introduction is not a task; the builder gave it a
    move of its own and says so.
 
-   Where the sheet does not hold together — the nine amber cards:
+   Where the sheet does not hold together — the eight amber cards. They are
+   sorted into five named groups (see `groups` below), and the key at the top of
+   the sheet stage says how many of them are what: nine identical "THE BUILDER
+   GOT STUCK" headings read as nine failures, which is not what they are. Only
+   `tee` is a slip.
    - defense  (sheet)     Station 1 says the bacterial system is not
                           load-bearing; station 2 is that system's own protein,
                           and is load-bearing.
-   - circular (sheet)     Station 4's "borrowed from" is the name of what
-                          CRISPR does, not a source. What it is repeats
-                          stations 2 and 3; only PAM is new.
    - told     (intro)     The introduction states the answers to tasks 2 and 3,
                           and almost the one sentence, before the player moves.
    - tee      (match)     One wrong answer has a T in it. The reference guide
@@ -23,8 +24,13 @@
    - twelve   (match)     A twelve-letter address is not one spot out of three
                           billion — the student's own invention row, and their
                           own support trainer, say so.
-   - pam      (parts)     The reference guide makes PAM necessary for the cut;
-                          the answer list leaves it out altogether.
+   - pam      (parts)     Station 4's "borrowed from" is the name of what CRISPR
+                          does, not a source, and what it is repeats stations 2
+                          and 3; the one new thing in it is the PAM, which the
+                          reference guide makes necessary for the cut while the
+                          answer list leaves it out altogether. One card, because
+                          both ends are the same point: a piece the world
+                          provides is not a component you add.
    - already  (missing)   Task 3 asks what task 2 has already answered, in task
                           2's own feedback.
    - strand   (missing)   One strand is on the screen. DNA has two, the guide
@@ -183,7 +189,23 @@ function quiz(o) {
 
 boot({
   fresh: () => ({ tapped: [], pick1: null, pick2: null, ran: false, pick3: null, after: false }),
-  sheetSeams: ['defense', 'circular'],
+  sheetSeams: ['defense'],
+
+  /* What the cards are, said before the first one is met. The counts come from
+     the cards themselves, so the key cannot drift from the page. */
+  groupsLede: 'Eight questions came up while your sheet was being built. They are not eight mistakes: <b>one</b> of them is a slip, and the rest are decisions to make and say out loud. Answering one means changing a line <i>or</i> saying why it is right as it stands — both count the same.',
+  groups: [
+    { key: 'A', name: 'One real slip', cards: ['tee'],
+      note: 'A letter that cannot be where it is. About a minute to fix.' },
+    { key: 'B', name: 'You simplified — say so', cards: ['twelve', 'strand'],
+      note: 'Not wrong: you shortened something on purpose, the way a textbook does. It only needs saying out loud in the trainer.' },
+    { key: 'C', name: 'The order, not the biology', cards: ['told', 'already'],
+      note: 'Your science is right here. The answer just stands before the question that asks it.' },
+    { key: 'D', name: 'This is what the project is for', cards: ['pam', 'defense'],
+      note: 'Which piece the world provided and which one you add. Nobody gets this right first time — it is why the project exists.' },
+    { key: 'E', name: 'Not a problem at all', cards: ['repair'],
+      note: 'Your best idea is missing from your own sentence. Put it in and the trail gets bigger.' },
+  ],
 
   stages: [
     /* ---------------- 1 · the introduction ---------------- */
@@ -347,17 +369,6 @@ boot({
       ask: 'Rewrite station 1 so that it says which part of the bacterial system the engineered tool still needs and which part it does not. What exactly can you take away and still cut DNA — the living bacterium, or the protein?',
       clue: 'The engineered tool does not need a living bacterium, but it does still need \nSo what station 1 really contributes is ',
     },
-    circular: {
-      kind: 'hole', stage: 'sheet', title: 'Station 4 — borrowed from itself?',
-      body: () => `<p>Every other station names something the world provided. This one names what CRISPR does:</p>
-        ${sq(STC(4, 'borrowed'), 'Station 4 · borrowed from')}
-        <p>And what it is repeats the two stations before it &mdash; ${iq(ST(2).name)} and ${iq(ST(3).name)}:</p>
-        ${sq(STC(4, 'what'), 'Station 4 · what it is')}
-        <p>One thing in it is genuinely new, and it is the one the trainer goes on to teach in task 2:
-        the <b>PAM</b>. That is a real borrowed piece, and it was borrowed for a reason.</p>`,
-      ask: 'Make station 4 about the PAM alone, and answer where it came from: why does a bacterium need a PAM beside the target, when its own CRISPR array holds the same sequences? (Aim the Scissors, stage 2, has this.)',
-      clue: 'Station 4 is really about the PAM, which the bacterium needs so that \nIt was borrowed from ',
-    },
     told: {
       kind: 'disagree', stage: 'intro', title: 'The introduction answers the trainer',
       body: () => `<p>One sentence of the introduction does most of the trainer&rsquo;s work before the player has done anything:</p>
@@ -399,16 +410,21 @@ boot({
       clue: 'A real guide RNA is about \nWith only twelve letters the scissors would \nIn the trainer I would ',
     },
     pam: {
-      kind: 'disagree', stage: 'parts', title: 'PAM is needed — and it is not in the answers',
-      body: () => `<p>The reference guide of this task makes the PAM necessary:</p>
+      kind: 'disagree', stage: 'parts', title: 'Station 4, and where the PAM came from',
+      body: () => `<p>Every other station names something the world provided. Station 4 names what CRISPR does:</p>
+        ${sq(STC(4, 'borrowed'), 'Station 4 · borrowed from')}
+        <p>And what it is repeats the two stations before it &mdash; ${iq(ST(2).name)} and ${iq(ST(3).name)}:</p>
+        ${sq(STC(4, 'what'), 'Station 4 · what it is')}
+        <p>One thing in it is new, and it is the one this task goes on to teach. Your reference guide makes it
+        necessary for the cut:</p>
         ${sq(cut(L2, 'Cas9 also looks for a short DNA sequence called PAM', 'Cas9 cannot make the cut.'), 'Table C · part 2')}
         <p>Then the question asks what is needed, and the four answers never mention it:</p>
         ${sq(cut(L2, 'Which components are needed', 'Ribosome + Cas9'), 'Table C · part 2 · question and answers')}
-        <p>A player who has just read that line looks for PAM among the answers and does not find it. The way out is the
-        distinction the project is built on: a <i>piece</i> is something the world has to provide, a <i>component</i> is something you put in the tube.
-        The PAM is not in the tube &mdash; it has to be already there, in the DNA. That is also why it is station 4&rsquo;s piece, not station 2&rsquo;s or station 3&rsquo;s.</p>`,
-      ask: 'Is a PAM something you add, or something the target DNA has to have already? Write one line for the reference guide that says which — and decide whether the question should ask about the PAM at all, or a fourth task should.',
-      clue: 'A PAM is not something you add: it has to be \nSo in the reference guide I would say \nThe question itself should ',
+        <p>Both ends of this are the same thing. A <i>piece</i> is something the world has to provide; a
+        <i>component</i> is something you put in the tube. The PAM is not in the tube &mdash; it has to be there already,
+        in the DNA. That is why it is a station of its own, and why it is not in a list of components.</p>`,
+      ask: 'Where does a PAM come from — why does a bacterium need one beside the target, when its own CRISPR array holds the same sequences? (Aim the Scissors, stage 2, has this.) Then say whether station 4 is really about the PAM, and whether your question should mention it at all.',
+      clue: 'A PAM is not something you add: it has to be \nThe bacterium needs one so that \nSo station 4 is really about ',
     },
     already: {
       kind: 'nobuild', stage: 'missing', title: 'Task 3 asks what task 2 has already answered',

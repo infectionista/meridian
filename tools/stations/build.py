@@ -182,9 +182,7 @@ __STYLE__
     <div class="eyebrow">Meridian Life Sciences &middot; __UNIT__</div>
     <h1><span class="vt">__TITLE__</span></h1>
     <span class="madeby">✏️ Student station &middot; __BADGE__</span>
-    <p class="lede">__LEDE__ It was built from that sheet <b>exactly as written</b>:
-      nothing was corrected and nothing was added without saying so. Where the sheet did not fit together, the
-      builder did not fix it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.</p>__REVNOTE__
+    <p class="lede">__LEDE__</p>__REVNOTE__
     <div class="controls">
       <div class="seg" id="segStages" role="tablist" aria-label="Stages"></div>
       <button class="ghost" id="btnReset" type="button">Start over</button>
@@ -195,7 +193,7 @@ __STYLE__
   <main id="stageHost"></main>
 
   <section class="card" id="logCard">
-    <h2>Where the builder got stuck <span class="count" id="logCount"></span></h2>
+    <h2>__LOGHEAD__ <span class="count" id="logCount"></span></h2>
     <table class="logtable" id="logTable"></table>
     <p class="logdone" id="logDone" hidden></p>
   </section>
@@ -236,7 +234,11 @@ CHROME = {
         'unit': 'Ecosystems &amp; biodiversity',
         'chip': 'U6 &middot; ecosystems &amp; biodiversity',
         'lede': ('A student in the class wrote the instructions for this trainer in '
-                 f'<a href="{SITE}buildastation.html">Build a Station</a>.'),
+                 f'<a href="{SITE}buildastation.html">Build a Station</a>.'
+                 ' It was built from that sheet <b>exactly as written</b>: nothing was corrected and nothing'
+                 ' was added without saying so. Where the sheet did not fit together, the builder did not fix'
+                 ' it &mdash; an <b>amber card</b> marks the spot. If this is your station, change it or defend it.'),
+        'loghead': 'Where the builder got stuck',
         'footlinks': ('Part of the Meridian map: '
                       f'<a href="{SITE}goals-map-11-14.html">Science Map 11&ndash;14</a> &middot; '
                       f'<a href="{SITE}buildastation.html">Build a Station</a>'),
@@ -247,7 +249,12 @@ CHROME = {
         'chip': 'U3 &middot; molecular genetics',
         'lede': ('A student in the class took one invention apart into the borrowed pieces it stands on, '
                  'laid them out as a trail of stations, and wrote the instructions for the station that '
-                 'was to become a trainer &mdash; the Invention Trail project.'),
+                 'was to become a trainer &mdash; the Invention Trail project. It was built from that sheet '
+                 '<b>exactly as written</b>: nothing was corrected and nothing was added without saying so. '
+                 'Where a question came up while building it, the builder did not answer it alone &mdash; it is '
+                 'put to you on an <b>amber card</b>. The first stage says how many there are and what kind. '
+                 'Changing a line and defending a line count the same.'),
+        'loghead': 'The questions about your sheet',
         'footlinks': ('Part of the Meridian map: '
                       f'<a href="{SITE}goals-map-15-18.html">Science Map 15&ndash;18</a> &middot; '
                       f'<a href="{SITE}aimthescissors.html">Aim the Scissors</a>'),
@@ -289,6 +296,7 @@ def build():
                 .replace('__LEDE__', CHROME[kind]['lede'])
                 .replace('__FOOTLINKS__', CHROME[kind]['footlinks'])
                 .replace('__OTHERSLABEL__', CHROME[kind]['otherslabel'])
+                .replace('__LOGHEAD__', CHROME[kind]['loghead'])
                 .replace('__SITE__', SITE)
                 .replace('__OTHERS__', others or 'none yet')
                 .replace('__ID__', js(sid))
