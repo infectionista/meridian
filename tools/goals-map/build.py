@@ -105,8 +105,8 @@ RTT = 'https://meridian-one-jet.vercel.app/readthetree.html'
 TRAINER_RTT = L('Read the Tree — classifying life, three domains & LUCA trainer', RTT, 'trainer')
 BAS = 'https://meridian-one-jet.vercel.app/buildastation.html'
 TRAINER_BAS = L('Build a Station — take an invention apart and spec a trainer for the piece that crosses units', BAS, 'trainer')
-RMOL = 'https://meridian-one-jet.vercel.app/readthemolecule.html'
-TRAINER_RMOL = L('Read the Molecule — formulas, bonds & polymers trainer', RMOL, 'trainer')
+MMOL = 'https://meridian-one-jet.vercel.app/meetthemolecule.html'
+TRAINER_MMOL = L('Meet the Molecule — atoms, bonds & chains trainer', MMOL, 'trainer')
 
 NODE_LINKS = {
  'U6.A2': [TRAINER_BAS],
@@ -125,7 +125,7 @@ NODE_LINKS = {
  'U4.K2': [L('Rabies 1885 — lesson slides', MAT + 'rabies-slides.pdf', 'slides')],
  'U6.K1': [TRAINER_PTS],
  'U6.K3': [TRAINER_BTW],
- 'U7.K2': [TRAINER_RMOL],
+ 'U7.K2': [TRAINER_MMOL],
  'U9.A3': [L('Medical Detective — CER workbook (.docx)', MAT + 'medical-detective-workbook.docx', 'assignment'),
            L('Medical Detective — how to solve the workbook', MAT + 'medical-detective-instructions.pdf', 'reading'),
            L('Cosmic Epidemics: Is It Real? — lesson slides', MAT + 'cosmic-epidemics-slides.pdf', 'slides')],

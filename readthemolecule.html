@@ -467,6 +467,8 @@ sub, sup { font-size: .72em; line-height: 0; }
   .bigfml { font-size: 27px; }
 }
 .foot .chip { white-space: normal; }
+.hit:focus { outline: none; }
+.hit:focus-visible { outline: 2.5px solid var(--violet); outline-offset: 1px; }
 </style></head>
 <body>
 <div class="wrap">
@@ -498,14 +500,12 @@ sub, sup { font-size: .72em; line-height: 0; }
 
   <footer class="foot">
     <div class="cur">
-      <span class="chip vio">11&ndash;14 &middot; U7.K2 atoms &amp; formulas</span>
       <span class="chip vio">15&ndash;18 &middot; U8.K2 bonding</span>
       <span class="chip vio">15&ndash;18 &middot; U8.K3 polarity &amp; hydrogen bonds</span>
       <span class="chip vio">15&ndash;18 &middot; U1.K2 biomolecules</span>
     </div>
-    Part of the Meridian maps:
-    <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a> &middot;
-    <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15&ndash;18</a> &middot;
+    Part of the <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15&ndash;18</a> &middot;
+    a gentler start: <a href="https://meridian-one-jet.vercel.app/meetthemolecule.html">Meet the Molecule</a> &middot;
     next in the series: <a href="https://meridian-one-jet.vercel.app/makebreak.html">Make and Break</a>
     <details class="srcs">
       <summary>Where the facts come from</summary>
@@ -2073,6 +2073,10 @@ function renderLog() {
 }
 
 const STAGE_RENDER = { 1: renderStage1, 2: renderStage2, 3: renderStage3, 4: renderStage4, 5: renderStage5, 6: renderStage6 };
+/* the focus goes back to an atom after a redraw only for someone working from the keyboard */
+let KEYED = false;
+document.addEventListener('keydown', () => { KEYED = true; }, true);
+document.addEventListener('pointerdown', () => { KEYED = false; }, true);
 function render() {
   /* a keyboard user who has just pressed an atom should still be on it after the redraw */
   const act = document.activeElement, held = act && act.closest ? act.closest('#scene [data-i]') : null;
@@ -2081,7 +2085,7 @@ function render() {
   $('#stageNote').innerHTML = NOTES[S.stage === 6 && DEEP ? '6d' : S.stage];
   $('#stageHost').replaceChildren(STAGE_RENDER[S.stage]());
   renderLog();
-  if (keep !== null) {
+  if (keep !== null && KEYED) {
     const again = document.querySelector(`#scene [data-i="${keep}"] .hit`);
     if (again) again.focus({ preventScroll: true });
   }

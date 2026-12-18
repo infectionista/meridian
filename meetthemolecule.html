@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meet the Molecule</title>
+<meta name="description" content="Read a chemical formula, see what holds atoms together, why molecules stick to each other, and how small molecules join into chains.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a lab bench. Six stations share one engine: unzip, pair, bond,
+   proofread, clock, quiz. Scene on the left, the chemistry card on the
+   right, a reaction log that fills up along the bottom. Stacks to one
+   column on a phone. Light white-and-lilac theme after the Meridian
+   Learning calendar poster — same family as Build a Tree. */
+:root {
+  color-scheme: light;
+
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --pink:        #D499B9;
+  --pink-soft:   #FBEFF5;
+  --pink-deep:   #B05684;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --orange:      #FF9C61;
+  --orange-soft: #FFEFE3;
+  --orange-deep: #D95B12;
+  --gray-letter: #C2C6D1;
+
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(26px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- header ---------- */
+
+.eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--violet);
+}
+h1 {
+  font-size: clamp(27px, 5.4vw, 42px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 0;
+  text-wrap: balance; color: var(--fg);
+}
+h1 .hi { color: var(--violet); }
+.lede { margin: 9px 0 0; color: var(--fg-dim); max-width: 66ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 0; padding: 10px 14px; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--violet); color: #fff; }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel-2); color: var(--fg); }
+.seg .tick { color: var(--mint-deep); font-weight: 700; }
+.seg button[aria-pressed="true"] .tick { color: #fff; }
+
+.ghost {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px 14px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+
+:is(button, [tabindex], input, summary, a):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.stagenote {
+  margin: 16px 0 0; padding: 12px 16px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel); border-radius: 0 10px 10px 0;
+  border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--fg-dim); font-size: 14px; max-width: 78ch;
+}
+.stagenote b { color: var(--fg); font-weight: 600; }
+
+/* ---------- panels ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card > h2 {
+  font-size: 12px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--violet);
+  margin: 0 0 12px;
+}
+.card > h2 .count { color: var(--fg-dim); letter-spacing: .04em; font-weight: 500; }
+
+.stagegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .stagegrid { grid-template-columns: 1fr; }
+}
+
+.scene svg { width: 100%; height: auto; display: block; }
+
+.scenebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+.act {
+  font: 600 14px/1.2 var(--ui); color: #fff;
+  background: var(--violet); border: 0; border-radius: 9px;
+  padding: 11px 16px; cursor: pointer;
+}
+.act:hover { background: #6526e8; }
+.act:disabled { background: var(--gray-letter); cursor: default; }
+.act.alt { background: var(--panel); color: var(--violet); border: 1px solid var(--violet); }
+.act.alt:hover { background: var(--violet-soft); }
+
+.meter {
+  font: 500 13px/1.3 var(--ui); color: var(--fg-dim);
+  background: var(--panel-2); border-radius: 8px; padding: 9px 12px;
+}
+.meter b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.toast { margin-top: 12px; font-size: 13.5px; color: var(--pink-deep); min-height: 1.3em; }
+
+.donebar {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--mint); color: var(--mint-deep);
+  font-size: 14px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.donebar .act { background: var(--mint-deep); }
+.donebar .act:hover { background: #097a68; }
+
+/* ---------- reaction card ---------- */
+
+.rx h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.rx .eq {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6;
+  background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
+  margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.rx p { margin: 8px 0; font-size: 14px; }
+.rx .sub { color: var(--fg-dim); font-size: 13.5px; }
+.rx hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+.chip.hyd { background: var(--mint); color: var(--mint-deep); }
+.chip.con { background: var(--violet-soft); color: var(--violet); }
+.chip.non { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.en  { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.plain { background: var(--panel-2); color: var(--fg-dim); }
+
+details.fine {
+  margin-top: 12px; font-size: 13.5px; color: var(--fg-dim);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px;
+}
+details.fine summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+details.fine p { margin: 8px 0 2px; }
+
+/* ---------- reaction log ---------- */
+
+.logtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.logtable td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.logtable tr:first-child td { border-top: 0; }
+.logtable .nm { font-weight: 600; white-space: nowrap; }
+.logtable .eqc { font-family: var(--mono); font-size: 12.5px; color: var(--fg-dim); }
+.logtable tr.off { opacity: .38; }
+.logtable tr.fresh .nm { color: var(--violet); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-letter); margin-right: 8px; }
+tr.on .dot { background: var(--mint-deep); }
+.logdone { margin: 12px 0 0; font-weight: 600; color: var(--violet); }
+@media (max-width: 820px) {
+  .logtable .eqc { display: none; }
+  .logtable .nm { white-space: normal; }
+  .logtable .chip { font-size: 10px; padding: 3px 7px; }
+}
+
+/* ---------- quiz ---------- */
+
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 600; margin: 0 0 8px; }
+.q label { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.q input[type="radio"] { accent-color: var(--violet); }
+.q .why { font-size: 13.5px; margin: 6px 0 0 24px; }
+.q.right .why { color: var(--mint-deep); }
+.q.wrong .why { color: var(--pink-deep); }
+.scoreband {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--violet-soft); color: var(--violet); font-weight: 700;
+}
+
+/* ---------- error ladder ---------- */
+
+.ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ladder .rung { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.ladder .bar { height: 14px; border-radius: 7px; background: var(--violet); opacity: .85; }
+.ladder .lb b { display: block; font-variant-numeric: tabular-nums; }
+.ladder .lb { color: var(--fg-dim); }
+
+/* ---------- stage 5 ---------- */
+
+.seqrows { font-family: var(--mono); font-size: 13px; line-height: 2; overflow-x: auto; white-space: nowrap; }
+.seqrows .tag { display: inline-block; width: 86px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--fg-dim); }
+.seqrows .mut { color: var(--violet); background: var(--violet-soft); border-radius: 3px; }
+.slider-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--violet); }
+.bignum { font-size: 26px; font-weight: 800; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.punch {
+  margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+  background: var(--violet-soft); border: 1px solid var(--violet);
+  font-size: 14px;
+}
+.punch b { color: var(--violet); }
+.punch a { color: var(--violet); font-weight: 700; }
+
+/* ---------- footer ---------- */
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; }
+.foot .cur { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- svg bits ---------- */
+
+.bl { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.bl.dim { fill: var(--gray-letter); }
+.bl.new { fill: var(--violet); }
+.bl.bad { fill: var(--pink-deep); }
+.rail { stroke: var(--gray-letter); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.rail.new { stroke: var(--violet); }
+.hb { stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: 2.5 3.5; opacity: .75; }
+.hb.bad { stroke: var(--pink-deep); opacity: .9; }
+.lab { font-family: var(--ui); font-size: 11px; fill: var(--fg-dim); font-weight: 600; }
+.lab.mono { font-family: var(--mono); }
+.heli { fill: var(--violet); opacity: .92; }
+.helieye { fill: #fff; }
+.pickable { cursor: pointer; }
+.pickable:hover .bl { fill: var(--violet); }
+
+.floater {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--orange-deep);
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-26px); }
+}
+.pop { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out; }
+.floater { transform-box: fill-box; }
+@keyframes pop {
+  0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* --- additions for Build the Protein --- */
+:root { --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
+.chip.vio { background: var(--violet-soft); color: var(--violet); }
+
+/* --- additions for Read the Molecule --- */
+.fml { font-family: var(--ui); font-weight: 600; white-space: nowrap; }
+.floater { font-family: var(--ui); }
+sub, sup { font-size: .72em; line-height: 0; }
+.rx a, .donebar a, .foot a, .punch a { color: var(--violet); font-weight: 600; }
+
+.seg.mini { margin-bottom: 12px; width: fit-content; max-width: 100%; }
+.seg.mini button { padding: 8px 12px; font-size: 12.5px; }
+.say { margin: 0 0 10px; font-size: 14.5px; }
+.say b { font-weight: 700; }
+
+/* molecules */
+.molsvg { margin: 0 auto; }
+.bench { touch-action: manipulation; }
+.mol .bd { stroke: var(--fg); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.mol .bd.soft { stroke: var(--gray-letter); stroke-width: 3; }
+.mol .bd.thin { stroke-width: 1.7; }
+.mol .bd.new, .mol .bd.pep { stroke: var(--violet); stroke-width: 3.6; }
+.mol .bd.dash { stroke: var(--gray-letter); stroke-dasharray: 3 5; }
+.mol .only-full, .mol .only-skel { transition: opacity .3s ease; }
+.mol.full .only-skel { opacity: 0; pointer-events: none; }
+.mol.skel .only-full { opacity: 0; pointer-events: none; }
+.ball { stroke: none; }
+.at-C { fill: var(--fg); }
+.at-H { fill: #fff; stroke: var(--gray-letter); stroke-width: 1.5; }
+.at-O { fill: var(--orange-deep); }
+.at-N { fill: var(--violet); }
+.at-Na { fill: var(--mint-deep); }
+.at-Cl { fill: var(--leaf); }
+.atl { font: 700 13px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.atl.dark { fill: var(--fg); }
+.atl.sm { font-size: 10px; }
+.atl.xs { font-size: 8px; }
+.atl.big { font-size: 16px; }
+.atl.huge { font-size: 24px; }
+.at.dim { opacity: .2; }
+.at.lit .ball { stroke: var(--violet); stroke-width: 3; }
+.at.sel .ball { stroke: var(--violet); stroke-width: 3.5; }
+.at { transition: opacity .2s ease; }
+.hit { fill: transparent; cursor: pointer; }
+.sk { font-family: var(--ui); font-weight: 700; fill: var(--fg); }
+.sk.sk-O { fill: var(--orange-deep); }
+.sk.sk-N { fill: var(--violet); }
+.sk.tiny { fill: var(--fg-dim); font-weight: 500; }
+.sk.react { fill: var(--pink-deep); }
+.skmask { fill: var(--panel); }
+.glowp { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.chg { font: 700 13px var(--ui); fill: var(--pink-deep); text-anchor: middle; pointer-events: none; }
+.chg.big { font-size: 20px; }
+.markring { fill: none; stroke: var(--violet); stroke-width: 2.6; stroke-dasharray: 5 4.5; transform-box: fill-box; transform-origin: center; animation: turn 9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.edot { fill: var(--violet); }
+.edot.lone { fill: var(--gray-letter); }
+.pairhalo { fill: var(--violet-soft); }
+.pairhalo.strong { stroke: var(--violet); stroke-width: 1.2; }
+.bondhit { stroke: transparent; stroke-width: 24; cursor: pointer; }
+.fullring { fill: none; stroke: var(--mint-deep); stroke-width: 2.5; }
+.selring { fill: none; stroke: var(--violet); stroke-width: 2.5; stroke-dasharray: 4 4; }
+.pairg { transition: transform .5s ease; }
+.lab.pull { font-size: 13px; }
+.lab.qmark { font-size: 17px; fill: var(--violet); }
+.hbond { stroke: var(--pink-deep); stroke-width: 2.8; stroke-dasharray: 2 6; stroke-linecap: round; }
+.grp { font-family: var(--ui); font-weight: 800; fill: var(--fg); }
+.reactring { fill: none; stroke: var(--pink-deep); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.sidetag { stroke-width: 1.5; }
+.side-vio { fill: var(--violet-soft); stroke: var(--violet); }
+.side-mint { fill: var(--mint); stroke: var(--mint-deep); }
+.side-ora { fill: var(--orange-soft); stroke: var(--orange-deep); }
+.side-pnk { fill: var(--pink-soft); stroke: var(--pink-deep); }
+.sidetxt { font: 700 11px var(--ui); fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+
+/* stage 1 */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--fg-dim); justify-content: center; }
+.lg { display: inline-flex; align-items: center; }
+.lgdot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; flex: none; }
+.lgdot.at-C { background: var(--fg); }
+.lgdot.at-H { background: #fff; box-shadow: inset 0 0 0 1.5px var(--gray-letter); }
+.lgdot.at-O { background: var(--orange-deep); }
+.lgdot.at-N { background: var(--violet); }
+.lightrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; }
+.lightlab { font-size: 12.5px; color: var(--fg-dim); font-weight: 600; }
+.lightbtn { font: 600 12.5px/1 var(--ui); color: var(--fg-dim); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; }
+.lightbtn[aria-pressed="true"] { border-color: var(--violet); color: var(--violet); background: var(--violet-soft); }
+.steppers { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-2); border-radius: 10px; padding: 6px 8px; }
+.stel { font: 800 17px var(--ui); width: 22px; text-align: center; }
+.stbtn { font: 700 18px/1 var(--ui); width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--violet); cursor: pointer; }
+.stbtn:disabled { color: var(--gray-letter); cursor: default; }
+.stn { font: 700 18px var(--ui); min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+.bigfml { font: 800 31px/1.3 var(--ui); text-align: center; margin-top: 14px; letter-spacing: .01em; }
+.bigfml.empty { color: var(--gray-letter); font-weight: 500; font-size: 17px; line-height: 39px; }
+.callouts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.callout { font-size: 13.5px; background: var(--violet-soft); border-radius: 8px; padding: 7px 12px; }
+.callout b { color: var(--violet); font-weight: 800; margin-right: 6px; }
+.bigeq { font: 800 clamp(17px, 3.6vw, 25px)/1.6 var(--ui); text-align: center; margin: 8px 0 2px; }
+.arrow { color: var(--fg-dim); margin: 0 4px; }
+.slot { display: inline-block; min-width: 1.6em; padding: 0 6px; border: 2px dashed var(--violet); border-radius: 8px; color: var(--violet); }
+.slot.ok { border-style: solid; background: var(--violet-soft); }
+.eqwords { text-align: center; color: var(--fg-dim); font-size: 13px; margin-bottom: 12px; }
+.ledger { border-collapse: collapse; margin: 14px auto 0; font-size: 14px; }
+.ledger th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); padding: 4px 12px; }
+.ledger td { padding: 6px 12px; border-top: 1px solid var(--line); text-align: center; }
+.ledger .num { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ledger .mk { font-weight: 700; width: 2em; }
+.ledger tr.bal .mk { color: var(--mint-deep); }
+.ledger tr.unbal .mk, .ledger tr.unbal .num + .num { color: var(--pink-deep); }
+
+/* answers */
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; justify-content: center; }
+.picks.col { flex-direction: column; align-items: stretch; }
+.picks.col .pick { text-align: left; }
+.pick { min-width: 54px; }
+.act.alt.pick:disabled { color: var(--fg-dim); border-color: var(--line); background: var(--panel); }
+.act.alt.pick.won:disabled { background: var(--mint); color: var(--mint-deep); border-color: var(--mint-deep); }
+
+/* stage 2 and 3 */
+.shells { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.shells .chip { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.covtable { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 2px; }
+.covtable th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); text-align: left; padding: 4px 6px 6px 0; }
+.covtable td { padding: 7px 6px 7px 0; border-top: 1px solid var(--line); }
+.covtable .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.covtable .big { font-weight: 800; color: var(--violet); font-size: 16px; }
+.covtable tr.off td { color: var(--gray-letter); }
+.covtable tr.on td { color: inherit; }
+.entable { font-size: 12.5px; }
+.iso { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.isocard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; min-width: 0; }
+.isocard.mine { border-color: var(--violet); background: var(--violet-soft); }
+.isoname { font-weight: 700; font-size: 14px; margin-top: 4px; display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.isofact { font-size: 12.5px; color: var(--fg-dim); margin-top: 2px; }
+@media (max-width: 460px) { .iso { grid-template-columns: 1fr; } }
+.rows { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--fg-dim); }
+.rows li { padding: 6px 0; border-top: 1px solid var(--line); }
+.rows b { color: var(--fg); }
+
+/* stage 4 */
+.rules { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.rules li { margin: 4px 0; }
+.pathstrip { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; margin-bottom: 10px; }
+.pstep { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel-2); border-radius: 9px; padding: 6px 10px; font-size: 12px; color: var(--fg-dim); border: 1px solid transparent; }
+.pstep b { color: var(--fg); font-size: 12.5px; }
+.pstep.cur { border-color: var(--violet); background: var(--violet-soft); }
+.parrow { font: 700 12.5px var(--ui); color: var(--fg-dim); white-space: nowrap; }
+
+/* the deeper layer, quiz, sources */
+.deeper { margin-top: 16px; padding: 12px 14px 8px; border: 1px dashed var(--violet); border-radius: 10px; background: #FBF9FF; }
+.deeper h4 { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); }
+.rx .deeper p { margin: 8px 0; font-size: 13.5px; }
+.rx .deeper .eq { font-size: 12.5px; margin: 6px 0; }
+.qsplit { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); margin: 0 0 8px; }
+.srcs { margin-top: 10px; }
+.srcs summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+.srcs ul { margin: 8px 0 0; padding-left: 18px; }
+.srcs li { margin: 4px 0; }
+
+.rx .eq .fml { font-weight: 700; }
+.shells + .say, .scenebtns + .say { margin-top: 14px; }
+.reactring + .reactring { stroke-dasharray: 2 4; }
+@media (max-width: 480px) {
+  .stepper { padding: 5px 6px; gap: 4px; }
+  .stbtn { width: 32px; height: 32px; }
+  .stn { min-width: 26px; }
+  .bigfml { font-size: 27px; }
+}
+.foot .chip { white-space: normal; }
+
+/* --- additions for Meet the Molecule --- */
+.cb { stroke: var(--fg); stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.cb.made { stroke-width: 4.2; }
+.cb.stub { stroke: var(--gray-letter); stroke-width: 3; }
+.hand { fill: var(--panel); stroke: var(--violet); stroke-width: 2.2; }
+.good { background: var(--mint); border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-size: 14.5px; }
+.say.hint { color: var(--fg-dim); font-size: 13.5px; }
+.say.ask { margin-top: 16px; }
+.say.heatsay { text-align: center; margin: 10px 0 0; }
+.handrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.handtile { display: inline-flex; align-items: center; background: var(--panel-2); border-radius: 10px; padding: 6px 10px; font-size: 13.5px; white-space: pre; }
+.handtile b { font-weight: 800; }
+.pm { font: 800 18px var(--ui); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pm.neg { fill: var(--violet); }
+.pm.pos { fill: var(--pink-deep); }
+.cap { font: 600 11.5px var(--ui); fill: var(--fg-dim); text-anchor: middle; }
+.hbond.thin { stroke-width: 2.3; stroke-dasharray: 1.5 5; }
+.wat, .piece { transform-box: view-box; }
+.mv { animation: mv .9s ease both; }
+@keyframes mv {
+  from { transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)); }
+  to { transform: translate(0px, 0px) rotate(0deg); }
+}
+.fadein { animation: fadein .35s ease .8s both; }
+.pop { animation: fadein .45s ease both; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mv, .fadein, .pop { animation: none; } }
+.seg.heat { margin: 0 auto 10px; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.meter { background: var(--panel-2); border-radius: 10px; padding: 8px 14px; font-size: 13px; text-align: center; color: var(--fg-dim); min-width: 110px; }
+.meter b { display: block; font: 800 22px/1.2 var(--ui); font-variant-numeric: tabular-nums; color: var(--fg); }
+.meter.weak b { color: var(--pink-deep); }
+.meter.wat b { color: var(--violet); }
+.hit:focus { outline: none; }
+.hit:focus-visible { outline: 2.5px solid var(--violet); outline-offset: 1px; }
+.keyline { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; margin-top: 8px; font-size: 12.5px; color: var(--fg-dim); }
+.ln { display: inline-block; width: 26px; border-top: 3px solid var(--fg); margin-right: 7px; vertical-align: middle; }
+.ln.wk { border-top: 3px dotted var(--pink-deep); }
+.twotable { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0 6px; }
+.twotable th { text-align: left; font-size: 12.5px; padding: 6px 8px 6px 0; vertical-align: bottom; }
+.twotable td { padding: 7px 8px 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.twotable td:first-child { color: var(--fg-dim); font-size: 12px; white-space: nowrap; }
+.hx { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 2; stroke-linejoin: round; }
+.hxl { font: 700 10.5px var(--ui); fill: var(--violet); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.wl { font-family: var(--ui); font-weight: 700; fill: var(--fg-dim); }
+.chainlist { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
+.chainlist li { margin: 3px 0; }
+</style></head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Meridian Life Sciences &middot; atoms, bonds &amp; chains</div>
+    <h1>Meet the <span class="hi">Molecule</span></h1>
+    <p class="lede">Water is <span class="fml">H<sub>2</sub>O</span>. Sugar is <span class="fml">C<sub>6</sub>H<sub>12</sub>O<sub>6</sub></span>.
+      Learn to read these names, find out what holds atoms together, why molecules stick to each other,
+      and how small molecules join into long chains.</p>
+    <div class="controls">
+      <div class="seg" id="segStages" aria-label="Stages"></div>
+      <button class="ghost" id="btnReset" type="button">Start over</button>
+    </div>
+    <p class="stagenote" id="stageNote"></p>
+  </header>
+
+  <main id="stageHost"></main>
+
+  <section class="card" id="logCard">
+    <h2>Big ideas collected <span class="count" id="logCount">0 / 4</span></h2>
+    <table class="logtable" id="logTable"></table>
+    <p class="logdone" id="logDone" hidden>Four ideas &mdash; enough to read the formula of any molecule, and to say what holds it together, what makes it stick to its neighbours, and how it can grow into a chain.</p>
+  </section>
+
+  <footer class="foot">
+    <div class="cur">
+      <span class="chip vio">U7.K2 atoms &amp; formulas</span>
+    </div>
+    Part of the <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map</a> &middot;
+    want more? <a href="https://meridian-one-jet.vercel.app/readthemolecule.html">Read the Molecule</a>
+    <details class="srcs">
+      <summary>Where the facts come from</summary>
+      <ul id="srcList"></ul>
+    </details>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+
+/* ---------------- helpers ---------------- */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SVGTAGS = new Set(['svg','g','path','line','circle','rect','text','polyline','polygon','tspan','ellipse']);
+const $ = s => document.querySelector(s);
+
+function h(tag, attrs = {}, ...kids) {
+  const el = SVGTAGS.has(tag) ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(9)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return el;
+}
+function fx(x, y, txt) {
+  const svg = $('#scene');
+  if (!svg) return;
+  const t = svgFml(x, y, txt, 13, { class: 'floater', 'text-anchor': 'middle' });
+  svg.append(t);
+  setTimeout(() => t.remove(), 1100);
+}
+
+/* Formulas are written plainly in the data ('C6H12O6', 'Na^+') and set here:
+   a number straight after a letter drops to a subscript, ^ lifts a charge. */
+function fm(s) {
+  return String(s)
+    .replace(/\^([+\-\u22120-9]+)/g, '<sup>$1</sup>')
+    .replace(/_n\b/g, '<sub><i>n</i></sub>')
+    .replace(/([A-Za-z\)])(\d+)/g, '$1<sub>$2</sub>');
+}
+/* Running text: anything in {braces} is a formula. */
+function T(s) {
+  return String(s).replace(/\{([^}]+)\}/g, (_, f) => '<span class="fml">' + fm(f) + '</span>');
+}
+function P(cls, s) { return h('p', { class: cls || null, html: T(s) }); }
+
+/* The same for text inside an SVG. */
+function fmParts(str) {
+  const parts = [];
+  let i = 0;
+  const isL = c => /[A-Za-z\)]/.test(c || '');
+  while (i < str.length) {
+    if (str[i] === '^') {
+      let j = i + 1;
+      while (j < str.length && /[+\-\u22120-9]/.test(str[j])) j++;
+      parts.push(['sup', str.slice(i + 1, j)]); i = j; continue;
+    }
+    if (/\d/.test(str[i]) && i > 0 && isL(str[i - 1])) {
+      let j = i;
+      while (j < str.length && /\d/.test(str[j])) j++;
+      parts.push(['sub', str.slice(i, j)]); i = j; continue;
+    }
+    let j = i + 1;
+    while (j < str.length && str[j] !== '^' && !(/\d/.test(str[j]) && isL(str[j - 1]))) j++;
+    parts.push(['n', str.slice(i, j)]); i = j;
+  }
+  return parts;
+}
+function svgFml(x, y, str, size, attrs = {}) {
+  const t = h('text', Object.assign({ x, y, style: `font-size:${size}px` }, attrs));
+  let cur = 0;
+  for (const [kind, txt] of fmParts(str)) {
+    const want = kind === 'sub' ? 0.24 * size : kind === 'sup' ? -0.36 * size : 0;
+    const ts = h('tspan', { dy: (want - cur).toFixed(2), style: kind === 'n' ? null : `font-size:${(size * 0.72).toFixed(1)}px` }, txt);
+    cur = want;
+    t.append(ts);
+  }
+  return t;
+}
+
+/* ---------------- drawing a molecule ----------------
+   One set of atoms, two ways of showing it. The svg group carries the class
+   `full` (every atom a ball) or `skel` (the chemist's skeleton: carbons and
+   their hydrogens gone, other atoms written out); the style sheet fades the
+   parts that belong to the other view. */
+
+function molBox(mol) {
+  const xs = mol.a.map(a => a[1]), ys = mol.a.map(a => a[2]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+/* one frame for several molecules, so that a picture does not jump when one replaces another */
+function frameOf(...mols) {
+  const bs = mols.map(molBox);
+  return { x0: Math.min(...bs.map(b => b.x0)), x1: Math.max(...bs.map(b => b.x1)), y0: Math.min(...bs.map(b => b.y0)), y1: Math.max(...bs.map(b => b.y1)) };
+}
+
+function drawMol(mol, o) {
+  const S = o.S, g = h('g', { class: 'mol ' + (o.mode || 'full') });
+  const pos = mol.a.map(a => [o.ox + a[1] * S, o.oy + a[2] * S]);
+  const el = i => mol.a[i][0];
+  const nbrs = mol.a.map(() => []);
+  for (const b of mol.b) { nbrs[b[0]].push(b[1]); nbrs[b[1]].push(b[0]); }
+  const hOf = i => nbrs[i].filter(j => el(j) === 'H').length;
+  const heavyN = i => nbrs[i].filter(j => el(j) !== 'H');
+  const dirTo = (i, j) => Math.atan2(pos[j][1] - pos[i][1], pos[j][0] - pos[i][0]);
+
+  /* highlighter strokes behind a group of atoms */
+  for (const gl of (o.glow || [])) {
+    const pts = gl.atoms.map(i => pos[i].map(v => v.toFixed(1)).join(','));
+    const w = ((gl.w || 0.72) * S).toFixed(1);
+    if (gl.fill) g.append(h('polygon', { points: pts.join(' '), class: 'glowp', style: `fill:${gl.color};stroke:${gl.color};stroke-width:${w}` }));
+    else g.append(h('polyline', { points: pts.concat(pts.length === 1 ? pts : []).join(' '), class: 'glowp', style: `stroke:${gl.color};stroke-width:${w}` }));
+  }
+
+  /* bonds */
+  for (const b of mol.b) {
+    const [i, j, ord, ring] = b;
+    const withH = el(i) === 'H' || el(j) === 'H';
+    const cls = 'bd' + (withH ? ' only-full' : '');
+    const [x1, y1] = pos[i], [x2, y2] = pos[j];
+    const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+    const L = (ax, ay, bx, by) => h('line', { x1: ax.toFixed(1), y1: ay.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), class: cls });
+    if (ord === 1) g.append(L(x1, y1, x2, y2));
+    else if (ord === 2 && ring) {
+      /* a ring's double bond: the second line sits inside the ring, a little shorter */
+      const c = mol.rings[ring], cx = o.ox + c[0] * S, cy = o.oy + c[1] * S;
+      const side = ((cx - x1) * nx + (cy - y1) * ny) > 0 ? 1 : -1, d = 0.13 * S, k = 0.15;
+      g.append(L(x1, y1, x2, y2));
+      g.append(L(x1 + (x2 - x1) * k + nx * d * side, y1 + (y2 - y1) * k + ny * d * side,
+                 x2 - (x2 - x1) * k + nx * d * side, y2 - (y2 - y1) * k + ny * d * side));
+    } else {
+      const d = (ord === 2 ? 0.065 : 0.11) * S;
+      for (let k = 0; k < ord; k++) {
+        const off = (k - (ord - 1) / 2) * 2 * d;
+        g.append(L(x1 + nx * off, y1 + ny * off, x2 + nx * off, y2 + ny * off));
+      }
+    }
+  }
+
+  /* skeleton: every atom that is not carbon or hydrogen, written with its hydrogens.
+     The letter sits exactly on the atom; its hydrogens go on the side away from the bond. */
+  const fs = Math.max(13, Math.round(0.33 * S)), half = fs * 0.4;
+  mol.a.forEach((a, i) => {
+    if (a[0] === 'C' || a[0] === 'H') return;
+    const [x, y] = pos[i], nH = hOf(i), hv = heavyN(i);
+    const cls = 'sk only-skel sk-' + a[0];
+    g.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (fs * 0.62).toFixed(1), class: 'skmask only-skel' }));
+    g.append(svgFml(x, y + fs * 0.35, a[0], fs, { class: cls, 'text-anchor': 'middle' }));
+    if (!nH) return;
+    const hs = 'H' + (nH > 1 ? nH : '');
+    if (hv.length === 1) {
+      const toRight = Math.cos(dirTo(i, hv[0])) > 0.25;     // the molecule is on the right: hydrogens go left
+      if (toRight) g.append(svgFml(x - half, y + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'end' }));
+      else g.append(svgFml(x + half, y + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'start' }));
+    } else {
+      const hi = nbrs[i].find(j => el(j) === 'H'), an = dirTo(i, hi);
+      g.append(svgFml(x + Math.cos(an) * fs * 0.95, y + Math.sin(an) * fs * 0.95 + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'middle' }));
+    }
+  });
+
+  /* all atoms: a ball and a letter each */
+  const rH = 0.2 * S, rX = 0.285 * S;
+  mol.a.forEach((a, i) => {
+    const [x, y] = pos[i], isH = a[0] === 'H';
+    const lit = o.lit ? (o.lit === a[0] ? ' lit' : ' dim') : '';
+    const sel = o.sel && o.sel.has(i) ? ' sel' : '';
+    const ag = h('g', { class: 'at only-full' + lit + sel, 'data-el': a[0], 'data-i': i });
+    ag.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (isH ? rH : rX).toFixed(1), class: 'ball at-' + a[0] }));
+    ag.append(h('text', { x: x.toFixed(1), y: y.toFixed(1), class: 'atl' + (isH ? ' dark' : ''),
+      style: `font-size:${((isH ? 0.2 : 0.26) * S).toFixed(1)}px` }, a[0]));
+    if (o.onAtom) {
+      ag.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (rX * 1.25).toFixed(1), class: 'hit',
+        role: 'button', tabindex: 0, 'aria-label': ELS[a[0]].name + ' atom',
+        onclick: () => o.onAtom(i),
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onAtom(i); } } }));
+    }
+    g.append(ag);
+  });
+
+  /* small charges next to atoms */
+  for (const [i, txt] of Object.entries(o.charges || {})) {
+    const [x, y] = pos[i], onH = el(i) === 'H';          // above a big atom, up and to the right of a hydrogen
+    g.append(h('text', { x: (x + (onH ? rX * 0.95 : 0)).toFixed(1), y: (y - rX * (onH ? 1.0 : 1.5)).toFixed(1), class: 'chg' }, txt));
+  }
+
+  /* a turning ring round the atom a question is about */
+  if (o.mark !== undefined && o.mark !== null) {
+    const [x, y] = pos[o.mark];
+    g.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (0.36 * S).toFixed(1), class: 'markring' }));
+  }
+  g._pos = pos;
+  return g;
+}
+
+/* The svg for one molecule, sized to it. */
+function molSvg(mol, o) {
+  const b = o.frame || molBox(mol), S = o.S, pad = o.pad || [26, 26, 26, 26];      // top right bottom left
+  const W = (b.x1 - b.x0) * S + pad[1] + pad[3], H = (b.y1 - b.y0) * S + pad[0] + pad[2];
+  const svg = h('svg', { viewBox: `0 0 ${Math.round(W)} ${Math.round(H)}`, id: o.id || 'scene', role: 'img',
+    'aria-label': o.label || mol.name, class: 'molsvg', style: `max-width:${Math.round(W * (o.grow || 1.25))}px` });
+  const g = drawMol(mol, Object.assign({}, o, { ox: pad[3] - b.x0 * S, oy: pad[0] - b.y0 * S }));
+  svg.append(g);
+  svg._g = g; svg._pos = g._pos; svg._W = W; svg._H = H;
+  return svg;
+}
+
+
+/* ================= data ================= */
+
+const SLUG = 'meetthemolecule';
+const SITE = 'https://meridian-one-jet.vercel.app/';
+
+const STAGE_META = [
+  { n: 1, label: 'Read' },
+  { n: 2, label: 'Share' },
+  { n: 3, label: 'Stick' },
+  { n: 4, label: 'Chain' },
+  { n: 5, label: 'Quiz' },
+];
+
+const NOTES = {
+  1: '<b>Stage 1 · Read.</b> Everything around you is made of atoms. A formula is a short list of the atoms in one molecule. Learn to read it.',
+  2: '<b>Stage 2 · Share.</b> Atoms join by sharing. Build three molecules yourself and see what holds each one together.',
+  3: '<b>Stage 3 · Stick.</b> Whole molecules pull on each other too, but only weakly. See what that does in ice, water and steam.',
+  4: '<b>Stage 4 · Chain.</b> Small molecules join into long chains. Every time two of them join, one molecule of water comes off.',
+  5: '<b>Quiz.</b> Six questions. Get them all and the trainer is marked on your Science Map.',
+};
+
+const LOG = [
+  { id: 'parts', name: 'A formula is a parts list',  note: 'Letters say which atoms. Small numbers say how many.' },
+  { id: 'share', name: 'Atoms join by sharing',       note: 'A shared pair of electrons is a covalent bond. It is strong, and it holds a molecule together.' },
+  { id: 'stick', name: 'Molecules stick, but weakly', note: 'Plus pulls minus. These weak bonds break and form again all the time.' },
+  { id: 'chain', name: 'Joining gives off water',     note: 'One block gives up H, the other OH. Together they leave as {H2O}.' },
+];
+
+/* hands: how many bonds the atom makes */
+const ELS = {
+  H: { name: 'hydrogen', hands: 1, look: 'white' },
+  O: { name: 'oxygen',   hands: 2, look: 'orange' },
+  N: { name: 'nitrogen', hands: 3, look: 'violet' },
+  C: { name: 'carbon',   hands: 4, look: 'black' },
+};
+const ORDER = ['C', 'H', 'O', 'N'];
+
+/* stage 1: a picture, and three formulas to choose from */
+const S1 = [
+  { mol: 'water',   name: 'Water',               opts: ['H2O', 'HO2', 'H2O2'],            a: 0, S: 74, grow: 1.1, pad: [30, 60, 30, 60],
+    why: 'Two H and one O: {H2O}. The small 2 counts the letter just before it. No number means one.' },
+  { mol: 'co2',     name: 'Carbon dioxide',      opts: ['C2O', 'CO', 'CO2'],              a: 2, S: 74, grow: 1.1, pad: [30, 40, 30, 40],
+    why: 'One C and two O: {CO2}. You breathe this gas out.' },
+  { mol: 'ethanol', name: 'Ethanol, an alcohol', opts: ['C6H2O', 'C2H6O', 'CH6O2'],       a: 1, S: 62, grow: 1.3,
+    why: 'Two C, six H and one O: {C2H6O}. Yeast makes ethanol from sugar.' },
+  { mol: 'glucose', name: 'Glucose, a sugar',    opts: ['C6H6O12', 'C12H6O6', 'C6H12O6'], a: 2, S: 50, grow: 1.35, light: true,
+    why: 'Six C, twelve H and six O: {C6H12O6}. That is 24 atoms in one small molecule of sugar.' },
+];
+
+/* stage 2: atoms at their places (x, y in bond lengths), and who has to hold whom, with how many hands */
+const S2 = [
+  { id: 'h2o', name: 'Water', f: 'H2O',
+    at: [['H', -1.08, 0.72], ['O', 0, 0], ['H', 1.08, 0.72]], want: { '0-1': 1, '1-2': 1 },
+    done: 'Every hand is holding another hand. This is one molecule of water, {H2O}.' },
+  { id: 'ch4', name: 'Methane', f: 'CH4',
+    at: [['C', 0, 0], ['H', 0, -1.25], ['H', 1.25, 0], ['H', 0, 1.25], ['H', -1.25, 0]], want: { '0-1': 1, '0-2': 1, '0-3': 1, '0-4': 1 },
+    done: 'Carbon has four hands, so it holds four hydrogens: {CH4}. This is methane, the gas that burns in a kitchen stove.' },
+  { id: 'co2', name: 'Carbon dioxide', f: 'CO2',
+    at: [['O', -1.45, 0], ['C', 0, 0], ['O', 1.45, 0]], want: { '0-1': 2, '1-2': 2 },
+    done: 'Each O holds the carbon with both hands. Two shared pairs make a <b>double bond</b>, drawn as two lines: {CO2}.' },
+];
+
+/* stage 3: seven water molecules, each [x, y, direction] in bond lengths and degrees; the O is at (x, y)
+   and the two H point 52° either side of the direction. In ice every H points at a neighbour's O. */
+const HALF = 52.25 * Math.PI / 180;
+const HEAT = {
+  ice: [[2.253, 0, 90], [6.76, 0, 90], [0, 1.745, 90], [4.507, 1.745, 90], [9.014, 1.745, 90], [2.253, 3.49, 90], [6.76, 3.49, 90]],
+  water: null,          // set below: the ice, shaken into three loose groups
+  steam: [[0.6, -1.5, 20], [7.3, -1.9, 200], [-2.0, 1.4, 310], [4.4, 1.2, 140], [11.0, 0.7, 60], [1.4, 5.0, 250], [8.7, 5.2, 100]],
+};
+(function () {
+  const groups = [[[0, 2], -0.9, -0.35, -12], [[1, 3, 5], 0.05, 0.3, 8], [[4, 6], 1.0, -0.15, 15]];
+  const out = HEAT.ice.map(m => m.slice());
+  for (const [ids, dx, dy, rot] of groups) {
+    const cx = ids.reduce((s, i) => s + HEAT.ice[i][0], 0) / ids.length, cy = ids.reduce((s, i) => s + HEAT.ice[i][1], 0) / ids.length;
+    const r = rot * Math.PI / 180;
+    for (const i of ids) {
+      const [x, y, d] = HEAT.ice[i], px = x - cx, py = y - cy;
+      out[i] = [+(cx + px * Math.cos(r) - py * Math.sin(r) + dx).toFixed(3), +(cy + px * Math.sin(r) + py * Math.cos(r) + dy).toFixed(3), d + rot];
+    }
+  }
+  HEAT.water = out;
+})();
+/* which H points at which neighbour's O, closely and straight enough to count as a weak bond */
+function heatBonds(list) {
+  const out = [];
+  list.forEach(([x, y, d], k) => {
+    for (const s of [-1, 1]) {
+      const t = d * Math.PI / 180 + s * HALF, hx = x + Math.cos(t), hy = y + Math.sin(t);
+      list.forEach(([ox, oy], m) => {
+        if (m === k) return;
+        const dx = ox - hx, dy = oy - hy, dist = Math.hypot(dx, dy);
+        if (dist < 1.2 || dist > 2.3) return;
+        if ((dx * Math.cos(t) + dy * Math.sin(t)) / dist > 0.8) out.push([k, s, m]);
+      });
+    }
+  });
+  return out;
+}
+
+const QUIZ = [
+  { q: 'In {H2O}, what does the small 2 tell you?',
+    opts: ['There are two oxygen atoms', 'There are two hydrogen atoms', 'There are two molecules of water'], a: 1,
+    why: 'A small number counts the letter just before it: two H. The O has no number, so there is one O.' },
+  { q: 'Glucose is {C6H12O6}. How many atoms are there in one molecule of glucose?',
+    opts: ['6', '18', '24'], a: 2,
+    why: 'Add them up: 6 carbon + 12 hydrogen + 6 oxygen = 24 atoms.' },
+  { q: 'What is a covalent bond?',
+    opts: ['Two atoms sharing a pair of electrons', 'Two molecules pulling on each other', 'One atom turning into another atom'], a: 0,
+    why: 'Sharing is what holds the atoms of one molecule together. It is a strong bond.' },
+  { q: 'Carbon has four hands and hydrogen has one. How many hydrogen atoms can one carbon atom hold?',
+    opts: ['1', '4', '2'], a: 1,
+    why: 'Four hands hold four hydrogens. That is methane, {CH4}, the molecule you built.' },
+  { q: 'Water boils and turns into steam. What happens to its molecules?',
+    opts: ['They stay whole. Only the weak bonds between them break', 'They break up into hydrogen and oxygen atoms', 'They turn into a different substance'], a: 0,
+    why: 'Steam is still {H2O}. Heat shakes the molecules apart, but it does not break the covalent bonds inside them.' },
+  { q: 'Five glucose blocks join into one chain. How many molecules of water come off?',
+    opts: ['5', '10', '4'], a: 2,
+    why: 'One water comes off at every join. Five blocks need four joins.' },
+];
+
+const SOURCES = [
+  ['The formulas of water, carbon dioxide, methane, ethanol and glucose', 'PubChem', 'https://pubchem.ncbi.nlm.nih.gov/'],
+  ['Covalent bonds, weak hydrogen bonds and the DNA zip', 'OpenStax, Biology 2e, 2.1', 'https://openstax.org/books/biology-2e/pages/2-1-atoms-isotopes-ions-and-molecules-the-building-blocks'],
+  ['Why water has a plus end and a minus end; ice, water and steam', 'OpenStax, Biology 2e, 2.2', 'https://openstax.org/books/biology-2e/pages/2-2-water'],
+  ['Chains are built by giving off water and cut by putting it back', 'OpenStax, Biology 2e, 3.1', 'https://openstax.org/books/biology-2e/pages/3-1-synthesis-of-biological-macromolecules'],
+];
+
+const MOL = {"water":{"name":"water","f":"H2O","cid":962,"a":[["O",0,0],["H",-0.749,0.585,0],["H",0.749,0.585,0]],"b":[[0,1,1],[0,2,1]],"rings":{},"tags":{}},"co2":{"name":"carbon dioxide","f":"CO2","cid":280,"a":[["C",0,0],["O",-1.2,0],["O",1.2,0]],"b":[[0,1,2],[0,2,2]],"rings":{},"tags":{}},"ethanol":{"name":"ethanol","f":"C2H6O","cid":702,"a":[["C",0,0],["C",1,0],["O",2,0],["H",0.0,0.92,0],["H",-0.92,0.0,0],["H",0.0,-0.92,0],["H",1.0,-0.92,1],["H",1.0,0.92,1],["H",2.92,-0.0,2]],"b":[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1]],"rings":{},"tags":{"c1":0,"c2":1,"o":2,"ho":8}},"glucose":{"name":"glucose","f":"C6H12O6","cid":79025,"a":[["C",1.0,0.0],["C",0.5,0.866],["C",-0.5,0.866],["C",-1.0,0.0],["C",-0.5,-0.866],["O",0.5,-0.866],["O",2.0,0.0],["O",1.0,1.732],["O",-1.0,1.732],["O",-2.0,0.0],["C",-1.0,-1.732],["O",-2.0,-1.732],["H",1.37,-0.641,0],["H",1.24,0.866,1],["H",-0.13,1.507,2],["H",-1.37,0.641,3],["H",-1.24,-0.866,4],["H",2.74,0.0,6],["H",1.37,2.373,7],["H",-1.37,2.373,8],["H",-2.74,0.0,9],["H",-1.128,-2.461,10],["H",-0.305,-1.985,10],["H",-2.74,-1.732,11]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[3,9,1],[4,10,1],[10,11,1],[0,12,1],[1,13,1],[2,14,1],[3,15,1],[4,16,1],[6,17,1],[7,18,1],[8,19,1],[9,20,1],[10,21,1],[10,22,1],[11,23,1]],"rings":{"g":[0,0]},"tags":{"c1":0,"c2":1,"c3":2,"c4":3,"c5":4,"o5":5,"o1":6,"o2":7,"o3":8,"o4":9,"c6":10,"o6":11}}};
+
+
+/* ================= state ================= */
+
+function freshState() {
+  return {
+    stage: 1,
+    done: { 1: false, 2: false, 3: false, 4: false, 5: false },
+    logged: new Set(),
+    s1: { step: 0, right: null, lit: null, msg: '' },
+    s2: { task: 0, bonds: {}, sel: null, ok: {}, msg: '' },
+    s3: { step: 0, greedy: false, stuck: null, heat: 'ice', from: null, seen: { ice: true }, right: null, just: null, msg: '' },
+    s4: { n: 2, links: 0, sel: [], right: null, back: false, just: null, msg: '' },
+    s5: { ans: {}, checked: false },
+  };
+}
+let S = freshState();
+let KEYED = false;          // was the last atom picked from the keyboard? Only then is the focus put back after a redraw
+
+function logIdea(id) { S.logged.add(id); }
+
+/* small builders used by every stage */
+function parseF(f) {
+  const o = {};
+  f.replace(/([A-Z][a-z]?)(\d*)/g, (_, e, n) => { o[e] = (o[e] || 0) + (n ? +n : 1); });
+  return o;
+}
+function eq(s) { return h('div', { class: 'eq', html: T(s) }); }
+function chips(...list) { return h('div', { class: 'chips' }, ...list.map(([t, c]) => h('span', { class: 'chip ' + c }, t))); }
+function toast(msg, id) { return h('p', { class: 'toast', id: id || null, role: 'status', html: T(msg || '') }); }
+function good(s, id) { return h('p', { class: 'good', id: id || null, html: T(s) }); }
+function donebar(text, label, fn) {
+  return h('div', { class: 'donebar' }, h('span', { html: T(text) }),
+    label ? h('button', { class: 'act', type: 'button', onclick: fn }, label) : null);
+}
+function nextBtn(label, fn, id) {
+  return h('div', { class: 'scenebtns' }, h('button', { class: 'act', type: 'button', id: id || null, onclick: fn }, label));
+}
+/* a row of answer buttons; `right` is the index already answered correctly, if any */
+function picks(opts, right, fn, cls) {
+  return h('div', { class: 'picks' + (cls ? ' ' + cls : '') },
+    ...opts.map((o, i) => h('button', { class: 'act alt pick' + (right === i ? ' won' : ''), type: 'button',
+      disabled: right !== null && right !== undefined, onclick: () => fn(i), html: T(o) })));
+}
+function legend(els) {
+  return h('div', { class: 'legend' }, ...els.map(e =>
+    h('span', { class: 'lg' }, h('span', { class: 'lgdot at-' + e }), e + ' ' + ELS[e].name)));
+}
+/* a button-like target on an atom in a picture */
+function hitOn(x, y, r, label, fn) {
+  return h('circle', { cx: x, cy: y, r, class: 'hit', role: 'button', tabindex: 0, 'aria-label': label,
+    onpointerdown: () => { KEYED = false; }, onclick: fn,
+    onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); KEYED = true; fn(); } } });
+}
+/* one atom: a ball and its letter */
+function ballG(x, y, el, r, o = {}) {
+  const g = h('g', { class: 'at' + (o.sel ? ' sel' : ''), 'data-i': o.id === undefined ? null : o.id });
+  if (o.sel) g.append(h('circle', { cx: x, cy: y, r: r + (o.ring || 6), class: 'selring' }));
+  g.append(h('circle', { cx: x, cy: y, r, class: 'ball at-' + el }));
+  if (o.letter !== false) g.append(h('text', { x, y, class: 'atl' + (el === 'H' ? ' dark' : ''), style: `font-size:${(o.fs || r * 0.9).toFixed(1)}px` }, el));
+  if (o.fn) g.append(hitOn(x, y, o.hit || r + 8, o.label, o.fn));
+  return g;
+}
+/* a water molecule: O at (x, y), the two H either side of the direction `deg`, bond length Sx */
+function waterG(x, y, deg, Sx, o = {}) {
+  const a = deg * Math.PI / 180, g = h('g', { class: 'wat' + (o.cls ? ' ' + o.cls : ''), style: o.style || null });
+  const hs = [a - HALF, a + HALF].map(t => [x + Math.cos(t) * Sx, y + Math.sin(t) * Sx, t]);
+  const rO = Sx * 0.34, rH = Sx * 0.24, letter = Sx >= 36;
+  for (const [hx, hy] of hs) g.append(h('line', { x1: x.toFixed(1), y1: y.toFixed(1), x2: hx.toFixed(1), y2: hy.toFixed(1), class: 'cb' }));
+  const atom = (px, py, el, r, key) => ballG(+px.toFixed(1), +py.toFixed(1), el, r, {
+    id: o.id ? o.id + key : undefined, letter, sel: o.sel === key,
+    fn: o.onAtom ? () => o.onAtom(key) : null, label: o.onAtom ? `${ELS[el].name} atom` + (o.who ? ' of ' + o.who : '') : null });
+  g.append(atom(x, y, 'O', rO, 'O'));
+  hs.forEach(([hx, hy], k) => g.append(atom(hx, hy, 'H', rH, 'H' + k)));
+  if (o.charges) {
+    g.append(h('text', { x: (x - Math.cos(a) * (rO + 12)).toFixed(1), y: (y - Math.sin(a) * (rO + 12)).toFixed(1), class: 'pm neg' }, '−'));
+    for (const [hx, hy, t] of hs) g.append(h('text', { x: (hx + Math.cos(t) * (rH + 11)).toFixed(1), y: (hy + Math.sin(t) * (rH + 11)).toFixed(1), class: 'pm pos' }, '+'));
+  }
+  g._h = hs; g._r = [rO, rH];
+  return g;
+}
+
+
+/* ================= stage 1 : read ================= */
+
+function s1Pick(i) {
+  const st = S.s1, t = S1[st.step];
+  if (i === t.a) {
+    st.right = i; st.msg = ''; st.lit = null;
+    if (st.step === S1.length - 1) { S.done[1] = true; logIdea('parts'); }
+  } else {
+    const want = parseF(t.opts[t.a]), got = parseF(t.opts[i]);
+    const e = ORDER.find(k => (want[k] || 0) !== (got[k] || 0));
+    st.msg = `Not this one. Count the <b>${ELS[e].name}</b> atoms (${ELS[e].look}) once more.`;
+  }
+  render();
+}
+function s1Next() {
+  S.s1 = { step: S.s1.step + 1, right: null, lit: null, msg: '' };
+  render(); window.scrollTo({ top: 0 });
+}
+
+function renderStage1() {
+  const st = S.s1, t = S1[st.step], mol = MOL[t.mol], won = st.right !== null, last = st.step === S1.length - 1;
+  const els = ORDER.filter(e => parseF(mol.f)[e]);
+  const scene = h('div', { class: 'card scene' });
+  scene.append(h('h2', {}, t.name + ' ', h('span', { class: 'count' }, `${st.step + 1} / ${S1.length}`)));
+  scene.append(P('say', won ? 'The formula of this molecule:' : 'Count the atoms in the picture. Which formula fits?'));
+  scene.append(molSvg(mol, { S: t.S, grow: t.grow, pad: t.pad, lit: st.lit, label: 'A molecule of ' + mol.name }));
+  if (t.light && !won) {
+    scene.append(h('div', { class: 'lightrow' }, h('span', { class: 'lightlab' }, 'Light up:'),
+      ...els.map(e => h('button', { class: 'lightbtn', type: 'button', 'aria-pressed': String(st.lit === e),
+        onclick: () => { S.s1.lit = S.s1.lit === e ? null : e; render(); } },
+        h('span', { class: 'lgdot at-' + e }), e + ' ' + ELS[e].name))));
+  } else scene.append(legend(els));
+  if (won) scene.append(h('div', { class: 'bigfml', html: fm(mol.f) }));
+  scene.append(picks(t.opts.map(o => '{' + o + '}'), st.right, s1Pick));
+  scene.append(toast(st.msg, 's1msg'));
+  if (won) {
+    scene.append(good(t.why));
+    scene.append(last ? donebar('Stage 1 done. You can read a formula.', 'Stage 2 →', () => go(2))
+                      : nextBtn('Next molecule →', s1Next));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'How to read a formula'));
+  rx.append(P('', 'Everything is made of tiny <b>atoms</b>. Atoms joined together make a <b>molecule</b>.'));
+  rx.append(P('', 'A <b>formula</b> is the parts list of one molecule:'));
+  rx.append(h('ul', { class: 'chainlist' },
+    h('li', { html: 'each capital letter is one kind of atom;' }),
+    h('li', { html: 'a small number counts the letter just before it;' }),
+    h('li', { html: 'no number means one.' })));
+  rx.append(eq('{H2O}  =  2 hydrogen + 1 oxygen'));
+  rx.append(P('sub', 'Four kinds of atoms make up almost all of you: H hydrogen, O oxygen, C carbon and N nitrogen.'));
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 2 : share ================= */
+
+const B2 = { S: 76, W: 380 };
+
+/* hands still free on atom i */
+function s2Free(t, bonds, i) {
+  let used = 0;
+  for (const [k, n] of Object.entries(bonds)) {
+    const [a, b] = k.split('-').map(Number);
+    if (a === i || b === i) used += n;
+  }
+  return ELS[t.at[i][0]].hands - used;
+}
+function s2Tap(i) {
+  const st = S.s2, t = S2[st.task];
+  if (st.ok[t.id]) return;
+  const busy = j => `This ${ELS[t.at[j][0]].name} atom has no free hand left. Pick an atom that still has one.`;
+  if (st.sel === null) {
+    if (s2Free(t, st.bonds, i) === 0) st.msg = busy(i);
+    else { st.sel = i; st.msg = ''; }
+    return render();
+  }
+  if (st.sel === i) { st.sel = null; st.msg = ''; return render(); }
+  const a = st.sel, k = a < i ? a + '-' + i : i + '-' + a;
+  st.sel = null;
+  if (s2Free(t, st.bonds, i) === 0) { st.msg = busy(i); return render(); }
+  if (!(k in t.want)) {
+    st.msg = 'If these two hold each other, the atom in the middle is left alone. Join each outer atom to the middle one.';
+    return render();
+  }
+  st.bonds[k] = (st.bonds[k] || 0) + 1;
+  const left = t.at.reduce((s, _, j) => s + s2Free(t, st.bonds, j), 0);
+  if (left === 0) {
+    st.ok[t.id] = true; st.msg = '';
+    if (S2.every(x => st.ok[x.id])) { S.done[2] = true; logIdea('share'); }
+  } else if (st.bonds[k] < t.want[k]) st.msg = 'One pair shared. Both atoms still have a free hand. Join them once more.';
+  else st.msg = '';
+  render();
+}
+function s2Next() {
+  S.s2.task++; S.s2.bonds = {}; S.s2.sel = null; S.s2.msg = '';
+  render(); window.scrollTo({ top: 0 });
+}
+
+function s2Svg(t, st) {
+  const ys = t.at.map(a => a[2]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = B2.W, H = Math.round((y1 - y0) * B2.S + 110), cx = W / 2, cy = H / 2 - (y0 + y1) / 2 * B2.S;
+  const pos = t.at.map(a => [cx + a[1] * B2.S, cy + a[2] * B2.S]);
+  const R = i => (t.at[i][0] === 'H' ? 17 : 24), done = !!st.ok[t.id];
+  const svg = h('svg', { viewBox: `0 0 ${W} ${H}`, id: 'scene', class: 'molsvg bench', role: 'group',
+    'aria-label': `The atoms of ${t.name.toLowerCase()}. Tap two atoms to join their hands.`, style: 'max-width:480px' });
+  for (const [k, want] of Object.entries(t.want)) {
+    const [a, b] = k.split('-').map(Number), made = st.bonds[k] || 0;
+    const [x1, y1p] = pos[a], [x2, y2p] = pos[b], len = Math.hypot(x2 - x1, y2p - y1p);
+    const ux = (x2 - x1) / len, uy = (y2p - y1p) / len;
+    for (let m = 0; m < want; m++) {
+      const off = want === 1 ? 0 : (m === 0 ? -6 : 6), ox = -uy * off, oy = ux * off;
+      if (m < made) {
+        svg.append(h('line', { x1: (x1 + ox).toFixed(1), y1: (y1p + oy).toFixed(1), x2: (x2 + ox).toFixed(1), y2: (y2p + oy).toFixed(1), class: 'cb made' }));
+        continue;
+      }
+      /* two free hands, reaching for each other */
+      for (const [px, py, s, r] of [[x1, y1p, 1, R(a)], [x2, y2p, -1, R(b)]]) {
+        const bx = px + s * ux * (r + 15) + ox, by = py + s * uy * (r + 15) + oy;
+        svg.append(h('line', { x1: (px + s * ux * (r - 2) + ox).toFixed(1), y1: (py + s * uy * (r - 2) + oy).toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), class: 'cb stub' }));
+        svg.append(h('circle', { cx: bx.toFixed(1), cy: by.toFixed(1), r: 4, class: 'hand' }));
+      }
+    }
+  }
+  t.at.forEach((a, i) => {
+    const free = s2Free(t, st.bonds, i);
+    svg.append(ballG(+pos[i][0].toFixed(1), +pos[i][1].toFixed(1), a[0], R(i), { id: i, sel: st.sel === i, ring: 7, fs: a[0] === 'H' ? 15 : 18,
+      fn: done ? null : () => s2Tap(i), hit: R(i) + 9, label: `${ELS[a[0]].name} atom, ${free} free ${free === 1 ? 'hand' : 'hands'}` }));
+  });
+  return svg;
+}
+
+function renderStage2() {
+  const st = S.s2, t = S2[st.task], done = !!st.ok[t.id], last = st.task === S2.length - 1;
+  const left = t.at.reduce((s, _, j) => s + s2Free(t, st.bonds, j), 0);
+  const scene = h('div', { class: 'card scene' });
+  scene.append(h('h2', {}, 'Build: ' + t.name.toLowerCase() + ' ', h('span', { class: 'count' }, `${st.task + 1} / ${S2.length}`)));
+  scene.append(P('say', done ? 'Built:' : (st.sel === null ? 'Tap an atom, then tap the atom it should hold hands with.' : 'Now tap the atom it should hold hands with.')));
+  scene.append(s2Svg(t, st));
+  if (done) scene.append(h('div', { class: 'bigfml', html: fm(t.f) }));
+  else scene.append(h('div', { class: 'meters' }, h('div', { class: 'meter' }, h('b', { id: 'handsLeft' }, String(left)), 'free hands left')));
+  scene.append(toast(st.msg, 's2msg'));
+  if (done) {
+    scene.append(good(t.done));
+    scene.append(last ? donebar('Stage 2 done. You know what holds a molecule together.', 'Stage 3 →', () => go(3))
+                      : nextBtn('Next molecule →', s2Next));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'Atoms hold hands'));
+  rx.append(P('', 'Each kind of atom can make a set number of bonds. Think of them as hands:'));
+  rx.append(h('div', { class: 'handrow' }, ...['H', 'O', 'N', 'C'].map(e =>
+    h('span', { class: 'handtile' }, h('span', { class: 'lgdot at-' + e }), h('b', {}, e), ` ${ELS[e].hands} ${ELS[e].hands === 1 ? 'hand' : 'hands'}`))));
+  rx.append(P('', 'When two atoms join hands, they <b>share a pair of electrons</b>: tiny particles, one from each atom.'));
+  rx.append(P('', 'A shared pair is a <b>covalent bond</b>. In a picture it is a line between two atoms.'));
+  rx.append(h('p', { class: 'punch', html: 'Covalent bonds are <b>strong</b>. Melting, boiling or stirring does not break them. Only a chemical reaction does, like burning or digesting food.' }));
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 3 : stick ================= */
+
+function s3Greedy(key) {
+  const st = S.s3;
+  if (key === 'O') { st.greedy = true; st.msg = ''; }
+  else st.msg = 'Not this one. Hydrogen is small and pulls only weakly. Try the other atom.';
+  render();
+}
+function s3Stick(key) {
+  const st = S.s3;
+  if (st.stuck !== null) return;
+  if (key === 'O') st.msg = 'Minus and minus push each other away. Which atoms of this molecule carry a plus?';
+  else { st.stuck = key === 'H0' ? 0 : 1; st.just = 'stick'; st.msg = ''; }
+  render();
+}
+function s3Heat(v) {
+  const st = S.s3;
+  if (st.heat === v) return;
+  st.from = st.heat; st.heat = v; st.seen[v] = true; st.msg = '';
+  render();
+}
+function s3Q(i) {
+  const st = S.s3;
+  if (i === 0) { st.right = 0; st.msg = ''; S.done[3] = true; logIdea('stick'); }
+  else st.msg = i === 1 ? 'Look at the steam again. Is every molecule still H–O–H?'
+                        : 'Watch the solid lines as you go from ice to steam. Does one of them ever break?';
+  render();
+}
+function s3Step(n) { S.s3.step = n; S.s3.msg = ''; render(); window.scrollTo({ top: 0 }); }
+
+function s3One(st) {
+  const svg = h('svg', { viewBox: '0 0 320 200', id: 'scene', class: 'molsvg bench', role: 'group',
+    'aria-label': 'One molecule of water', style: 'max-width:400px' });
+  svg.append(waterG(160, 70, 90, 78, { id: 'a', charges: st.greedy, onAtom: st.greedy ? null : s3Greedy }));
+  return svg;
+}
+
+function s3Two(st, just) {
+  const Sx = 54, ax = 118, y = 112, fin = +(ax + 2.85 * Sx).toFixed(1), start = fin + 66, rO = Sx * 0.34, rH = Sx * 0.24;
+  const svg = h('svg', { viewBox: '0 0 430 224', id: 'scene', class: 'molsvg bench', role: 'group',
+    'aria-label': 'Two molecules of water', style: 'max-width:520px' });
+  svg.append(waterG(ax, y, 180, Sx, { id: 'a', charges: true }));
+  if (st.stuck === null) {
+    svg.append(waterG(start, y, 0, Sx, { id: 'b', charges: true, onAtom: s3Stick, who: 'the molecule on the right' }));
+    return svg;
+  }
+  const deg = st.stuck === 0 ? -127.75 : 127.75, anim = just === 'stick';
+  const x1 = ax + rO + 21, x2 = fin - Sx - rH - 20;                       // between the minus sign and the plus sign
+  svg.append(h('line', { x1: x1.toFixed(1), y1: y, x2: x2.toFixed(1), y2: y, class: 'hbond' + (anim ? ' fadein' : ''), id: 'weakBond' }));
+  svg.append(h('text', { x: ((x1 + x2) / 2).toFixed(1), y: y + 27, class: 'cap' + (anim ? ' fadein' : '') }, 'weak bond'));
+  svg.append(waterG(fin, y, deg, Sx, { id: 'b', charges: true, cls: anim ? 'mv' : '',
+    style: anim ? `transform-origin:${fin}px ${y}px;--fx:${start - fin}px;--fr:${-deg}deg` : null }));
+  return svg;
+}
+
+const HV = { S: 30, ox: 104, oy: 102, W: 480, H: 296 };
+function s3HeatSvg(st, from) {
+  const list = HEAT[st.heat], prev = from ? HEAT[from] : null;
+  const svg = h('svg', { viewBox: `0 0 ${HV.W} ${HV.H}`, id: 'scene', class: 'molsvg', role: 'img',
+    'aria-label': `Seven molecules of water as ${st.heat}`, style: 'max-width:620px' });
+  const px = v => HV.ox + v * HV.S, py = v => HV.oy + v * HV.S, rO = HV.S * 0.34, rH = HV.S * 0.24;
+  for (const [k, s, m] of heatBonds(list)) {
+    const [x, y, d] = list[k], t = d * Math.PI / 180 + s * HALF;
+    const hx = px(x + Math.cos(t)), hy = py(y + Math.sin(t)), ox = px(list[m][0]), oy = py(list[m][1]);
+    const len = Math.hypot(ox - hx, oy - hy), ux = (ox - hx) / len, uy = (oy - hy) / len;
+    svg.append(h('line', { x1: (hx + ux * (rH + 3)).toFixed(1), y1: (hy + uy * (rH + 3)).toFixed(1),
+      x2: (ox - ux * (rO + 3)).toFixed(1), y2: (oy - uy * (rO + 3)).toFixed(1), class: 'hbond thin' + (prev ? ' fadein' : '') }));
+  }
+  list.forEach(([x, y, d], k) => {
+    const o = {};
+    if (prev) {
+      o.cls = 'mv';
+      o.style = `transform-origin:${px(x).toFixed(1)}px ${py(y).toFixed(1)}px;--fx:${((prev[k][0] - x) * HV.S).toFixed(1)}px;--fy:${((prev[k][1] - y) * HV.S).toFixed(1)}px;--fr:${prev[k][2] - d}deg`;
+    }
+    svg.append(waterG(px(x), py(y), d, HV.S, o));
+  });
+  return svg;
+}
+
+const HEAT_SAY = {
+  ice: '<b>Ice.</b> Weak bonds hold every molecule in its place.',
+  water: '<b>Water.</b> The molecules move about. Weak bonds break and form again.',
+  steam: '<b>Steam.</b> The molecules fly apart. No weak bonds are left.',
+};
+
+function renderStage3() {
+  const st = S.s3, scene = h('div', { class: 'card scene' }), rx = h('section', { class: 'card rx' });
+  const just = st.just, from = st.from;
+  st.just = null; st.from = null;                      // a move is played once
+
+  if (st.step === 0) {
+    scene.append(h('h2', {}, 'One molecule of water ', h('span', { class: 'count' }, '1 / 3')));
+    scene.append(P('say', st.greedy ? 'Water has a minus end and two plus ends.'
+      : 'In water, one atom pulls the shared electrons closer to itself. <b>Tap the atom you think it is.</b>'));
+    scene.append(s3One(st));
+    scene.append(legend(['H', 'O']));
+    scene.append(toast(st.msg, 's3msg'));
+    if (st.greedy) {
+      scene.append(good('Yes, oxygen. It pulls the shared electrons a little closer. So the O end is a little <b>negative (−)</b>, and the H ends are a little <b>positive (+)</b>.'));
+      scene.append(nextBtn('Next →', () => s3Step(1)));
+    }
+    rx.append(h('h3', {}, 'A molecule with two ends'));
+    rx.append(P('', 'Electrons carry a minus charge.'));
+    rx.append(P('', 'In water, O and H share electrons, but not evenly: one of them pulls harder.'));
+    rx.append(P('sub', 'The end that gets more of the electrons becomes a little minus. The other end becomes a little plus.'));
+
+  } else if (st.step === 1) {
+    scene.append(h('h2', {}, 'Two molecules of water ', h('span', { class: 'count' }, '2 / 3')));
+    scene.append(P('say', st.stuck === null
+      ? 'Plus pulls minus. <b>Tap the atom of the right-hand molecule that the O on the left will pull towards itself.</b>'
+      : 'The two molecules stick together.'));
+    scene.append(s3Two(st, just));
+    scene.append(toast(st.msg, 's3msg'));
+    if (st.stuck !== null) {
+      scene.append(good('The plus end of one molecule sticks to the minus end of the other. This pull is a <b>weak bond</b>. Nothing is shared here. It is only a pull.'));
+      scene.append(nextBtn('Next →', () => s3Step(2)));
+    }
+    rx.append(h('h3', {}, 'Plus pulls minus'));
+    rx.append(P('', 'Opposite charges pull on each other. Charges of the same kind push apart.'));
+    if (st.stuck !== null) {
+      rx.append(P('', 'A weak bond like this one is called a <b>hydrogen bond</b>. It is one kind of <b>non-covalent bond</b>: a bond without sharing.'));
+      rx.append(P('sub', 'We draw a weak bond as a dotted line.'));
+    }
+
+  } else {
+    scene.append(h('h2', {}, 'Ice, water, steam ', h('span', { class: 'count' }, '3 / 3')));
+    scene.append(P('say', 'Warm the ice up. Watch the dotted lines, and watch the solid lines.'));
+    scene.append(h('div', { class: 'seg mini heat', role: 'group', 'aria-label': 'How warm' },
+      ...[['ice', 'Ice'], ['water', 'Water'], ['steam', 'Steam']].map(([id, text]) =>
+        h('button', { type: 'button', id: 'heat-' + id, 'aria-pressed': String(st.heat === id), onclick: () => s3Heat(id) }, text))));
+    scene.append(s3HeatSvg(st, from));
+    scene.append(h('div', { class: 'keyline' },
+      h('span', {}, h('span', { class: 'ln' }), 'covalent bond, inside a molecule'),
+      h('span', {}, h('span', { class: 'ln wk' }), 'weak bond, between molecules')));
+    scene.append(h('p', { class: 'say heatsay', id: 'heatSay', html: HEAT_SAY[st.heat] }));
+    scene.append(h('div', { class: 'meters' },
+      h('div', { class: 'meter weak' }, h('b', { id: 'nWeak' }, String(heatBonds(HEAT[st.heat]).length)), 'weak bonds'),
+      h('div', { class: 'meter strong' }, h('b', { id: 'nCov' }, String(HEAT[st.heat].length * 2)), 'covalent bonds')));
+    if (st.seen.steam) {
+      scene.append(P('say ask', '<b>Ice melts, then water boils. Which bonds break?</b>'));
+      scene.append(picks(['The weak bonds between the molecules', 'The strong bonds inside the molecules', 'Both kinds of bonds'], st.right, s3Q, 'col'));
+    }
+    scene.append(toast(st.msg, 's3msg'));
+    if (st.right !== null) {
+      scene.append(good('Yes. Heat breaks only the weak bonds. Every molecule is still whole: steam is still {H2O}.'));
+      scene.append(donebar('Stage 3 done. You know the two kinds of bonds.', 'Stage 4 →', () => go(4)));
+    }
+    rx.append(h('h3', {}, 'Two kinds of bonds'));
+    const row = (a, b, c) => h('tr', {}, h('td', {}, a), h('td', {}, b), h('td', {}, c));
+    rx.append(h('table', { class: 'twotable' },
+      h('tr', {}, h('th', {}, ''), h('th', {}, 'Covalent bond'), h('th', {}, 'Weak bond (non-covalent)')),
+      row('What it is', 'two atoms share electrons', 'plus pulls minus, nothing is shared'),
+      row('Where', 'inside a molecule', 'between molecules'),
+      row('How strong', 'strong', 'weak: it breaks and forms again'),
+      row('In a picture', 'a solid line', 'a dotted line')));
+    rx.append(P('', 'Weak bonds do big jobs. They hold water together in a drop. They let sugar dissolve in water. And they hold the two strands of DNA together, like a zip that can open.'));
+  }
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 4 : chain ================= */
+
+/* R: half-width of a block. L: length of a bond. x0: centre of the first block.
+   jx: how far apart two O–H ends stand before they join. hx, hy: where the H of an end sits, from its O. */
+const CH = { R: 30, L: 20, x0: 94, y: 126, jx: 72, hx: 18, hy: 20, H: 182, max: 4 };
+
+function s4Tap(id) {
+  const st = S.s4;
+  if (st.sel.includes(id)) { st.sel = st.sel.filter(x => x !== id); st.msg = ''; return render(); }
+  if (id[0] === 'O' && st.sel.some(x => x[0] === 'O')) {
+    st.msg = 'Only one O can leave. The other O stays: it will hold the two blocks together.';
+    return render();
+  }
+  st.sel.push(id); st.msg = '';
+  if (st.sel.length === 3) return s4Join();        // two H and one O: the parts of one molecule of water
+  render();
+}
+function s4Join() { const st = S.s4; st.links++; st.sel = []; st.msg = ''; st.just = 'join'; render(); }
+function s4Add() { const st = S.s4; st.n++; st.msg = ''; st.just = 'add'; render(); }
+function s4Back() { const st = S.s4; st.links--; st.back = true; st.msg = ''; st.just = 'cut'; render(); }
+function s4Q(i) {
+  const st = S.s4;
+  if (i === 1) { st.right = 1; st.msg = ''; S.done[4] = true; logIdea('chain'); }
+  else st.msg = i === 0 ? 'Count the joins, not the blocks. The first block had nothing to join to.'
+                        : 'Each join gives off one water, not two.';
+  render();
+}
+
+function s4Svg(st, just) {
+  const D = 2 * (CH.R + CH.L), open = D + CH.jx, loose = st.n > st.links + 1, hand = loose && st.links === 0;
+  const xs = [];
+  let x = CH.x0;
+  for (let i = 0; i < st.n; i++) { xs.push(x); x += (loose && i === st.links) ? open : D; }
+  const W = xs[st.n - 1] + CH.x0, y = CH.y;
+  const svg = h('svg', { viewBox: `0 0 ${W} ${CH.H}`, id: 'scene', class: 'molsvg bench', role: 'group',
+    'aria-label': `A chain of ${st.links + 1} glucose ${st.links ? 'blocks' : 'block'}` + (loose ? ' and one loose block' : ''),
+    style: `max-width:${Math.round(W * 1.3)}px` });
+  const line = (x1, y1, x2, y2) => h('line', { x1, y1, x2, y2, class: 'cb' });
+  const atom = (ax, ay, el, id) => ballG(ax, ay, el, el === 'O' ? 12 : 10, { id: id || undefined, sel: !!id && st.sel.includes(id), ring: 5,
+    fs: el === 'O' ? 12.5 : 10.5, fn: hand && id ? () => s4Tap(id) : null, hit: 15,
+    label: id ? `${ELS[el].name} atom of the ${id[1] === '1' ? 'left' : 'right'} block` : null });
+  /* an –O–H end: the O on the line of the chain, its H up and outwards */
+  const end = (g, ox, dir, ids) => {
+    g.append(line(ox - dir * CH.L, y, ox, y), line(ox, y, ox + dir * CH.hx, y - CH.hy));
+    g.append(atom(ox, y, 'O', ids && ids[0]), atom(ox + dir * CH.hx, y - CH.hy, 'H', ids && ids[1]));
+  };
+  const hex = cx => [0, 60, 120, 180, 240, 300].map(d =>
+    `${(cx + CH.R * Math.cos(d * Math.PI / 180)).toFixed(1)},${(y + CH.R * Math.sin(d * Math.PI / 180)).toFixed(1)}`).join(' ');
+  const block = (g, cx) => g.append(h('polygon', { points: hex(cx), class: 'hx' }), h('text', { x: cx, y, class: 'hxl' }, 'glucose'));
+
+  /* the chain: blocks 0 … links, an O between each two, an –O–H at both ends */
+  const chain = h('g', { class: 'piece' });
+  end(chain, xs[0] - CH.R - CH.L, -1, null);
+  for (let i = 0; i <= st.links; i++) {
+    const g = (just === 'join' && i === st.links) ? h('g', { class: 'piece mv', style: `--fx:${CH.jx}px` }) : chain;
+    if (i > 0) g.append(line(xs[i] - CH.R - CH.L, y, xs[i] - CH.R, y));
+    block(g, xs[i]);
+    if (i < st.links) chain.append(line(xs[i] + CH.R, y, xs[i] + CH.R + CH.L, y));
+    else end(g, xs[i] + CH.R + CH.L, 1, hand ? ['O1', 'H1'] : null);
+    if (g !== chain) chain.append(g);
+  }
+  for (let i = 0; i < st.links; i++) chain.append(atom(xs[i] + CH.R + CH.L, y, 'O', null));     // the O that holds two blocks together
+  svg.append(chain);
+
+  /* a block that has not joined yet */
+  if (loose) {
+    const cx = xs[st.n - 1];
+    const g = h('g', { class: 'piece' + (just === 'cut' ? ' mv' : just === 'add' ? ' pop' : ''), style: just === 'cut' ? `--fx:${-CH.jx}px` : null });
+    end(g, cx - CH.R - CH.L, -1, hand ? ['O2', 'H2'] : null);
+    block(g, cx);
+    end(g, cx + CH.R + CH.L, 1, null);
+    svg.append(g);
+  }
+
+  /* the water that came off at each join floats above it */
+  for (let i = 0; i < st.links; i++) {
+    const wx = xs[i] + CH.R + CH.L, wy = y - 70, fresh = just === 'join' && i === st.links - 1;
+    svg.append(waterG(wx, wy, 90, 20, { cls: fresh ? 'mv' : '', style: fresh ? `transform-origin:${wx}px ${wy}px;--fy:46px` : null }));
+    svg.append(svgFml(wx, wy - 14, 'H2O', 11, { class: 'wl' + (fresh ? ' fadein' : ''), 'text-anchor': 'middle' }));
+  }
+  return svg;
+}
+
+function renderStage4() {
+  const st = S.s4, just = st.just;
+  st.just = null;                                      // a move is played once
+  const loose = st.n > st.links + 1, hand = loose && st.links === 0, full = st.n === CH.max && !loose;
+  const scene = h('div', { class: 'card scene' });
+  scene.append(h('h2', {}, 'From blocks to a chain'));
+  if (hand) {
+    scene.append(P('say', 'Two blocks of glucose. Each one ends in <b>O–H</b>. To join the blocks, three atoms must leave. <b>Tap them.</b>'));
+    scene.append(P('say hint', 'Hint: together they make one molecule of water.'));
+  } else if (loose) scene.append(P('say', st.back && just === 'cut'
+    ? 'A molecule of water went back in: H to one block, OH to the other. The link broke.'
+    : 'The same again: an H leaves one side, an OH leaves the other.'));
+  else if (!full) scene.append(P('say', 'A molecule of water came off, and the two blocks are joined.'));
+  else scene.append(P('say', 'Four blocks, three joins, three molecules of water.'));
+
+  scene.append(s4Svg(st, just));
+  scene.append(h('div', { class: 'meters' },
+    h('div', { class: 'meter strong' }, h('b', { id: 'nBlocks' }, String(st.links + 1)), st.links ? 'blocks in the chain' : 'block in the chain'),
+    h('div', { class: 'meter wat' }, h('b', { id: 'nWater' }, String(st.links)), 'waters given off')));
+
+  if (!hand && loose) scene.append(nextBtn(st.back ? 'Join them again' : 'Join them', s4Join, 'btnJoin'));
+  else if (!loose && !full) {
+    if (st.links === 1) scene.append(good('<b>H + OH = {H2O}.</b> A molecule of water came off. The O that stayed now holds the two blocks together.'));
+    scene.append(nextBtn('Add another block', s4Add, 'btnAdd'));
+  } else if (full) {
+    scene.append(P('say ask', '<b>A chain of 10 blocks is built the same way. How many molecules of water come off?</b>'));
+    scene.append(picks(['10', '9', '20'], st.right, s4Q));
+  }
+  scene.append(toast(st.msg, 's4msg'));
+  if (full && st.right !== null) {
+    scene.append(good('Yes. One water for every join, and 10 blocks need 9 joins.'));
+    scene.append(h('div', { class: 'scenebtns' },
+      h('button', { class: 'act alt', type: 'button', id: 'btnBack', onclick: s4Back }, 'Run it backwards: put one water back')));
+    scene.append(donebar('Stage 4 done. You know how a chain grows.', 'Quiz →', () => go(5)));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'How a chain grows'));
+  rx.append(P('', 'Small molecules can join into a long chain. Such a chain is called a <b>polymer</b>. Its blocks are called <b>monomers</b>.'));
+  rx.append(h('ul', { class: 'chainlist' },
+    h('li', { html: '<b>starch</b> is a chain of glucose;' }),
+    h('li', { html: '<b>a protein</b> is a chain of amino acids;' }),
+    h('li', { html: '<b>DNA</b> is a chain of nucleotides.' })));
+  rx.append(P('', 'Every join works the same way. One block gives up an <b>H</b>, the other gives up an <b>OH</b>. Together they leave as water.'));
+  rx.append(eq('H + OH  →  {H2O}'));
+  if (st.links > 0 || st.back) rx.append(P('', 'The new link is a <b>covalent bond</b>, so it is strong. That is why a chain does not fall apart in water.'));
+  if (st.right !== null) rx.append(h('p', { class: 'punch', html: 'Your body runs this backwards when it digests food. It puts the water back, link by link, and the chain falls into single blocks.' }));
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 5 : quiz ================= */
+
+function renderStage5() {
+  const st = S.s5;
+  const card = h('section', { class: 'card' }, h('h2', {}, 'Quiz'));
+  QUIZ.forEach((q, qi) => {
+    const picked = st.ans[qi], right = picked === q.a;
+    const box = h('div', { class: 'q' + (st.checked ? (right ? ' right' : ' wrong') : '') });
+    box.append(h('p', { class: 'qt', html: `${qi + 1}. ${T(q.q)}` }));
+    q.opts.forEach((o, oi) => {
+      const lab = h('label', {});
+      lab.append(h('input', { type: 'radio', name: 'q' + qi, checked: picked === oi, disabled: st.checked,
+        onchange: () => { S.s5.ans[qi] = oi; } }));
+      lab.append(h('span', { html: T(o) }));
+      box.append(lab);
+    });
+    if (st.checked) box.append(h('p', { class: 'why', html: (right ? '✓ ' : '✗ ') + T(q.why) }));
+    card.append(box);
+  });
+
+  if (!st.checked) {
+    card.append(h('button', { class: 'act', type: 'button', id: 'btnCheck', onclick: check5 }, 'Check my answers'));
+  } else {
+    const score = QUIZ.filter((q, i) => st.ans[i] === q.a).length;
+    const band = h('div', { class: 'scoreband', id: 'scoreBand' });
+    band.append(h('span', {}, `${score} / ${QUIZ.length}. `));
+    if (score === QUIZ.length) {
+      band.append(h('span', {}, kidSignedIn()
+        ? '🏅 Saved to your Science Map!'
+        : `All ${QUIZ.length}. Sign in on the Science Map to have it recorded.`));
+    } else {
+      band.append(h('span', {}, 'Read the explanations and try again.'));
+      band.append(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'act', type: 'button', id: 'btnAgain', onclick: () => { S.s5 = { ans: {}, checked: false }; render(); } }, 'Try again')));
+    }
+    card.append(band);
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'What you can do now'));
+  rx.append(P('', 'Read a <b>formula</b> as a list of atoms.'));
+  rx.append(P('', 'Tell a <b>covalent bond</b> (sharing, strong, inside a molecule) from a <b>weak bond</b> (pulling, between molecules).'));
+  rx.append(P('', 'Explain how blocks join into a <b>chain</b>, and where the water comes from.'));
+  rx.append(h('hr'));
+  rx.append(h('p', { class: 'sub', html: `Want more? <a href="${SITE}readthemolecule.html">Read the Molecule</a> goes deeper into the same ideas.` }));
+  rx.append(h('p', { class: 'sub', html: `Back to the <a href="${SITE}goals-map-11-14.html">Science Map</a>.` }));
+  return h('div', { class: 'stagegrid' }, card, rx);
+}
+
+function check5() {
+  S.s5.checked = true;
+  const score = QUIZ.filter((q, i) => S.s5.ans[i] === q.a).length;
+  const wrong = QUIZ.map((q, i) => (S.s5.ans[i] === q.a ? null : i + 1)).filter(Boolean);
+  reportQuiz(score, QUIZ.length, wrong);
+  if (score === QUIZ.length) { S.done[5] = true; awardTrainer(); }
+  render();
+}
+
+
+/* ================= shell ================= */
+
+function go(n) { S.stage = n; render(); window.scrollTo({ top: 0 }); }
+
+function renderSeg() {
+  $('#segStages').replaceChildren(...STAGE_META.map(m =>
+    h('button', { type: 'button', 'aria-pressed': String(S.stage === m.n), onclick: () => go(m.n) },
+      m.n === STAGE_META.length ? `${m.label} ` : `${m.n} · ${m.label} `, S.done[m.n] ? h('span', { class: 'tick' }, ' ✓') : null)));
+}
+function renderLog() {
+  $('#logTable').replaceChildren(...LOG.map(r => h('tr', { class: S.logged.has(r.id) ? 'on' : 'off' },
+    h('td', { class: 'nm' }, h('span', { class: 'dot' }), r.name),
+    h('td', { style: 'color:var(--fg-dim)', html: T(r.note) }))));
+  $('#logCount').textContent = `${S.logged.size} / ${LOG.length}`;
+  $('#logDone').hidden = S.logged.size < LOG.length;
+}
+
+const STAGE_RENDER = { 1: renderStage1, 2: renderStage2, 3: renderStage3, 4: renderStage4, 5: renderStage5 };
+function render() {
+  /* a keyboard user who has just pressed an atom should still be on it after the redraw */
+  const act = document.activeElement, held = act && act.closest ? act.closest('#scene [data-i]') : null;
+  const keep = held ? held.getAttribute('data-i') : null;
+  renderSeg();
+  $('#stageNote').innerHTML = NOTES[S.stage];
+  $('#stageHost').replaceChildren(STAGE_RENDER[S.stage]());
+  renderLog();
+  if (keep !== null && KEYED) {
+    const again = document.querySelector(`#scene [data-i="${keep}"] .hit`);
+    if (again) again.focus({ preventScroll: true });
+  }
+}
+$('#btnReset').addEventListener('click', () => { S = freshState(); render(); });
+$('#srcList').replaceChildren(...SOURCES.map(([what, where, url]) =>
+  h('li', { html: `${T(what)}: <a href="${url}" rel="noopener">${T(where)}</a>` })));
+
+/* progress hooks: report to the Science Map backend. Primary transport
+   is fetch WITHOUT cookies (dodges Google multi-account redirects);
+   script-tag JSONP is the fallback. */
+const PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec';
+function __pSend(params) {
+  const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') + '&t=' + Date.now();
+  fetch(PROGRESS_URL + '?' + q, { credentials: 'omit', redirect: 'follow' }).catch(() => {
+    const fn = '__ps' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    window[fn] = () => { delete window[fn]; s.remove(); };
+    s.onerror = () => { delete window[fn]; s.remove(); };
+    s.src = PROGRESS_URL + '?' + q + '&callback=' + fn;
+    document.head.appendChild(s);
+    setTimeout(() => { if (window[fn]) { delete window[fn]; s.remove(); } }, 15000);
+  });
+}
+function __kid() {
+  try { return JSON.parse(localStorage.getItem('meridian-kid') || 'null'); } catch (e) { return null; }
+}
+function kidSignedIn() { return !!__kid(); }
+let __awardSent = false;
+function awardTrainer() {
+  if (__awardSent) return;
+  const kid = __kid();
+  if (!kid) return;
+  __awardSent = true;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'trainer', id: SLUG });
+}
+function reportQuiz(score, total, wrong) {
+  const kid = __kid();
+  if (!kid) return;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'quiz',
+    id: SLUG + ':' + score + '/' + total + ':' + (wrong.length ? wrong.join(',') : 'ok') });
+}
+
+window.__S = () => S;
+render();
+
+</script>
+</body>
+</html>
