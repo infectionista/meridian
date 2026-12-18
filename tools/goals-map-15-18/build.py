@@ -161,6 +161,7 @@ TRAINER_ATS = L('Aim the Scissors - restriction enzymes, CRISPR, PCR & germline 
 TRAINER_FTS = L('Flip the Switch - chromatin packing, what is readable & the lac operon trainer', SITE + 'fliptheswitch.html', 'trainer')
 # one page for both maps; "#deeper" opens it with its second layer (and its longer quiz) switched on
 TRAINER_RMOL = L('Read the Molecule - formulas, bonds & polymers trainer', SITE + 'readthemolecule.html#deeper', 'trainer')
+TRAINER_CTS = L('Change the Shape - receptors, transmitters & the shape change trainer', SITE + 'changetheshape.html', 'trainer')
 
 MAT = SITE + 'materials/'
 SLIDES_MR = L('Molecules & Reactions - lesson slides', MAT + 'molecules-reactions-slides.pdf', 'slides')
@@ -182,7 +183,9 @@ ASSIGN_PED  = L('Family genealogical chart - pedigree task', MAT + 'family-genea
 ASSIGN_PEDT = L('Pedigree answer sheet - template (.docx)', MAT + 'pedigree-answer-sheet.docx', 'assignment')
 
 NODE_LINKS = {
- 'U1.K2': [TRAINER_MB, SLIDES_MR, READ_4M],
+ 'U1.K2': [TRAINER_MB, TRAINER_CTS, SLIDES_MR, READ_4M],
+ 'U1.K3': [TRAINER_CTS],
+ 'U2.K2': [TRAINER_CTS],
  'U5.K1': [TRAINER_MB, SLIDES_MR, READ_4M],
  'U3.K1': [TRAINER_BTP, TRAINER_CC, SLIDES_DNA],
  'U3.K2': [TRAINER_FTS, TRAINER_CC, SLIDES_DNA],

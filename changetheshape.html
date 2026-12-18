@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Change the Shape</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+
+/* Layout: a lab bench. Six stations share one engine: unzip, pair, bond,
+   proofread, clock, quiz. Scene on the left, the chemistry card on the
+   right, a reaction log that fills up along the bottom. Stacks to one
+   column on a phone. Light white-and-lilac theme after the Meridian
+   Learning calendar poster — same family as Build a Tree. */
+:root {
+  color-scheme: light;
+
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --pink:        #D499B9;
+  --pink-soft:   #FBEFF5;
+  --pink-deep:   #B05684;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --orange:      #FF9C61;
+  --orange-soft: #FFEFE3;
+  --orange-deep: #D95B12;
+  --gray-letter: #C2C6D1;
+
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(26px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- header ---------- */
+
+.eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--violet);
+}
+h1 {
+  font-size: clamp(27px, 5.4vw, 42px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 0;
+  text-wrap: balance; color: var(--fg);
+}
+h1 .hi { color: var(--violet); }
+.lede { margin: 9px 0 0; color: var(--fg-dim); max-width: 66ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 0; padding: 10px 14px; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--violet); color: #fff; }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel-2); color: var(--fg); }
+.seg .tick { color: var(--mint-deep); font-weight: 700; }
+.seg button[aria-pressed="true"] .tick { color: #fff; }
+
+.ghost {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px 14px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+
+:is(button, [tabindex], input, summary, a):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.stagenote {
+  margin: 16px 0 0; padding: 12px 16px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel); border-radius: 0 10px 10px 0;
+  border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--fg-dim); font-size: 14px; max-width: 78ch;
+}
+.stagenote b { color: var(--fg); font-weight: 600; }
+
+/* ---------- panels ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card > h2 {
+  font-size: 12px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--violet);
+  margin: 0 0 12px;
+}
+.card > h2 .count { color: var(--fg-dim); letter-spacing: .04em; font-weight: 500; }
+
+.stagegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .stagegrid { grid-template-columns: 1fr; }
+}
+
+.scene svg { width: 100%; height: auto; display: block; }
+
+.scenebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+.act {
+  font: 600 14px/1.2 var(--ui); color: #fff;
+  background: var(--violet); border: 0; border-radius: 9px;
+  padding: 11px 16px; cursor: pointer;
+}
+.act:hover { background: #6526e8; }
+.act:disabled { background: var(--gray-letter); cursor: default; }
+.act.alt { background: var(--panel); color: var(--violet); border: 1px solid var(--violet); }
+.act.alt:hover { background: var(--violet-soft); }
+
+.meter {
+  font: 500 13px/1.3 var(--ui); color: var(--fg-dim);
+  background: var(--panel-2); border-radius: 8px; padding: 9px 12px;
+}
+.meter b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.toast { margin-top: 12px; font-size: 13.5px; color: var(--pink-deep); min-height: 1.3em; }
+
+.donebar {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--mint); color: var(--mint-deep);
+  font-size: 14px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.donebar .act { background: var(--mint-deep); }
+.donebar .act:hover { background: #097a68; }
+
+/* ---------- reaction card ---------- */
+
+.rx h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.rx .eq {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6;
+  background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
+  margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.rx p { margin: 8px 0; font-size: 14px; }
+.rx .sub { color: var(--fg-dim); font-size: 13.5px; }
+.rx hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+.chip.hyd { background: var(--mint); color: var(--mint-deep); }
+.chip.con { background: var(--violet-soft); color: var(--violet); }
+.chip.non { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.en  { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.plain { background: var(--panel-2); color: var(--fg-dim); }
+
+details.fine {
+  margin-top: 12px; font-size: 13.5px; color: var(--fg-dim);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px;
+}
+details.fine summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+details.fine p { margin: 8px 0 2px; }
+
+/* ---------- reaction log ---------- */
+
+.logtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.logtable td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.logtable tr:first-child td { border-top: 0; }
+.logtable .nm { font-weight: 600; white-space: nowrap; }
+.logtable .eqc { font-family: var(--mono); font-size: 12.5px; color: var(--fg-dim); }
+.logtable tr.off { opacity: .38; }
+.logtable tr.fresh .nm { color: var(--violet); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-letter); margin-right: 8px; }
+tr.on .dot { background: var(--mint-deep); }
+.logdone { margin: 12px 0 0; font-weight: 600; color: var(--violet); }
+@media (max-width: 820px) {
+  .logtable .eqc { display: none; }
+  .logtable .nm { white-space: normal; }
+  .logtable .chip { font-size: 10px; padding: 3px 7px; }
+}
+
+/* ---------- quiz ---------- */
+
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 600; margin: 0 0 8px; }
+.q label { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.q input[type="radio"] { accent-color: var(--violet); }
+.q .why { font-size: 13.5px; margin: 6px 0 0 24px; }
+.q.right .why { color: var(--mint-deep); }
+.q.wrong .why { color: var(--pink-deep); }
+.scoreband {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--violet-soft); color: var(--violet); font-weight: 700;
+}
+
+/* ---------- error ladder ---------- */
+
+.ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ladder .rung { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.ladder .bar { height: 14px; border-radius: 7px; background: var(--violet); opacity: .85; }
+.ladder .lb b { display: block; font-variant-numeric: tabular-nums; }
+.ladder .lb { color: var(--fg-dim); }
+
+/* ---------- stage 5 ---------- */
+
+.seqrows { font-family: var(--mono); font-size: 13px; line-height: 2; overflow-x: auto; white-space: nowrap; }
+.seqrows .tag { display: inline-block; width: 86px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--fg-dim); }
+.seqrows .mut { color: var(--violet); background: var(--violet-soft); border-radius: 3px; }
+.slider-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--violet); }
+.bignum { font-size: 26px; font-weight: 800; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.punch {
+  margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+  background: var(--violet-soft); border: 1px solid var(--violet);
+  font-size: 14px;
+}
+.punch b { color: var(--violet); }
+.punch a { color: var(--violet); font-weight: 700; }
+
+/* ---------- footer ---------- */
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; }
+.foot .cur { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- svg bits ---------- */
+
+.bl { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.bl.dim { fill: var(--gray-letter); }
+.bl.new { fill: var(--violet); }
+.bl.bad { fill: var(--pink-deep); }
+.rail { stroke: var(--gray-letter); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.rail.new { stroke: var(--violet); }
+.hb { stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: 2.5 3.5; opacity: .75; }
+.hb.bad { stroke: var(--pink-deep); opacity: .9; }
+.lab { font-family: var(--ui); font-size: 11px; fill: var(--fg-dim); font-weight: 600; }
+.lab.mono { font-family: var(--mono); }
+.heli { fill: var(--violet); opacity: .92; }
+.helieye { fill: #fff; }
+.pickable { cursor: pointer; }
+.pickable:hover .bl { fill: var(--violet); }
+
+.floater {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--orange-deep);
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-26px); }
+}
+.pop { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out; }
+.floater { transform-box: fill-box; }
+@keyframes pop {
+  0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* --- additions for Build the Protein --- */
+:root { --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
+.chip.vio { background: var(--violet-soft); color: var(--violet); }
+
+</style></head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Meridian Life Sciences &middot; receptors &amp; signalling</div>
+    <h1>Change the <span class="hi">Shape</span></h1>
+    <p class="lede">A nerve ending releases a molecule into a gap a few tens of nanometres wide. The molecule
+      never enters the cell on the other side, and the muscle contracts anyway. The trick is a protein that
+      has more than one comfortable shape, and a messenger that makes the second one the better bargain.
+      It is how your muscles fire, how adrenaline reaches your heart, how you smell coffee and how a steroid
+      changes which of your genes are read &mdash; and it is why the <b>2024 chemistry prize</b> is a landmark
+      and an unfinished sentence at the same time.</p>
+    <div class="controls">
+      <div class="seg" id="segStages" aria-label="Stages"></div>
+      <button class="ghost" id="btnReset" type="button">Start over</button>
+    </div>
+    <p class="stagenote" id="stageNote"></p>
+  </header>
+
+  <main id="stageHost"></main>
+
+  <section class="card" id="logCard">
+    <h2>Big ideas collected <span class="count" id="logCount">0 / 6</span></h2>
+    <table class="logtable" id="logTable"></table>
+    <p class="logdone" id="logDone" hidden>Six ideas &mdash; enough to see that a receptor is a switch rather than a hole, that the switching is paid for by the binding itself, that the same move runs your muscles and your genes, and why being able to predict one shape of a protein is both a Nobel-worthy triumph and the start of the question.</p>
+  </section>
+
+  <footer class="foot">
+    <div class="cur">
+      <span class="chip vio">U1.K2 &middot; protein structure</span>
+      <span class="chip vio">U1.K3 &middot; active site &amp; inhibitors</span>
+      <span class="chip vio">U2.K2 &middot; membranes &amp; transport</span>
+    </div>
+    Part of the Meridian map:
+    <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15&ndash;18</a> &middot;
+    <a href="https://meridian-one-jet.vercel.app/makebreak.html">Make and Break</a> &middot;
+    <a href="https://meridian-one-jet.vercel.app/fliptheswitch.html">Flip the Switch</a>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+
+/* ---------------- helpers ---------------- */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SVGTAGS = new Set(['svg','g','path','line','circle','rect','text','polyline','polygon','tspan','ellipse','marker','defs']);
+const $ = s => document.querySelector(s);
+
+function h(tag, attrs = {}, ...kids) {
+  const el = SVGTAGS.has(tag) ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(9)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return el;
+}
+function fx(x, y, txt) {
+  const svg = $('#scene');
+  if (!svg) return;
+  const t = h('text', { x, y, class: 'floater' }, txt);
+  svg.append(t);
+  setTimeout(() => t.remove(), 1100);
+}
+
+
+/* ================= data ================= */
+
+const STAGE_META = [
+  { n: 1, label: 'No way in' },
+  { n: 2, label: 'Who fits' },
+  { n: 3, label: 'Bind here, open there' },
+  { n: 4, label: 'Four receptors' },
+  { n: 5, label: 'A shape worth a prize' },
+  { n: 6, label: 'The other side' },
+  { n: 7, label: 'Quiz' },
+];
+
+const NOTES = {
+  1: 'A neuron has something to say to a muscle fibre. It releases a small molecule into a gap 20&ndash;40 nanometres wide. The molecule never gets inside the muscle cell &mdash; and the muscle contracts anyway. Work out how.',
+  2: 'The receptor has two pockets, and plenty of molecules are drifting past. Sort five of them by what they actually do when they arrive.',
+  3: 'The transmitter lands on the outside. The gate it opens is in the middle of the membrane, and nothing the transmitter does touches it. So what moved?',
+  4: 'Now leave the synapse. The same trick runs your heart rate, your blood sugar, your sense of smell and which of your genes are being read &mdash; at four very different speeds.',
+  5: 'In October 2024 the chemistry prize went to people who can tell you a protein&rsquo;s shape from its sequence. Everything in this trainer has been about a protein with more than one shape. Both of those sentences are true.',
+  6: 'Turn the handshake around. The receptor is not the only partner that changes shape &mdash; and sometimes the one that changes shape is the thing trying to get in.',
+  7: 'Six questions. Get them all and the trainer is marked on your Science Map.',
+};
+
+const LOG = [
+  { id: 'barrier',   name: 'The message stays outside',        note: 'A water-loving molecule cannot cross a greasy membrane. It has to be read at the surface.' },
+  { id: 'fit',       name: 'The receptor decides, not the messenger', note: 'The transmitter carries no instructions. What happens is decided by the protein it lands on.' },
+  { id: 'switch',    name: 'Binding changes the shape',        note: 'The shape change is the signal. The energy for it comes from the binding itself.' },
+  { id: 'universal', name: 'One trick, four speeds',           note: 'Ion channel, GPCR, kinase receptor, intracellular receptor: milliseconds to hours, same logic.' },
+  { id: 'twostates', name: 'A receptor needs two structures',  note: 'Predicting one shape is a triumph. A receptor works by having at least two.' },
+  { id: 'bothsides', name: 'The binder changes shape too',     note: 'A virus, an antibody, a half-folded protein in a chaperone: shape change on both sides of the handshake.' },
+];
+
+/* ---- stage 1 ---- */
+const ROUTES1 = [
+  { id: 'through', lab: 'It slips through the membrane', ok: false,
+    why: 'Acetylcholine carries a permanent positive charge and is happiest in water. The middle of the membrane is a double layer of fatty tails with no water in it at all &mdash; a charged molecule would have to shed its shell of water molecules to get in, and it will not pay that price. This is the same rule you used to predict what crosses a membrane and what does not.' },
+  { id: 'pump',    lab: 'A pump carries it inside', ok: false,
+    why: 'Pumps are real, and the cell has many &mdash; but think about what this one would cost. The cell would need a dedicated pump, plus a way to destroy the message once it was inside, for every signal it might ever need to hear. And pumping takes ATP and time. The synapse works in under a millisecond.' },
+  { id: 'read',    lab: 'A protein in the membrane reads it from outside', ok: true,
+    why: 'The message is read at the door. A protein that sits all the way through the membrane has one part outside, where the transmitter lands, and another part inside, where something then changes. Nothing has to cross.' },
+];
+
+/* ---- stage 2 ---- */
+const MOLS = [
+  { id: 'ach',   name: 'Acetylcholine',   sub: 'what the neuron actually released', ans: 'opens',
+    why: 'The native transmitter. Two of them, one in each pocket, and the gate opens.' },
+  { id: 'nic',   name: 'Nicotine',        sub: 'from tobacco &mdash; the receptor is named after it', ans: 'opens',
+    why: 'Close enough in shape and charge to be mistaken for acetylcholine, which is why this whole receptor family is called <b>nicotinic</b>. It works much better on the nicotinic receptors in your nervous system than on the muscle ones in this picture &mdash; the two kinds are built from different subunits, so their pockets are not identical.' },
+  { id: 'cur',   name: 'Curare',          sub: 'South American arrow poison', ans: 'blocks',
+    why: 'It fits the acetylcholine pocket and opens nothing. Acetylcholine arrives and finds the seat taken, so the muscle never fires. Hunters used it to stop prey breathing; anaesthetists use relatives of it on purpose, with a ventilator standing by.' },
+  { id: 'bgt',   name: '&alpha;-bungarotoxin', sub: 'venom of the banded krait', ans: 'blocks',
+    why: 'A protein, not a small molecule &mdash; it parks one copy on each of the two pockets and does not let go. It is so specific that researchers use it as a tag to find these receptors in tissue.' },
+  { id: 'glc',   name: 'Glucose',         sub: 'drifting past in the fluid', ans: 'ignored',
+    why: 'Plenty of it about, and no complementary pocket for it here. Shape and charge do not match, so nothing happens. The receptor is specific in exactly the way an enzyme active site is specific.' },
+];
+const BINS = [
+  { id: 'opens',   lab: 'Opens the gate',     chip: 'hyd' },
+  { id: 'blocks',  lab: 'Fits, but blocks',   chip: 'non' },
+  { id: 'ignored', lab: 'Nothing happens',    chip: 'plain' },
+];
+
+/* ---- stage 3 ---- */
+const MOVE3 = [
+  { id: 'pass', lab: 'The acetylcholine passes through the gate', ok: false,
+    why: 'Nothing passes. The transmitter stays outside, in its pocket, and leaves again a moment later unchanged. If it went through, the muscle would need to destroy it on the inside and the signal could never be fast.' },
+  { id: 'shape', lab: 'The receptor changes shape and the gate opens', ok: true,
+    why: 'The protein rearranges. Pockets close around the two transmitter molecules, that movement travels down through the protein, and the five rods that line the pore tilt apart far enough to let ions through.' },
+  { id: 'break', lab: 'The receptor is destroyed and a new one is built', ok: false,
+    why: 'Far too slow, and far too expensive. The receptor is used again and again, thousands of times. A signal that cost you a new protein every time would be a strange way to run a muscle.' },
+];
+const ENERGY3 = [
+  { id: 'atp', lab: 'From ATP', ok: false,
+    why: 'No ATP is spent here. That is the difference between this and the pumps of active transport: a pump burns ATP to push things uphill, a gated channel just opens and lets ions run down the gradient the pumps built earlier.' },
+  { id: 'bind', lab: 'From the binding itself', ok: true,
+    why: 'Making those new contacts between transmitter and pocket releases energy, and that is the whole budget. The shape was never welded in place: it is held by a crowd of weak interactions &mdash; hydrogen bonds, attractions between opposite charges, and a hydrophobic core that keeps the greasy side chains away from water. Each one is worth very little. Together they make one arrangement the most comfortable one available. Add a few new contacts at the pocket and a <i>different</i> arrangement becomes the most comfortable one, so the protein moves to it.' },
+  { id: 'heat', lab: 'From body heat', ok: false,
+    why: 'Heat is what keeps the whole thing jiggling, and a receptor does flicker open now and then with no transmitter at all. But heat is not what makes the opening happen when the message arrives &mdash; otherwise the gate would be as likely to open on an empty pocket as on a full one.' },
+];
+
+/* ---- stage 4 ---- */
+const SIGNALS = [
+  { id: 'ach', mol: 'Acetylcholine', where: 'at a neuromuscular junction', ans: 'channel',
+    speed: 'about a millisecond',
+    what: 'The receptor <b>is</b> the channel. It opens, sodium ions pour in, the muscle fibre fires. Nothing else is involved.' },
+  { id: 'adr', mol: 'Adrenaline', where: 'reaching a heart muscle cell', ans: 'gpcr',
+    speed: 'seconds',
+    what: 'The receptor threads through the membrane seven times. Adrenaline binds outside, the inside face changes shape, and a <b>G protein</b> waiting there is released to start a chain of messengers inside the cell. One bound receptor can set off many of them, so the signal is amplified on its way in.' },
+  { id: 'ins', mol: 'Insulin', where: 'after you eat', ans: 'kinase',
+    speed: 'minutes',
+    what: 'Insulin binds across the two halves of the receptor and pulls them together. The halves&rsquo; inner ends, now within reach of each other, start attaching phosphate groups to each other &mdash; and that chain of events brings glucose transporters up to the cell surface.' },
+  { id: 'cor', mol: 'Cortisol', where: 'rising in the early morning', ans: 'nuclear',
+    speed: 'hours',
+    what: 'Cortisol is fat-soluble, so it does what acetylcholine could not: it goes straight through the membrane. Its receptor is waiting <i>inside</i>. The pair changes shape, travels to the DNA and changes which genes are being read &mdash; which is why a steroid takes hours to act and why its effects outlast it.' },
+];
+const RTYPES = [
+  { id: 'channel', lab: 'A channel that opens' },
+  { id: 'gpcr',    lab: 'A receptor that hands off to a G protein' },
+  { id: 'kinase',  lab: 'A receptor whose halves phosphorylate each other' },
+  { id: 'nuclear', lab: 'A receptor inside the cell, at the DNA' },
+];
+
+/* ---- stage 5 ---- */
+const STEPS5 = [
+  { yr: '1961', hd: 'The sequence decides', txt: 'Christian Anfinsen unfolds a protein and lets it refold. It comes back to the same shape every time. His conclusion: everything needed to build the three-dimensional structure is already written in the order of the amino acids. He takes the 1972 chemistry prize for it.' },
+  { yr: '1969', hd: 'So why is it hard?', txt: 'Cyrus Levinthal points out the catch. A protein of just 100 amino acids could in principle take at least 10<sup>47</sup> different shapes. Trying them at random would take longer than the universe has existed. A cell folds one in a few milliseconds.' },
+  { yr: '1994', hd: 'A competition with no hiding place', txt: 'CASP begins: every two years, groups are handed sequences whose structures have been solved but not published, and must predict them. For years the best predictions land around 40% accuracy &mdash; useful, but not a structure you could design a drug against.' },
+  { yr: '2003', hd: 'Building one that never existed', txt: 'David Baker&rsquo;s group designs Top7: 93 amino acids folding into a shape unlike anything in nature, built on purpose and then confirmed by experiment. Not prediction &mdash; design. This is the other half of the 2024 prize.' },
+  { yr: '2020', hd: 'The jump', txt: 'AlphaFold2 arrives at CASP and, for most targets, predicts structures about as well as X-ray crystallography measures them. Its predecessor had reached nearly 60% two years earlier. Structures that used to take years &mdash; when they worked at all &mdash; now take minutes.' },
+  { yr: '2024', hd: 'The prize', txt: 'On 9 October the chemistry prize is split: half to David Baker &ldquo;for computational protein design&rdquo;, half jointly to Demis Hassabis and John Jumper of Google DeepMind &ldquo;for protein structure prediction&rdquo;. By then AlphaFold has predicted shapes for almost all of the roughly 200 million proteins known to science, and more than two million people in 190 countries have used it.' },
+];
+const HOWMANY5 = [
+  { id: 'one', lab: 'One &mdash; the structure of the receptor', ok: false,
+    why: 'One structure tells you what the receptor looks like while it is doing nothing in particular. Every single thing in this trainer happened <i>between</i> two shapes.' },
+  { id: 'two', lab: 'At least two, and the road between them', ok: true,
+    why: 'Resting and bound, shut and open &mdash; and ideally some idea of how it gets from one to the other and how long it spends in each. A receptor is not a shape. It is a switch between shapes.' },
+  { id: 'many', lab: 'Two hundred, one per amino acid', ok: false,
+    why: 'Not that either. The useful number is small: the states the protein actually occupies while it works. The problem is that it is definitely more than one.' },
+];
+
+/* ---- stage 6 ---- */
+const CASES6 = [
+  { id: 'hiv', tab: 'A virus', hd: 'HIV, arriving at a T cell',
+    story: 'Turn the picture around. Here the <b>receptor</b> is CD4, a protein on one of your own immune cells, and the thing binding it is a protein on the surface of the virus, called gp120. CD4 is not there for the virus; it has a job in the immune system, and the virus exploits it.',
+    q: 'gp120 grips CD4 and then changes shape. What does the virus get out of that?',
+    opts: [
+      { lab: 'A site appears that was not there before', ok: true },
+      { lab: 'It glues itself to the cell more tightly', ok: false },
+      { lab: 'It makes the T cell divide', ok: false },
+    ],
+    why: 'CD4 alone is not enough to get in: the virus needs to grab a <b>second</b> receptor as well, CCR5 or CXCR4. The site that does that does not exist on the free virus. It is assembled by the shape change that CD4 binding causes &mdash; so the virus only shows it once it is already holding on to a cell.',
+    extra: 'And that timing is a defence. Those second-receptor sites are among the most unchanging parts of the virus, which should make them ideal antibody targets, yet antibodies against them neutralise poorly. One reason is that the site is only briefly in existence and only on a virus already committed to a cell. Peter Kwong&rsquo;s group named this in 2002: <b>conformational masking</b> &mdash; hiding a target not by covering it, but by not having it most of the time.',
+    key: 'A new site appears' },
+  { id: 'ab', tab: 'An antibody', hd: 'An antibody closing on its target',
+    story: 'An antibody grips with six loops at its tip. In 1992 James Rini, Ursula Schulze-Gahmen and Ian Wilson solved the same anti-influenza antibody both free and bound to its peptide, and the loops were not in the same position in the two structures: a pocket had formed around the peptide that was not there in the free antibody. Textbooks have called this <b>induced fit</b> ever since.',
+    q: 'A 2024 survey compared every antibody in the database solved both free and bound. What did it find?',
+    opts: [
+      { lab: 'Every antibody reshapes its loops on binding', ok: false },
+      { lab: 'Most loops barely move; one of the six is the exception', ok: true },
+      { lab: 'Antibodies bind without touching the antigen', ok: false },
+    ],
+    why: 'Five of the six loops usually shift very little. The big mover is the third loop of the heavy chain &mdash; the longest and most variable one, and the one most often at the centre of the contact. So induced fit is real, but it is a property of particular antibodies rather than a rule about all of them.',
+    extra: 'This is worth noticing as a habit of mind. One famous structure established a mechanism; thirty years of structures turned it into a distribution, with a typical case and exceptions. Neither result is wrong. The second one is the one you can use to predict something.',
+    key: 'Sometimes &mdash; and the survey matters more than the example' },
+  { id: 'chap', tab: 'A chaperone', hd: 'A protein that folded wrong',
+    story: 'Anfinsen&rsquo;s protein refolded perfectly &mdash; in a test tube, dilute and alone. The inside of a cell is neither. It is crowded with other molecules, and a half-folded chain with its greasy core still exposed is as likely to stick to a neighbour as to finish folding. Stuck-together proteins are useless and sometimes worse than useless.',
+    q: 'A chaperone such as GroEL takes hold of a half-folded chain. What does it do with it?',
+    opts: [
+      { lab: 'It folds the chain into shape, like hands on clay', ok: false },
+      { lab: 'It cuts the chain up for recycling', ok: false },
+      { lab: 'It gives the chain a private cage to fold in', ok: true },
+    ],
+    why: 'GroEL is a barrel. It binds the exposed sticky surface, encloses the chain in a chamber with a lid, and lets it fold on its own, out of reach of everything else &mdash; which is why the chamber is nicknamed the <b>Anfinsen cage</b>. The sequence still does the folding. The chaperone just buys it privacy and, if needed, another attempt.',
+    extra: 'Which closes the circle with the stage before. The 2024 prize rests on Anfinsen&rsquo;s premise &mdash; sequence determines shape &mdash; and the cell needs a whole machinery of chaperones precisely because, in a real cell, that premise is not quite enough on its own.',
+    key: 'A wrong shape gets another chance' },
+];
+
+const QUIZ = [
+  {
+    q: 'Why can acetylcholine not simply cross the membrane and deliver its message inside?',
+    opts: [
+      'It is too large to fit between the phospholipids',
+      'It carries a charge, and the middle of the membrane is a water-free layer of fatty tails',
+      'It would be destroyed by enzymes in the cytoplasm',
+      'The membrane has no gaps in it anywhere',
+    ],
+    a: 1,
+    why: 'Size is not the problem &mdash; acetylcholine is small. Charge is. A permanently charged molecule will not give up its shell of water to cross a greasy interior, so the message has to be read from outside.',
+  },
+  {
+    q: 'Curare sits in the acetylcholine pocket and opens nothing. In the language of Unit 1, what is it?',
+    opts: [
+      'A non-competitive inhibitor',
+      'A denaturing agent',
+      'The equivalent of a competitive inhibitor &mdash; it occupies the site the real ligand needs',
+      'A second messenger',
+    ],
+    a: 2,
+    why: 'Same geometry as competitive inhibition at an enzyme active site: the blocker occupies the pocket, and more acetylcholine can outcompete it. For receptors the word is <b>antagonist</b>, but the mechanism is one you already know.',
+  },
+  {
+    q: 'Where does the energy for the receptor&rsquo;s rearrangement come from?',
+    opts: [
+      'From the binding of the transmitter itself',
+      'From ATP hydrolysed by the receptor',
+      'From the sodium gradient across the membrane',
+      'From the electrical charge on the membrane',
+    ],
+    a: 0,
+    why: 'The new contacts made in the pocket release enough energy to tip the protein from one stable arrangement into another. No ATP is spent &mdash; that is what separates a gated channel from a pump.',
+  },
+  {
+    q: 'Cortisol&rsquo;s receptor is inside the cell rather than on its surface. Why can it be?',
+    opts: [
+      'Because cortisol is made inside the cell that responds to it',
+      'Because there is no room left on the membrane',
+      'Because cortisol is fat-soluble and crosses the membrane on its own',
+      'Because cortisol is too small for a surface receptor to detect',
+    ],
+    a: 2,
+    why: 'Steroids dissolve in the membrane rather than being stopped by it, so their receptors can wait inside. Surface receptors exist for the messengers that <i>cannot</i> get in &mdash; which is most of them.',
+  },
+  {
+    q: 'AlphaFold2 can give you a structure for a receptor in minutes. Why is that not the whole story for a receptor?',
+    opts: [
+      'Because its predictions of receptors are usually wrong',
+      'Because receptors are too large for it to handle',
+      'Because it cannot predict proteins that sit in membranes',
+      'Because a receptor works by switching between shapes, and a prediction gives you one of them',
+    ],
+    a: 3,
+    why: 'The predictions are good, membrane proteins included. The limitation is different and more interesting: a single predicted structure is one state of a machine whose whole job is to move between states, and for some receptor families which state you are handed depends on the family.',
+  },
+  {
+    q: 'HIV&rsquo;s gp120 binds CD4 and then changes shape. What does that change do for the virus?',
+    opts: [
+      'It destroys the CD4 receptor',
+      'It builds the site that grabs the second receptor &mdash; a site that did not exist before',
+      'It switches off the T cell&rsquo;s genes',
+      'It converts gp120 into an antibody',
+    ],
+    a: 1,
+    why: 'The coreceptor site is assembled by the shape change, so it only appears on a virus already holding a cell &mdash; which is part of why antibodies against this very conserved target work so poorly.',
+  },
+];
+
+/* ================= state ================= */
+
+function freshState() {
+  return {
+    stage: 1,
+    done: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false },
+    logged: new Set(),
+    s1: { pick: null, ok: false },
+    s2: { placed: {}, wrong: null },
+    s3: { move: null, moveOk: false, energy: null, energyOk: false },
+    s4: { i: 0, solved: [], wrong: null },
+    s5: { step: 0, pick: null, ok: false },
+    s6: { open: null, answered: {}, wrong: {} },
+    s7: { ans: {}, checked: false },
+  };
+}
+let S = freshState();
+
+function logIdea(id) { S.logged.add(id); }
+
+/* ---------------- shared drawing ---------------- */
+
+// A stretch of membrane: two rows of head circles with a pale greasy band between.
+// gaps is a list of [x0, x1] where the membrane is interrupted by a protein.
+function membrane(svg, y, x0, x1, gaps) {
+  gaps = gaps || [];
+  const inGap = x => gaps.some(g => x > g[0] - 7 && x < g[1] + 7);
+  svg.append(h('rect', { x: x0, y: y - 13, width: x1 - x0, height: 26, fill: 'var(--panel-2)' }));
+  for (let x = x0 + 7; x < x1; x += 14) {
+    if (inGap(x)) continue;
+    for (const s of [-1, 1]) {
+      svg.append(h('circle', { cx: x, cy: y + s * 13, r: 5, fill: 'var(--violet-soft)', stroke: 'var(--violet)', 'stroke-width': 1.4 }));
+      svg.append(h('line', { x1: x, y1: y + s * 9, x2: x, y2: y, stroke: 'var(--violet)', 'stroke-width': 1.2, opacity: '.45' }));
+    }
+  }
+  for (const g of gaps) {
+    svg.append(h('rect', { x: g[0] - 7, y: y - 13, width: g[1] - g[0] + 14, height: 26, fill: 'var(--paper)' }));
+  }
+}
+
+/* ================= stage 1 : no way in ================= */
+
+function renderStage1() {
+  const st = S.s1;
+  const svg = h('svg', { viewBox: '0 0 660 260', id: 'scene', role: 'img',
+    'aria-label': 'A synapse: a neuron releasing acetylcholine onto a muscle cell membrane' });
+
+  svg.append(h('text', { x: 14, y: 22, class: 'lab' }, 'A NEUROMUSCULAR JUNCTION'));
+
+  // presynaptic terminal
+  svg.append(h('path', { d: 'M60 36 h420 a26 26 0 0 1 26 26 v44 a26 26 0 0 1 -26 26 h-420 a26 26 0 0 1 -26 -26 v-44 a26 26 0 0 1 26 -26 z',
+    fill: 'var(--violet-soft)', stroke: 'var(--violet)', 'stroke-width': 2 }));
+  svg.append(h('text', { x: 52, y: 62, class: 'lab', style: 'font-size:12.5px' }, 'nerve ending'));
+  svg.append(h('circle', { cx: 180, cy: 84, r: 19, fill: 'var(--panel)', stroke: 'var(--violet)', 'stroke-width': 2 }));
+  svg.append(h('text', { x: 180, y: 112, 'text-anchor': 'middle', class: 'lab', style: 'font-size:11px' }, 'vesicle'));
+  for (const [dx, dy] of [[-6, -5], [5, -6], [0, 2], [7, 5], [-6, 6]]) {
+    svg.append(h('circle', { cx: 180 + dx, cy: 84 + dy, r: 3.2, fill: 'var(--orange-deep)' }));
+  }
+
+  // the cleft and the transmitter in it
+  svg.append(h('text', { x: 500, y: 150, class: 'lab', style: 'font-size:12px' }, 'the gap:'));
+  svg.append(h('text', { x: 500, y: 165, class: 'lab mono', style: 'font-size:12px' }, '20\u201340 nm'));
+  for (const x of [250, 292, 334, 376, 300, 352]) {
+    const y = x > 380 || x === 300 || x === 352 ? 162 : 146;
+    svg.append(h('circle', { cx: x, cy: y, r: 4.6, fill: 'var(--orange-deep)' }));
+  }
+  svg.append(h('text', { x: 92, y: 152, class: 'lab', style: 'font-size:13px;fill:var(--orange-deep)' }, 'acetylcholine'));
+  svg.append(h('text', { x: 92, y: 168, class: 'lab', style: 'font-size:11.5px' }, 'charged \u00b7 water-loving'));
+
+  // postsynaptic membrane
+  const gap = st.ok ? [[300, 360]] : [];
+  membrane(svg, 200, 14, 646, gap);
+  svg.append(h('text', { x: 14, y: 240, class: 'lab', style: 'font-size:12.5px' }, 'muscle cell membrane \u2014 inside is below'));
+
+  if (st.ok) {
+    // the receptor, drawn through the membrane
+    svg.append(h('path', { d: 'M302 174 l-8 -24 h26 l4 12 h16 l4 -12 h26 l-8 24 z',
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    svg.append(h('rect', { x: 302, y: 174, width: 56, height: 52, rx: 4, fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2 }));
+    svg.append(h('text', { x: 330, y: 143, 'text-anchor': 'middle', class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'receptor'));
+    svg.append(h('text', { x: 376, y: 196, class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'outside part: reads the message'));
+    svg.append(h('text', { x: 376, y: 220, class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'inside part: does something about it'));
+  }
+
+  const scene = h('div', { class: 'card scene' }, svg);
+
+  if (!st.ok) {
+    scene.append(h('p', { class: 'meter', style: 'display:inline-block;margin-top:12px',
+      html: 'The transmitter is outside. How does the inside of the muscle cell find out about it?' }));
+    const row = h('div', { class: 'scenebtns' });
+    ROUTES1.forEach(r => row.append(h('button', { class: 'act alt', type: 'button', onclick: () => pick1(r) }, r.lab)));
+    scene.append(row);
+    scene.append(h('p', { class: 'toast', id: 't1' },
+      st.pick ? ROUTES1.find(r => r.id === st.pick).why : ''));
+  } else {
+    scene.append(h('div', { class: 'donebar' },
+      h('span', {}, 'The message is read at the door, and never comes in.'),
+      h('button', { class: 'act', type: 'button', onclick: () => go(2) }, 'Next \u2192')));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  if (!st.ok) {
+    rx.append(h('h3', {}, 'Two words, before you choose'));
+    rx.append(h('p', { html: 'A <b>transmitter</b> &mdash; or a ligand, or a signalling molecule, the words overlap &mdash; is a molecule one cell releases so that another cell will do something. It carries no instructions of its own. The same acetylcholine makes a skeletal muscle contract and makes your heart beat <i>more slowly</i>. The molecule is identical. What differs is the protein it lands on.' }));
+    rx.append(h('p', { html: 'A <b>receptor</b> is that protein: something that binds the messenger and, because it has bound it, changes something else.' }));
+    rx.append(h('p', { class: 'sub' }, 'Which is already a hint about where the answer is.'));
+  } else {
+    rx.append(h('h3', {}, 'Read at the door'));
+    rx.append(h('p', { html: 'The receptor spans the membrane. Its outside face holds the pocket that acetylcholine fits; its inside face is what the rest of the cell notices. The transmitter sits in the pocket for a moment and leaves again unchanged &mdash; then an enzyme in the gap chops it up so the message does not keep repeating itself.' }));
+    rx.append(h('div', { class: 'eq' }, 'message outside  \u2192  protein changes  \u2192  effect inside'));
+    rx.append(h('p', { class: 'sub', html: 'Everything else in this trainer is the middle arrow.' }));
+    const d = h('details', { class: 'fine' }, h('summary', {}, 'Fine print \u2014 one messenger that does get in'));
+    d.append(h('p', { html: 'This answer is about <i>this</i> messenger. Acetylcholine is charged and cannot cross. Some messengers are fat-soluble and cross without help &mdash; and, as you will see in stage 4, their receptors are not on the surface at all. Watch for that; it is a good test of whether the rule you just learned is a rule or a habit.' }));
+    rx.append(d);
+  }
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+function pick1(r) {
+  S.s1.pick = r.id;
+  if (r.ok) { S.s1.ok = true; S.done[1] = true; logIdea('barrier'); }
+  render();
+}
+
+/* ================= stage 2 : who fits ================= */
+
+function pentamer(svg, cx, cy, rad, litSites) {
+  // top view: five subunits round a central pore, two agonist pockets at interfaces
+  for (let i = 0; i < 5; i++) {
+    const a0 = (i * 72 - 90 + 4) * Math.PI / 180, a1 = ((i + 1) * 72 - 90 - 4) * Math.PI / 180;
+    const x0 = cx + rad * Math.cos(a0), y0 = cy + rad * Math.sin(a0);
+    const x1 = cx + rad * Math.cos(a1), y1 = cy + rad * Math.sin(a1);
+    const ix0 = cx + rad * 0.34 * Math.cos(a0), iy0 = cy + rad * 0.34 * Math.sin(a0);
+    const ix1 = cx + rad * 0.34 * Math.cos(a1), iy1 = cy + rad * 0.34 * Math.sin(a1);
+    svg.append(h('path', {
+      d: `M${ix0} ${iy0} L${x0} ${y0} A${rad} ${rad} 0 0 1 ${x1} ${y1} L${ix1} ${iy1} A${rad * 0.34} ${rad * 0.34} 0 0 0 ${ix0} ${iy0} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 1.8, 'stroke-linejoin': 'round',
+    }));
+  }
+  svg.append(h('circle', { cx: cx, cy: cy, r: rad * 0.3, fill: 'var(--paper)', stroke: 'var(--mint-deep)', 'stroke-width': 1.5 }));
+  svg.append(h('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', class: 'lab', style: 'font-size:10.5px' }, 'pore'));
+  // the two pockets sit at two of the five interfaces
+  [0, 2].forEach((k, n) => {
+    const a = (k * 72 - 90) * Math.PI / 180;
+    const px = cx + rad * 0.78 * Math.cos(a), py = cy + rad * 0.78 * Math.sin(a);
+    svg.append(h('circle', { cx: px, cy: py, r: 11,
+      fill: litSites ? 'var(--orange-soft)' : 'var(--panel)',
+      stroke: litSites ? 'var(--orange-deep)' : 'var(--fg-dim)', 'stroke-width': 2 }));
+    if (litSites) svg.append(h('circle', { cx: px, cy: py, r: 4.6, fill: 'var(--orange-deep)' }));
+  });
+}
+
+function renderStage2() {
+  const st = S.s2;
+  const nPlaced = Object.keys(st.placed).length;
+  const svg = h('svg', { viewBox: '0 0 300 240', id: 'scene', role: 'img',
+    'aria-label': 'The receptor seen from outside the cell: five subunits round a central pore, with two pockets' });
+  svg.append(h('text', { x: 10, y: 20, class: 'lab' }, 'SEEN FROM OUTSIDE THE CELL'));
+  pentamer(svg, 150, 118, 86, nPlaced > 0);
+  svg.append(h('text', { x: 150, y: 228, 'text-anchor': 'middle', class: 'lab', style: 'font-size:12px' },
+    'five subunits \u00b7 two pockets, at two of the joins'));
+
+  const scene = h('div', { class: 'card scene' }, svg);
+  scene.append(h('p', { class: 'sub', style: 'font-size:13px',
+    html: 'The pockets are not in the middle of a subunit &mdash; each one is formed <b>between</b> two neighbours, which is why there are two and not five.' }));
+
+  const list = h('section', { class: 'card' },
+    h('h2', {}, 'Sort them', h('span', { class: 'count', id: 'logCount2' }, ' ' + nPlaced + ' / ' + MOLS.length)));
+  MOLS.forEach(m => {
+    const got = st.placed[m.id];
+    const row = h('div', { class: 'q' });
+    row.append(h('p', { class: 'qt', html: m.name + ' <span class="sub" style="font-weight:400">\u00b7 ' + m.sub + '</span>' }));
+    if (got) {
+      const bin = BINS.find(b => b.id === got);
+      row.append(h('div', { class: 'chips' }, h('span', { class: 'chip ' + bin.chip }, bin.lab)));
+      row.append(h('p', { class: 'why', style: 'margin-left:0;color:var(--fg-dim)', html: m.why }));
+    } else {
+      const btns = h('div', { class: 'scenebtns' });
+      BINS.forEach(b => btns.append(h('button', { class: 'act alt', type: 'button',
+        style: 'font-size:13px;padding:8px 12px', onclick: () => place2(m, b) }, b.lab)));
+      row.append(btns);
+      if (st.wrong && st.wrong[0] === m.id) {
+        row.append(h('p', { class: 'toast', style: 'margin-top:8px' }, st.wrong[1]));
+      }
+    }
+    list.append(row);
+  });
+
+  if (S.done[2]) {
+    list.append(h('div', { class: 'donebar' },
+      h('span', {}, 'All five placed.'),
+      h('button', { class: 'act', type: 'button', onclick: () => go(3) }, 'Next \u2192')));
+    list.append(h('div', { class: 'punch', html: 'You have met this before, under another name. A molecule that fits the pocket and does nothing is blocking it &mdash; which at an enzyme you would call a <b>competitive inhibitor</b>. At a receptor it is called an <b>antagonist</b>, and one that fits and does trigger the change is an <b>agonist</b>. Same geometry, different vocabulary. Most medicines are one or the other.' }));
+  }
+  return h('div', { class: 'stagegrid' }, scene, list);
+}
+
+function place2(m, b) {
+  if (b.id === m.ans) {
+    S.s2.placed[m.id] = b.id;
+    S.s2.wrong = null;
+    if (Object.keys(S.s2.placed).length === MOLS.length) { S.done[2] = true; logIdea('fit'); }
+  } else {
+    const hint = b.id === 'ignored'
+      ? 'It does interact with this receptor \u2014 try again.'
+      : (m.ans === 'ignored' ? 'Does this one have any business at an acetylcholine pocket at all?'
+                             : 'It gets into the pocket. The question is what happens next.');
+    S.s2.wrong = [m.id, hint];
+  }
+  render();
+}
+
+/* ================= stage 3 : bind here, open there ================= */
+
+function receptorSide(svg, cx, y, open) {
+  // two halves of the channel seen from the side, tilting apart when open
+  const tilt = open ? 9 : 0;
+  for (const s of [-1, 1]) {
+    svg.append(h('path', {
+      d: `M${cx + s * 14} ${y - 26} L${cx + s * 30} ${y - 26} L${cx + s * (34 + tilt)} ${y + 30} L${cx + s * (16 + tilt)} ${y + 30} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round',
+    }));
+    // the funnel above the membrane, holding the pocket
+    svg.append(h('path', {
+      d: `M${cx + s * 14} ${y - 26} L${cx + s * 30} ${y - 26} L${cx + s * 44} ${y - 88} L${cx + s * 10} ${y - 88} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round',
+    }));
+  }
+}
+
+function renderStage3() {
+  const st = S.s3;
+  const open = st.moveOk;
+  const svg = h('svg', { viewBox: '0 0 660 290', id: 'scene', role: 'img',
+    'aria-label': 'The receptor from the side, with its two pockets above the membrane and its gate inside it' });
+
+  svg.append(h('text', { x: 14, y: 20, class: 'lab' }, 'THE SAME RECEPTOR, FROM THE SIDE'));
+  membrane(svg, 170, 14, 646, [[300, 372]]);
+  svg.append(h('text', { x: 14, y: 206, class: 'lab', style: 'font-size:11.5px' }, 'inside the cell'));
+  svg.append(h('text', { x: 14, y: 140, class: 'lab', style: 'font-size:11.5px' }, 'outside'));
+
+  receptorSide(svg, 336, 170, open);
+
+  // the two pockets with transmitter in them
+  [[300, 96], [372, 96]].forEach(([px, py]) => {
+    svg.append(h('circle', { cx: px, cy: py, r: 12, fill: 'var(--orange-soft)', stroke: 'var(--orange-deep)', 'stroke-width': 2 }));
+    svg.append(h('circle', { cx: px, cy: py, r: 5, fill: 'var(--orange-deep)' }));
+  });
+  svg.append(h('text', { x: 336, y: 74, 'text-anchor': 'middle', class: 'lab', style: 'font-size:12px;fill:var(--orange-deep)' }, 'both pockets full'));
+
+  // the gate
+  if (open) {
+    svg.append(h('path', { d: 'M336 120 L336 164 M329 154 L336 164 L343 154', fill: 'none',
+      stroke: 'var(--mint-deep)', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    svg.append(h('text', { x: 404, y: 228, class: 'lab', style: 'font-size:13px;fill:var(--mint-deep)' }, 'gate open \u2014 ions pour through'));
+    for (const dx of [-4, 4]) {
+      svg.append(h('path', { d: `M${336 + dx} 150 L${336 + dx} 210`, stroke: 'var(--violet)', 'stroke-width': 2, 'stroke-dasharray': '4 5' }));
+    }
+    svg.append(h('text', { x: 300, y: 232, class: 'bl', style: 'font-size:15px;fill:var(--violet)' }, 'Na\u207a'));
+    svg.append(h('text', { x: 348, y: 232, class: 'bl', style: 'font-size:15px;fill:var(--violet)' }, 'Na\u207a'));
+  } else {
+    svg.append(h('line', { x1: 318, y1: 170, x2: 354, y2: 170, stroke: 'var(--pink-deep)', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    svg.append(h('text', { x: 404, y: 228, class: 'lab', style: 'font-size:13px;fill:var(--pink-deep)' }, 'gate shut \u2014 and nothing has touched it'));
+  }
+  svg.append(h('text', { x: 14, y: 272, class: 'lab', style: 'font-size:12px' },
+    'the pockets are out here; the gate is in the middle of the membrane \u2014 nothing reaches from one to the other'));
+
+  const scene = h('div', { class: 'card scene' }, svg);
+
+  if (!st.moveOk) {
+    scene.append(h('p', { class: 'meter', style: 'display:inline-block;margin-top:12px',
+      html: 'Both molecules have landed. What happens now?' }));
+    const row = h('div', { class: 'scenebtns' });
+    MOVE3.forEach(m => row.append(h('button', { class: 'act alt', type: 'button', onclick: () => move3(m) }, m.lab)));
+    scene.append(row);
+    scene.append(h('p', { class: 'toast' }, st.move ? MOVE3.find(m => m.id === st.move).why : ''));
+  } else if (!st.energyOk) {
+    scene.append(h('p', { class: 'meter', style: 'display:inline-block;margin-top:12px',
+      html: 'Second question, and it is the real one: <b>what paid for the movement?</b>' }));
+    const row = h('div', { class: 'scenebtns' });
+    ENERGY3.forEach(m => row.append(h('button', { class: 'act alt', type: 'button', onclick: () => energy3(m) }, m.lab)));
+    scene.append(row);
+    scene.append(h('p', { class: 'toast' }, st.energy ? ENERGY3.find(m => m.id === st.energy).why : ''));
+  } else {
+    scene.append(h('div', { class: 'donebar' },
+      h('span', {}, 'Bound at the top, open in the middle, paid for by the binding.'),
+      h('button', { class: 'act', type: 'button', onclick: () => go(4) }, 'Next \u2192')));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  if (!st.moveOk) {
+    rx.append(h('h3', {}, 'What a protein\u2019s shape is made of'));
+    rx.append(h('p', { html: 'A protein is one long chain folded into a particular arrangement, and <b>that arrangement is the function</b>. Not a metaphor: a receptor does what it does because of where its atoms are.' }));
+    rx.append(h('p', { html: 'Nothing is welded. The arrangement is held by many weak interactions at once &mdash; hydrogen bonds, attractions between opposite charges, and a hydrophobic core keeping greasy side chains away from water. This is the fourth level of protein structure you met in Unit 1, and it is the same hydrogen bonding you met in water and in DNA.' }));
+    rx.append(h('p', { class: 'sub' }, 'Hold on to that while you answer. A structure held together by a crowd of weak bonds is a structure that can be talked into a different arrangement.'));
+  } else {
+    rx.append(h('h3', {}, st.energyOk ? 'The shape change is the signal' : 'It moved. Now: why?'));
+    rx.append(h('p', { html: MOVE3.find(m => m.id === 'shape').why }));
+    if (st.energyOk) {
+      rx.append(h('hr'));
+      rx.append(h('p', { html: ENERGY3.find(m => m.id === 'bind').why }));
+      rx.append(h('div', { class: 'punch', html: 'So the receptor is a protein with <b>two arrangements</b>: one that is most comfortable when the pockets are empty, one that is most comfortable when they are full. The transmitter does not push the gate open. It makes the open arrangement the better bargain, and the protein goes there by itself.' }));
+      const d = h('details', { class: 'fine' }, h('summary', {}, 'Fine print \u2014 it does not stay open'));
+      d.append(h('p', { html: 'Three arrangements, really. A receptor held open does not stay open: with the transmitter still bound it slips into a third, shut arrangement that will not reopen for a while &mdash; <b>desensitisation</b>. It is why a signal that never switches off stops being heard, and why some drugs that look like they should excite a receptor forever end up silencing it.' }));
+      d.append(h('p', { html: 'And the pockets and the gate really are far apart &mdash; on opposite sides of the membrane, with the whole thickness of the protein between them. Nothing the transmitter does reaches the gate. The change travels through the protein, one contact nudging the next. Biologists call this <b>allostery</b>: an event at one site changing the behaviour of another site some distance away. You will meet it again in Unit 1 as non-competitive inhibition, and in Unit 9 in haemoglobin.' }));
+      rx.append(d);
+    } else {
+      rx.append(h('p', { class: 'sub', html: 'Something had to make the second arrangement worth adopting. Where did it come from?' }));
+    }
+  }
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+function move3(m) {
+  S.s3.move = m.id;
+  if (m.ok) { S.s3.moveOk = true; }
+  render();
+}
+function energy3(m) {
+  S.s3.energy = m.id;
+  if (m.ok) { S.s3.energyOk = true; S.done[3] = true; logIdea('switch'); }
+  render();
+}
+
+/* ================= stage 4 : four receptors, one trick ================= */
+
+function drawType(svg, kind, cx, y, state) {
+  // state: 'todo' | 'now' | 'done'
+  const fill = state === 'done' ? 'var(--mint)' : state === 'now' ? 'var(--orange-soft)' : 'var(--panel-2)';
+  const line = state === 'done' ? 'var(--mint-deep)' : state === 'now' ? 'var(--orange-deep)' : 'var(--gray-letter)';
+  if (kind === 'channel') {
+    for (const s of [-1, 1]) {
+      svg.append(h('rect', { x: cx + (s < 0 ? -22 : 6), y: y - 24, width: 16, height: 48, rx: 4,
+        fill: fill, stroke: line, 'stroke-width': 2 }));
+    }
+    if (state === 'done') {
+      svg.append(h('path', { d: `M${cx} ${y - 34} L${cx} ${y + 36}`, stroke: 'var(--violet)', 'stroke-width': 2, 'stroke-dasharray': '4 5' }));
+    }
+  } else if (kind === 'gpcr') {
+    svg.append(h('rect', { x: cx - 20, y: y - 24, width: 40, height: 48, rx: 5, fill: fill, stroke: line, 'stroke-width': 2 }));
+    for (let i = 0; i < 3; i++) {
+      svg.append(h('line', { x1: cx - 13 + i * 13, y1: y - 18, x2: cx - 13 + i * 13, y2: y + 18, stroke: line, 'stroke-width': 1.4, opacity: '.7' }));
+    }
+    svg.append(h('circle', { cx: cx + 2, cy: y + 40, r: 11,
+      fill: state === 'done' ? 'var(--violet-soft)' : 'var(--panel)', stroke: state === 'done' ? 'var(--violet)' : 'var(--gray-letter)', 'stroke-width': 2 }));
+    svg.append(h('text', { x: cx + 2, y: y + 44, 'text-anchor': 'middle', class: 'lab', style: 'font-size:10px' }, 'G'));
+  } else if (kind === 'kinase') {
+    for (const s of [-1, 1]) {
+      svg.append(h('rect', { x: cx + (s < 0 ? -20 : 6), y: y - 24, width: 14, height: 48, rx: 4,
+        fill: fill, stroke: line, 'stroke-width': 2 }));
+      if (state === 'done') {
+        svg.append(h('circle', { cx: cx + s * 13 + (s < 0 ? 0 : -1), cy: y + 36, r: 7, fill: 'var(--violet)', opacity: '.8' }));
+        svg.append(h('text', { x: cx + s * 13 + (s < 0 ? 0 : -1), y: y + 40, 'text-anchor': 'middle', class: 'lab', style: 'font-size:9px;fill:#fff' }, 'P'));
+      }
+    }
+  } else {
+    // intracellular receptor: the messenger crosses, the receptor is inside at the DNA
+    svg.append(h('circle', { cx: cx, cy: y - 34, r: 5, fill: state === 'todo' ? 'var(--gray-letter)' : 'var(--orange-deep)' }));
+    if (state !== 'todo') {
+      svg.append(h('path', { d: `M${cx} ${y - 24} L${cx} ${y + 18}`, stroke: 'var(--orange-deep)', 'stroke-width': 1.8, 'stroke-dasharray': '3 4' }));
+    }
+    svg.append(h('rect', { x: cx - 16, y: y + 24, width: 32, height: 18, rx: 5, fill: fill, stroke: line, 'stroke-width': 2 }));
+    svg.append(h('line', { x1: cx - 28, y1: y + 56, x2: cx + 28, y2: y + 56, stroke: state === 'done' ? 'var(--violet)' : 'var(--gray-letter)', 'stroke-width': 3 }));
+    svg.append(h('text', { x: cx + 32, y: y + 60, class: 'lab', style: 'font-size:10px' }, 'DNA'));
+  }
+}
+
+function renderStage4() {
+  const st = S.s4;
+  const cur = SIGNALS[st.i];
+  const svg = h('svg', { viewBox: '0 0 660 250', id: 'scene', role: 'img',
+    'aria-label': 'Four kinds of receptor in a cell membrane' });
+  svg.append(h('text', { x: 14, y: 20, class: 'lab' }, 'FOUR WAYS TO HEAR A MESSAGE'));
+  membrane(svg, 110, 14, 646, [[118, 170], [288, 330], [448, 486], [600, 616]]);
+
+  const SLOTS = [['channel', 144], ['gpcr', 309], ['kinase', 467], ['nuclear', 596]];
+  SLOTS.forEach(([kind, cx]) => {
+    const solved = st.solved.some(s => SIGNALS.find(g => g.id === s).ans === kind);
+    const isNow = cur && cur.ans === kind && !solved;
+    drawType(svg, kind, cx, 110, solved ? 'done' : (st.wrong === kind ? 'now' : 'todo'));
+    const labs = { channel: 'channel', gpcr: 'G protein', kinase: 'kinase', nuclear: 'inside' };
+    svg.append(h('text', { x: cx, y: 214, 'text-anchor': 'middle', class: 'lab', style: 'font-size:11.5px' }, labs[kind]));
+    void isNow;
+  });
+  svg.append(h('text', { x: 14, y: 240, class: 'lab', style: 'font-size:12px' },
+    st.solved.length + ' of 4 matched'));
+
+  const scene = h('div', { class: 'card scene' }, svg);
+
+  const rx = h('section', { class: 'card rx' });
+  if (cur) {
+    rx.append(h('h3', {}, cur.mol));
+    rx.append(h('p', { class: 'sub' }, cur.where));
+    rx.append(h('p', { html: 'Which kind of receptor hears this one?' }));
+    RTYPES.forEach(t => rx.append(h('div', { style: 'margin:6px 0' },
+      h('button', { class: 'act alt', type: 'button', style: 'font-size:13px;text-align:left', onclick: () => pick4(cur, t) }, t.lab))));
+    if (st.wrong) rx.append(h('p', { class: 'toast' }, 'Not that one. Think about how fast this message has to act, and whether the messenger can get into the cell by itself.'));
+  } else {
+    rx.append(h('h3', {}, 'One trick, four speeds'));
+    rx.append(h('p', { html: 'Four receptors, four timescales, one logic: something binds on the outside, the protein changes shape, and something changes on the inside. The slowest of them takes a hundred thousand times longer than the fastest.' }));
+    rx.append(h('div', { class: 'punch', html: 'And this is not a neuron speciality. Your sense of smell runs on the second kind: humans carry around <b>800</b> G-protein-coupled receptors, and roughly half of them are odour receptors. Taste, vision, blood pressure, mood, inflammation and labour all run through this family &mdash; which is why about <b>a third of all medicines approved by the US regulator act on it</b>: in one 2017 count, 481 drugs at 107 different receptors.' }));
+    rx.append(h('p', { class: 'sub', html: 'The fourth kind takes you straight into another trainer: once a receptor is sitting on DNA deciding what gets read, you are in <a href="https://meridian-one-jet.vercel.app/fliptheswitch.html">Flip the Switch</a>.' }));
+  }
+
+  const tbl = h('section', { class: 'card' }, h('h2', {}, 'What you have matched'));
+  const t = h('table', { class: 'logtable' });
+  st.solved.forEach(id => {
+    const g = SIGNALS.find(x => x.id === id);
+    t.append(h('tr', { class: 'on' },
+      h('td', { class: 'nm' }, h('span', { class: 'dot' }), g.mol),
+      h('td', { class: 'eqc' }, g.speed),
+      h('td', { style: 'color:var(--fg-dim)', html: g.what })));
+  });
+  if (!st.solved.length) t.append(h('tr', {}, h('td', { style: 'color:var(--fg-dim)' }, 'Nothing yet.')));
+  tbl.append(t);
+  if (S.done[4]) {
+    tbl.append(h('div', { class: 'donebar' },
+      h('span', {}, 'Milliseconds to hours, all the same idea.'),
+      h('button', { class: 'act', type: 'button', onclick: () => go(5) }, 'Next \u2192')));
+  }
+
+  return h('div', {}, h('div', { class: 'stagegrid' }, scene, rx), h('div', { style: 'margin-top:20px' }, tbl));
+}
+
+function pick4(sig, t) {
+  if (t.id === sig.ans) {
+    S.s4.solved.push(sig.id);
+    S.s4.wrong = null;
+    S.s4.i++;
+    if (S.s4.solved.length === SIGNALS.length) { S.done[4] = true; logIdea('universal'); }
+  } else {
+    S.s4.wrong = t.id;
+  }
+  render();
+}
+
+/* ================= stage 5 : a shape worth a prize ================= */
+
+function renderStage5() {
+  const st = S.s5;
+  const last = st.step >= STEPS5.length - 1;
+  const s = STEPS5[st.step];
+
+  const scene = h('section', { class: 'card' });
+  scene.append(h('h2', {}, 'Sixty years of one question'));
+  const chips = h('div', { class: 'chips' });
+  STEPS5.forEach((x, i) => chips.append(h('span', {
+    class: 'chip ' + (i === st.step ? 'vio' : i < st.step ? 'hyd' : 'plain'),
+  }, x.yr)));
+  scene.append(chips);
+  scene.append(h('p', { class: 'bignum', style: 'margin:10px 0 0' }, s.yr));
+  scene.append(h('h3', { style: 'margin:2px 0 6px;font-size:17px;font-weight:700' }, s.hd));
+  scene.append(h('p', { html: s.txt }));
+  if (!last) {
+    scene.append(h('div', { class: 'scenebtns' },
+      h('button', { class: 'act', type: 'button', onclick: () => { S.s5.step++; render(); } }, 'Next \u2192'),
+      st.step > 0 ? h('button', { class: 'act alt', type: 'button', onclick: () => { S.s5.step--; render(); } }, '\u2190 Back') : null,
+      h('span', { class: 'meter' }, h('b', {}, String(st.step + 1)), ' / ' + STEPS5.length)));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  if (!last) {
+    rx.append(h('h3', {}, 'Why this is in a receptor trainer'));
+    rx.append(h('p', { html: 'Because a receptor is nothing but a shape that changes, and for sixty years the hard part was getting <i>any</i> shape at all. A structure was a career&rsquo;s work; now it is an afternoon.' }));
+    rx.append(h('p', { class: 'sub' }, 'Walk the timeline, then answer one question about it.'));
+  } else if (!st.ok) {
+    rx.append(h('h3', {}, 'One question'));
+    rx.append(h('p', { html: 'You want to understand how the acetylcholine receptor in stage 3 works. <b>How many structures do you need?</b>' }));
+    HOWMANY5.forEach(o => rx.append(h('div', { style: 'margin:6px 0' },
+      h('button', { class: 'act alt', type: 'button', style: 'font-size:13px;text-align:left', html: o.lab, onclick: () => pick5(o) }))));
+    if (st.pick) rx.append(h('p', { class: 'toast', html: HOWMANY5.find(o => o.id === st.pick).why }));
+  } else {
+    rx.append(h('h3', {}, 'The triumph, and the shape of its blind spot'));
+    rx.append(h('p', { html: HOWMANY5.find(o => o.id === 'two').why }));
+    rx.append(h('hr'));
+    rx.append(h('p', { html: 'A prediction gives you <b>one</b> structure per sequence. For the G-protein-coupled receptors &mdash; the family a third of all medicines act on &mdash; which one you are handed depends on the family: the models come out looking like the resting state for some classes and the active state for others, and not both. For the receptors that work at the DNA, the predictions tend to give a single state as well, and to under-call the size of the pocket the hormone has to fit into. Teams now coax two states out of the method by feeding it templates chosen on purpose, and get both &mdash; but that is a workaround built on top, not what the method does by itself.' }));
+    rx.append(h('div', { class: 'punch', html: 'Hold both of these at once. Predicting a protein&rsquo;s shape from its sequence is a fifty-year problem solved, and it deserved the prize. And a receptor&rsquo;s whole job is to have more than one shape, so one structure is the beginning of the question rather than the answer. <b>Neither sentence weakens the other.</b> The gap between them is where a good deal of the next decade of this field is going to happen.' }));
+    const d = h('details', { class: 'fine' }, h('summary', {}, 'Fine print \u2014 what &ldquo;accuracy&rdquo; meant in the competition'));
+    d.append(h('p', { html: 'The CASP figures are a score for how closely the predicted positions of atoms match the measured ones, averaged over the targets of that round. &ldquo;About 40%&rdquo; does not mean four atoms in ten were right; it means the predictions were, on average, well short of what counted as a solved structure. The 2020 result was striking because for most targets the prediction was as close to the experiment as two experiments usually are to each other.' }));
+    d.append(h('p', { html: 'Worth asking in class: a competition is itself a measuring instrument. What does CASP measure well, and what could a method do brilliantly in CASP while still leaving a biologist stuck? The answer you have just given &mdash; a single state per sequence &mdash; is one of them.' }));
+    rx.append(d);
+    rx.append(h('div', { class: 'donebar' },
+      h('span', {}, 'One structure is a photograph. A receptor is a mechanism.'),
+      h('button', { class: 'act', type: 'button', onclick: () => go(6) }, 'Next \u2192')));
+  }
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+function pick5(o) {
+  S.s5.pick = o.id;
+  if (o.ok) { S.s5.ok = true; S.done[5] = true; logIdea('twostates'); }
+  render();
+}
+
+/* ================= stage 6 : the other side changes too ================= */
+
+function renderStage6() {
+  const st = S.s6;
+  const c = st.open ? CASES6.find(x => x.id === st.open) : null;
+  const answered = c && st.answered[c.id];
+
+  const panel = h('section', { class: 'card' });
+  panel.append(h('h2', {}, 'Three cases', h('span', { class: 'count' }, ' ' + Object.keys(st.answered).length + ' / 3')));
+  const tabs = h('div', { class: 'scenebtns' });
+  CASES6.forEach(x => tabs.append(h('button', {
+    class: 'act' + (st.open === x.id ? '' : ' alt'), type: 'button',
+    onclick: () => { S.s6.open = x.id; render(); },
+  }, x.tab, st.answered[x.id] ? ' \u2713' : '')));
+  panel.append(tabs);
+
+  if (!c) {
+    panel.append(h('p', { style: 'margin-top:14px', html: 'So far the receptor has been the one changing shape. But a handshake has two hands. Pick a case.' }));
+    panel.append(h('p', { class: 'sub', html: 'One is a virus using a receptor of yours. One is your own defence. One is a protein that got its shape wrong in the first place.' }));
+  } else {
+    panel.append(h('h3', { style: 'margin:14px 0 6px;font-size:17px;font-weight:700' }, c.hd));
+    panel.append(h('p', { html: c.story }));
+    if (!answered) {
+      panel.append(h('p', { class: 'meter', style: 'display:inline-block', html: c.q }));
+      c.opts.forEach(o => panel.append(h('div', { style: 'margin:6px 0' },
+        h('button', { class: 'act alt', type: 'button', style: 'font-size:13px;text-align:left', html: o.lab, onclick: () => pick6(c, o) }))));
+      if (st.wrong[c.id]) panel.append(h('p', { class: 'toast' }, st.wrong[c.id]));
+    } else {
+      panel.append(h('div', { class: 'chips' }, h('span', { class: 'chip hyd' }, c.key)));
+      panel.append(h('p', { html: c.why }));
+    }
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  if (!c) {
+    rx.append(h('h3', {}, 'The same move, used three ways'));
+    rx.append(h('p', { html: 'Changing shape on binding is not a receptor privilege. It is what proteins do, and once you can see it you start finding it everywhere &mdash; including in places where it is being used <i>against</i> a body rather than by one.' }));
+    rx.append(h('p', { class: 'sub' }, 'Each case asks you one question. Answer all three.'));
+  } else if (answered) {
+    rx.append(h('h3', {}, 'Worth noticing'));
+    rx.append(h('p', { html: c.extra }));
+    if (S.done[6]) {
+      rx.append(h('div', { class: 'punch', html: 'Three uses of one move: a virus builds a site that did not exist, an antibody tidies itself around its target, a chaperone gives a mis-made protein somewhere private to try again. In every one of them the interesting object is not a shape but <b>a change of shape</b>.' }));
+      rx.append(h('div', { class: 'donebar' },
+        h('span', {}, 'All three.'),
+        h('button', { class: 'act', type: 'button', onclick: () => go(7) }, 'Quiz \u2192')));
+    } else {
+      rx.append(h('p', { class: 'sub' }, 'Take another case.'));
+    }
+  } else {
+    rx.append(h('h3', {}, c.hd));
+    rx.append(h('p', { class: 'sub', html: 'Read the case on the left, then answer. There is a reason this one is here.' }));
+  }
+  return h('div', { class: 'stagegrid' }, panel, rx);
+}
+
+function pick6(c, o) {
+  if (o.ok) {
+    S.s6.answered[c.id] = true;
+    delete S.s6.wrong[c.id];
+    if (Object.keys(S.s6.answered).length === CASES6.length) { S.done[6] = true; logIdea('bothsides'); }
+  } else {
+    S.s6.wrong[c.id] = 'Not that. Read the case again \u2014 the answer is about what the shape change makes possible.';
+  }
+  render();
+}
+
+/* ================= stage 7 : quiz ================= */
+
+function renderStage7() {
+  const st = S.s7;
+  const card = h('section', { class: 'card' }, h('h2', {}, 'Quiz'));
+  QUIZ.forEach((q, qi) => {
+    const picked = st.ans[qi];
+    const right = picked === q.a;
+    const box = h('div', { class: 'q' + (st.checked ? (right ? ' right' : ' wrong') : '') });
+    box.append(h('p', { class: 'qt', html: `${qi + 1}. ${q.q}` }));
+    q.opts.forEach((o, oi) => {
+      const lab = h('label', {});
+      lab.append(h('input', {
+        type: 'radio', name: 'q' + qi, checked: picked === oi, disabled: st.checked,
+        onchange: () => { S.s7.ans[qi] = oi; },
+      }));
+      lab.append(h('span', { html: o }));
+      box.append(lab);
+    });
+    if (st.checked) box.append(h('p', { class: 'why', html: (right ? '\u2713 ' : '\u2717 ') + q.why }));
+    card.append(box);
+  });
+
+  if (!st.checked) {
+    card.append(h('button', { class: 'act', type: 'button', onclick: check7 }, 'Check my answers'));
+  } else {
+    const score = QUIZ.filter((q, i) => st.ans[i] === q.a).length;
+    const band = h('div', { class: 'scoreband' });
+    band.append(h('span', {}, `${score} / ${QUIZ.length}. `));
+    if (score === QUIZ.length) {
+      band.append(h('span', {}, kidSignedIn()
+        ? '\ud83c\udfc5 Saved to your Science Map!'
+        : 'All six. Open this from your Science Map link to have it recorded.'));
+    } else {
+      band.append(h('span', {}, 'Read the explanations and try again.'));
+      band.append(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'act', type: 'button', onclick: () => { S.s7 = { ans: {}, checked: false }; render(); } }, 'Try again')));
+    }
+    card.append(band);
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'Where this leaves you'));
+  rx.append(h('p', { html: 'A receptor is not a hole that a messenger falls into. It is a protein with more than one comfortable arrangement, which the arrival of a messenger tips from one into another &mdash; and that tipping is the message. Everything else, from a muscle twitch to a steroid changing which genes you read over the next six hours, is a variation on it.' }));
+  rx.append(h('p', { html: 'And that is why 2024 is both a landmark and an unfinished sentence: we can now be told the shape. We still have to work out the <b>change</b>.' }));
+  rx.append(h('p', { class: 'sub', html: 'Next door: <a href="https://meridian-one-jet.vercel.app/makebreak.html">Make and Break</a> (the bonds that hold a shape together), <a href="https://meridian-one-jet.vercel.app/fliptheswitch.html">Flip the Switch</a> (what happens once a receptor reaches the DNA), <a href="https://meridian-one-jet.vercel.app/buildtheprotein.html">Build the Protein</a> (where the sequence came from).' }));
+  return h('div', { class: 'stagegrid' }, card, rx);
+}
+
+function check7() {
+  S.s7.checked = true;
+  const score = QUIZ.filter((q, i) => S.s7.ans[i] === q.a).length;
+  const wrong = QUIZ.map((q, i) => (S.s7.ans[i] === q.a ? null : i + 1)).filter(Boolean);
+  reportQuiz(score, QUIZ.length, wrong);
+  if (score === QUIZ.length) { S.done[7] = true; awardTrainer(); }
+  render();
+}
+/* ================= shell ================= */
+
+function go(n) { S.stage = n; render(); window.scrollTo({ top: 0 }); }
+
+function renderSeg() {
+  $('#segStages').replaceChildren(...STAGE_META.map(m =>
+    h('button', { type: 'button', 'aria-pressed': String(S.stage === m.n), onclick: () => go(m.n) },
+      m.n === STAGE_META.length ? `${m.label} ` : `${m.n} · ${m.label} `, S.done[m.n] ? h('span', { class: 'tick' }, ' ✓') : null)));
+}
+function renderLog() {
+  $('#logTable').replaceChildren(...LOG.map(r => h('tr', { class: S.logged.has(r.id) ? 'on' : 'off' },
+    h('td', { class: 'nm' }, h('span', { class: 'dot' }), r.name),
+    h('td', { style: 'color:var(--fg-dim)' }, r.note))));
+  $('#logCount').textContent = `${S.logged.size} / ${LOG.length}`;
+  $('#logDone').hidden = S.logged.size < LOG.length;
+}
+
+const STAGE_RENDER = { 1: renderStage1, 2: renderStage2, 3: renderStage3, 4: renderStage4,
+                       5: renderStage5, 6: renderStage6, 7: renderStage7 };
+function render() {
+  renderSeg();
+  $('#stageNote').innerHTML = NOTES[S.stage];
+  $('#stageHost').replaceChildren(STAGE_RENDER[S.stage]());
+  renderLog();
+}
+$('#btnReset').addEventListener('click', () => { S = freshState(); render(); });
+
+/* progress hooks: report to the Science Map backend. Primary transport
+   is fetch WITHOUT cookies (dodges Google multi-account redirects);
+   script-tag JSONP is the fallback. */
+const PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec';
+function __pSend(params) {
+  const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') + '&t=' + Date.now();
+  fetch(PROGRESS_URL + '?' + q, { credentials: 'omit', redirect: 'follow' }).catch(() => {
+    const fn = '__ps' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    window[fn] = () => { delete window[fn]; s.remove(); };
+    s.onerror = () => { delete window[fn]; s.remove(); };
+    s.src = PROGRESS_URL + '?' + q + '&callback=' + fn;
+    document.head.appendChild(s);
+    setTimeout(() => { if (window[fn]) { delete window[fn]; s.remove(); } }, 15000);
+  });
+}
+function __kid() {
+  try { return JSON.parse(localStorage.getItem('meridian-kid') || 'null'); } catch (e) { return null; }
+}
+function kidSignedIn() { return !!__kid(); }
+let __awardSent = false;
+function awardTrainer() {
+  if (__awardSent) return;
+  const kid = __kid();
+  if (!kid) return;
+  __awardSent = true;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'trainer', id: 'changetheshape' });
+}
+function reportQuiz(score, total, wrong) {
+  const kid = __kid();
+  if (!kid) return;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'quiz',
+    id: 'changetheshape:' + score + '/' + total + ':' + (wrong.length ? wrong.join(',') : 'ok') });
+}
+
+window.__S = () => S;
+render();
+
+
+</script>
+</body>
+</html>
