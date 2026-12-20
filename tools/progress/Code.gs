@@ -10,14 +10,16 @@
  *                    на одной цели. Пишут три стороны: тренажёры (сами), ученик (кнопка
  *                    на узле карты), учитель (строка руками: Student, Goal, Status).
  *   Completed 15–18 — таблица по образцу mastery sheet: строки = цели, столбцы = ученики,
- *                    в ячейке — что выполнено и когда. Собирается из Checks сама;
- *                    руками её не править.
+ *                    в ячейке — что выполнено и когда. Собирается из Checks сама.
+ *                    Учитель пишет в ней только в колонку Taught? (yes / now / no):
+ *                    это слово сильнее подсчёта и решает, что карта покажет классу
+ *                    как пройденное и как текущее. Остальные колонки руками не править.
  *   Tasks 15–18    — копия списка заданий карты (каталог), для справки и на случай,
  *                    когда сайт недоступен.
  *   Events, State, Quiz log, Quiz stats — как в версии 1 (ачивки и квизы тренажёров).
  *
  * API (Web app, Execute as: Me, Access: Anyone). Всё поддерживает &callback=fn (JSONP).
- *   GET ?mode=ping                                   → {ok, v:2}
+ *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-20'}
  *   Личная ссылка (ключ ученика):
  *   GET ?key=K&map=15-18                             → {ok, name, code, keys, checks:[…]}
  *   GET ?key=K&map=15-18&action=done&goal=U3.K1&task=T[&link=https://…]
@@ -26,14 +28,21 @@
  *   GET ?name=Ira&code=7342                          → {ok, name, keys}
  *   GET ?name=..&code=..&action=mark&type=trainer&id=copycode
  *   POST text/plain JSON {name, code, type, id}
- *   Без входа, без имён:
- *   GET ?action=class&map=15-18                      → {ok, students, goals:{U3.K1: 2, …}}
+ *   Без входа; в ответе только коды целей — ни имён, ни чисел:
+ *   GET ?action=class&map=15-18                      → {ok, covered:['U1.K1', …], now:['U3.K1', …]}
  *
  * Статусы задания: planned (назначено) → done (выполнено: тренажёр или ученик)
  *                  → checked (проверено учителем) | redo (переделать).
+ *
+ * Где класс (слой «пройдено / сейчас / впереди» на карте), по каждой цели:
+ *   covered — задание по цели выполнено не меньше чем у половины группы;
+ *   now     — задание назначено или выполнено меньше чем у половины;
+ *   иначе цель впереди. Слово учителя в колонке Taught? сильнее этого подсчёта.
  */
 
 const V = 2;
+/* Какая редакция этого файла установлена: её называет ?mode=ping. */
+const REV = '2026-12-20';
 const TYPES = ['trainer', 'trail', 'step', 'open', 'quiz'];
 
 const SITE = 'https://meridian-one-jet.vercel.app/';
@@ -53,6 +62,17 @@ const STUDENT_HEAD = ['Name', 'Code', 'Key', 'Group', 'Link'];
 const CHECK_HEAD = ['When', 'Student', 'Map', 'Goal', 'Way', 'Task', 'Status', 'Score', 'Link', 'Handed in', 'Note', 'By', 'Task id'];
 const C = { when: 0, student: 1, map: 2, goal: 3, way: 4, task: 5, status: 6, score: 7, link: 8, work: 9, note: 10, by: 11, id: 12 };
 const TASK_HEAD = ['Goal', 'Unit', 'Unit name', 'Strand', 'Name', 'Formal', 'Way', 'Who records', 'Task id', 'Task', 'Link', 'Mastery row'];
+/* “Completed”: the columns before the students. Taught? is the only one the teacher writes in. */
+const DONE_HEAD = ['Goal', 'Unit', 'Strand', 'Name', 'Mastery row', 'Done by', 'Taught?', 'On the map'];
+const TAUGHT = 6;
+const TAUGHT_LIST = ['yes', 'now', 'no'];
+/* What the teacher may write there, in English or in Russian. Anything else is ignored. */
+const TAUGHT_WORDS = {
+  'yes': 'covered', 'y': 'covered', 'да': 'covered', 'covered': 'covered', 'taught': 'covered', 'done': 'covered',
+  'пройдено': 'covered', 'true': 'covered', '+': 'covered', '✓': 'covered',
+  'now': 'now', 'сейчас': 'now',
+  'no': 'ahead', 'n': 'ahead', 'нет': 'ahead', 'ahead': 'ahead', 'впереди': 'ahead'
+};
 
 const GOAL_RE = /^U\d{1,2}\.[KAC]\d{1,2}$/;
 const TASK_RE = /^[A-Za-z0-9_:.\-]{1,48}$/;
@@ -64,7 +84,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   const cb = sanitizeCb_(p.callback);
   try {
-    if (p.mode === 'ping') return out_({ ok: true, v: V }, cb);
+    if (p.mode === 'ping') return out_({ ok: true, v: V, rev: REV }, cb);
     if (p.action === 'class') return out_(classView_(mapId_(p.map)), cb);
     if (p.key) {
       const who = authKey_(p.key);
@@ -106,13 +126,19 @@ function onOpen() {
   ]);
 }
 
-/* Учитель вписал или поправил строку в Checks: дозаполнить её и пересобрать таблицу. */
+/* Учитель вписал или поправил строку в Checks: дозаполнить её и пересобрать таблицу.
+   Учитель поставил слово в Taught? (лист Completed): пересчитать, что карта покажет классу. */
 function onEdit(e) {
   try {
     const sh = e && e.range ? e.range.getSheet() : null;
-    if (!sh || sh.getName() !== 'Checks') return;
-    const maps = fillChecks_();
-    Object.keys(MAPS).forEach(function (m) { if (maps[m] || !Object.keys(maps).length) rebuildCompleted_(m); });
+    if (!sh) return;
+    const name = sh.getName();
+    if (name === 'Checks') {
+      const maps = fillChecks_();
+      Object.keys(MAPS).forEach(function (m) { if (maps[m] || !Object.keys(maps).length) rebuildCompleted_(m); });
+      return;
+    }
+    Object.keys(MAPS).forEach(function (m) { if (name === completedName_(m)) rebuildCompleted_(m); });
   } catch (err) { /* таблица остаётся как есть; пункт меню Rebuild соберёт заново */ }
 }
 
@@ -149,6 +175,7 @@ function makeLinks() {
     if (String(vals[i][col.link] || '') !== link) sh.getRange(i + 1, col.link + 1).setValue(link);
   }
   checksSheet_();
+  Object.keys(MAPS).forEach(safeRebuild_);          // “Completed” gets a column for every student of the group at once
   SpreadsheetApp.getActive().toast(
     made + ' new link(s).' + (noGroup ? ' ' + noGroup + ' student(s) have no Group: write 15-18 in the Group column for students of that map, then run this again.' : ''),
     'Science Map', 12);
@@ -546,9 +573,23 @@ function fillChecks_() {
 
 /* ---------- the catalogue of tasks (built together with the map) ---------- */
 
+/* The script cache; where it cannot be used, a stand-in that remembers nothing, so the script goes on without it. */
+function cache_() {
+  const none = { get: function () { return null; }, put: function () {}, remove: function () {} };
+  try {
+    const c = CacheService.getScriptCache();
+    if (!c) return none;
+    return {
+      get: function (k) { try { return c.get(k); } catch (err) { return null; } },
+      put: function (k, v, ttl) { try { c.put(k, v, ttl); } catch (err) {} },
+      remove: function (k) { try { c.remove(k); } catch (err) {} }
+    };
+  } catch (err) { return none; }
+}
+
 function catalog_(map, fresh) {
   if (!MAPS[map]) return null;
-  const cache = CacheService.getScriptCache();
+  const cache = cache_();
   const ck = 'cat2:' + map;
   if (!fresh) {
     const hit = cache.get(ck);
@@ -556,12 +597,12 @@ function catalog_(map, fresh) {
   }
   let cat = fetchCatalog_(map);
   if (cat) {
-    try { cache.put(ck, JSON.stringify(cat), 600); } catch (err) {}
+    cache.put(ck, JSON.stringify(cat), 600);
     try { mirrorCatalog_(map, cat); } catch (err) {}
     return cat;
   }
   cat = readMirror_(map);
-  if (cat) { try { cache.put(ck, JSON.stringify(cat), 120); } catch (err) {} }
+  if (cat) cache.put(ck, JSON.stringify(cat), 120);
   return cat;
 }
 
@@ -651,67 +692,159 @@ function cellLine_(r, tz) {
   return s;
 }
 
+/* Checks этой карты: последняя строка каждого задания — по цели и ученику (cell),
+   и по цели — сколько учеников группы что-то выполнили и ждёт ли кого-то задание (goal). */
+function tally_(map, studs) {
+  const inGroup = {};
+  studs.forEach(function (s) { inGroup[s.name.toLowerCase()] = true; });
+  const cell = {}, goal = {};
+  readChecks_().forEach(function (r) {
+    if (r.map !== map || !r.goal || !r.id) return;
+    const who = r.student.toLowerCase(), k = r.goal + '|' + who;
+    if (!cell[k]) cell[k] = { goal: r.goal, who: who, order: [], last: {} };
+    if (!(r.id in cell[k].last)) cell[k].order.push(r.id);
+    cell[k].last[r.id] = r;
+  });
+  Object.keys(cell).forEach(function (k) {
+    const c = cell[k];
+    if (!inGroup[c.who]) return;
+    const g = goal[c.goal] || (goal[c.goal] = { done: 0, open: false });
+    const has = function (a, b) { return c.order.some(function (id) { const st = c.last[id].status; return st === a || st === b; }); };
+    if (has('done', 'checked')) g.done++;
+    else if (has('planned', 'redo')) g.open = true;
+  });
+  return { cell: cell, goal: goal };
+}
+
+/* Колонка Taught? как она есть в листе: где стоит, в каком порядке идут цели, что вписал учитель. */
+function readTaught_(sh) {
+  const out = { col: -1, heading: true, order: [], raw: {}, marks: {} };
+  const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 1 || lastCol < 1) return out;
+  const head = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  out.col = head.indexOf('taught?');
+  /* the heading was wiped or renamed, but the column is where it belongs (its neighbour says so): it is still hers */
+  if (out.col < 0 && head[TAUGHT + 1] === DONE_HEAD[TAUGHT + 1].toLowerCase()) { out.col = TAUGHT; out.heading = false; }
+  if (lastRow < 2) return out;
+  const ids = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+  const vals = out.col < 0 ? null : sh.getRange(2, out.col + 1, lastRow - 1, 1).getValues();
+  ids.forEach(function (row, i) {
+    const id = String(row[0] === null || row[0] === undefined ? '' : row[0]).trim();
+    out.order.push(id);
+    if (!id || !vals) return;
+    const v = vals[i][0];
+    if (v === '' || v === null || v === undefined) return;
+    out.raw[id] = v;
+    const word = TAUGHT_WORDS[String(v).trim().toLowerCase()];
+    if (word) out.marks[id] = word;
+  });
+  return out;
+}
+
+/* Где класс: 'covered' | 'now' | '' по каждой цели каталога. Слово учителя сильнее подсчёта. */
+function classStates_(cat, n, goalTally, marks) {
+  const half = Math.ceil(n / 2), out = {};
+  cat.goals.forEach(function (g) {
+    const t = goalTally[g.id] || { done: 0, open: false };
+    let s = (t.done > 0 && t.done >= half) ? 'covered' : (t.done > 0 || t.open) ? 'now' : '';
+    const m = marks[g.id];
+    if (m) s = m === 'ahead' ? '' : m;
+    out[g.id] = s;
+  });
+  return out;
+}
+
+/* То, что получает карта: только коды целей. */
+function classPublic_(map, states) {
+  const covered = [], now = [];
+  Object.keys(states).forEach(function (g) {
+    if (states[g] === 'covered') covered.push(g); else if (states[g] === 'now') now.push(g);
+  });
+  return { ok: true, v: V, map: map, covered: covered, now: now };
+}
+function classKey_(map) { return 'class2:' + map; }
+
 function rebuildCompleted_(map) {
   const cat = catalog_(map, false);
   if (!cat) return;
   const studs = studentsOf_(map);
   const tz = Session.getScriptTimeZone();
-  const cell = {};                       // goal|student → {task id → last row}, in sheet order
-  readChecks_().forEach(function (r) {
-    if (r.map !== map || !r.goal || !r.id) return;
-    const k = r.goal + '|' + r.student.toLowerCase();
-    if (!cell[k]) cell[k] = { order: [], last: {} };
-    if (!(r.id in cell[k].last)) cell[k].order.push(r.id);
-    cell[k].last[r.id] = r;
-  });
-  const head = ['Goal', 'Unit', 'Strand', 'Name', 'Mastery row', 'Done by'].concat(studs.map(function (s) { return s.name; }));
+  const t = tally_(map, studs);
+  const sh = sheet_(completedName_(map), DONE_HEAD);
+  const old = readTaught_(sh);
+  const states = classStates_(cat, studs.length, t.goal, old.marks);
+  const head = DONE_HEAD.concat(studs.map(function (s) { return s.name; }));
   const rows = [head];
   cat.goals.forEach(function (g) {
-    let doneBy = 0;
     const cells = studs.map(function (s) {
-      const c = cell[g.id + '|' + s.name.toLowerCase()];
-      if (!c) return '';
-      const lines = c.order.map(function (id) { return cellLine_(c.last[id], tz); });
-      if (c.order.some(function (id) { const st = c.last[id].status; return st === 'done' || st === 'checked'; })) doneBy++;
-      return lines.join('\n');
+      const c = t.cell[g.id + '|' + s.name.toLowerCase()];
+      return c ? c.order.map(function (id) { return cellLine_(c.last[id], tz); }).join('\n') : '';
     });
+    const doneBy = t.goal[g.id] ? t.goal[g.id].done : 0;
     rows.push([g.id, 'U' + g.unit + ' · ' + g.unitName, g.strand, g.label + ' — ' + g.formal, g.row || '',
-               studs.length ? doneBy + ' of ' + studs.length : ''].concat(cells));
+               studs.length ? doneBy + ' of ' + studs.length : '',
+               old.raw[g.id] === undefined ? '' : old.raw[g.id], states[g.id]].concat(cells));
   });
-  const fresh = !ss_().getSheetByName(completedName_(map));
-  const sh = sheet_(completedName_(map), head);
-  if (sh.getMaxColumns() < head.length) sh.insertColumnsAfter(sh.getMaxColumns(), head.length - sh.getMaxColumns());
-  sh.clearContents();
-  sh.getRange(1, 1, rows.length, head.length).setValues(rows);
+  const width = head.length, had = sh.getLastColumn();
+  if (sh.getMaxColumns() < width) sh.insertColumnsAfter(sh.getMaxColumns(), width - sh.getMaxColumns());
+  /* The usual case: the sheet already has these goals in this order. Then everything is written
+     around the Taught? column and that column is never touched, so a word the teacher is typing
+     while a student hands something in cannot be lost. Otherwise (the first build, a changed list
+     of goals, a sorted sheet) the table is written whole and her words go back by goal code. */
+  const inPlace = old.col === TAUGHT && old.order.length === cat.goals.length &&
+    cat.goals.every(function (g, i) { return old.order[i] === g.id; });
+  if (inPlace) {
+    if (!old.heading) sh.getRange(1, TAUGHT + 1).setValue(DONE_HEAD[TAUGHT]);
+    sh.getRange(1, 1, rows.length, TAUGHT).setValues(rows.map(function (r) { return r.slice(0, TAUGHT); }));
+    sh.getRange(1, TAUGHT + 2, rows.length, width - TAUGHT - 1).setValues(rows.map(function (r) { return r.slice(TAUGHT + 1); }));
+    const lastCol = sh.getLastColumn();                       // a student who left the group leaves no column behind
+    if (lastCol > width) sh.getRange(1, width + 1, Math.max(sh.getLastRow(), 1), lastCol - width).clearContent();
+  } else {
+    sh.clearContents();
+    sh.getRange(1, 1, rows.length, width).setValues(rows);
+  }
+  cache_().put(classKey_(map), JSON.stringify(classPublic_(map, states)), 600);
   try {
-    sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+    sh.getRange(1, 1, 1, width).setFontWeight('bold');
     sh.getRange(1, 1).setNote('Built from the Checks sheet after every change: edit Checks, not this table.\n' +
+      'The one column that is yours here is Taught?.\n' +
       '✓ done (trainer or student) · ✓✓ checked by the teacher · ○ planned · ↻ redo.\n' +
       'Only students whose Group is ' + map + ' are shown.');
-    if (fresh) {
+    sh.getRange(1, TAUGHT + 1).setNote('The only column of this table you fill in. It decides what the map shows the class.\n' +
+      'Empty: the script decides. A goal is covered when at least half of the group has done a task on it; ' +
+      'it is “now” when a task is planned, or fewer than half have done one.\n' +
+      'yes: the class has covered this goal (use it for everything taught before this table existed).\n' +
+      'now: the class is working on it.\n' +
+      'no: keep it as “ahead”, whatever the count says.\n' +
+      'The next column shows the result. Do not rename or move this column.');
+    sh.getRange(1, TAUGHT + 2).setNote('What the map shows the class for this goal: covered, now, or nothing (still ahead).');
+    if (!inPlace) {
       sh.setFrozenRows(1); sh.setFrozenColumns(1);
       sh.setColumnWidth(2, 190); sh.setColumnWidth(4, 260);
-      for (let c = 7; c <= Math.max(head.length, 7); c++) sh.setColumnWidth(c, 230);
+      sh.setColumnWidth(TAUGHT + 1, 80); sh.setColumnWidth(TAUGHT + 2, 90);
+      sh.getRange(2, TAUGHT + 1, Math.max(rows.length - 1, 1), 1)
+        .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(TAUGHT_LIST, true).setAllowInvalid(true).build())
+        .setBackground('#FFF8DC');
     }
-    sh.getRange(2, 1, rows.length - 1, head.length).setWrap(true).setVerticalAlignment('top');
+    /* a column that was not there before belongs to a new student: wide enough for a line of text.
+       Widths the teacher has set herself are left alone. */
+    for (let c = Math.max(had, DONE_HEAD.length) + 1; c <= width; c++) sh.setColumnWidth(c, 230);
+    sh.getRange(2, 1, rows.length - 1, width).setWrap(true).setVerticalAlignment('top');
   } catch (err) { /* оформление не обязательно */ }
 }
 
-/* Для слоя «где сейчас класс»: сколько учеников выполнили хоть что-то по цели. Без имён. */
+/* Для слоя «пройдено / сейчас / впереди» на карте. Открыт всем, поэтому в ответе только коды целей. */
 function classView_(map) {
-  const studs = studentsOf_(map), inGroup = {};
-  studs.forEach(function (s) { inGroup[s.name.toLowerCase()] = true; });
-  const seen = {}, goals = {}, open = {};
-  readChecks_().forEach(function (r) {
-    if (r.map !== map || !r.goal || !inGroup[r.student.toLowerCase()]) return;
-    const k = r.goal + '|' + r.student.toLowerCase();
-    if (r.status === 'done' || r.status === 'checked') {
-      if (!seen[k]) { seen[k] = true; goals[r.goal] = (goals[r.goal] || 0) + 1; }
-    } else if (r.status === 'planned' || r.status === 'redo') {
-      open[r.goal] = (open[r.goal] || 0) + 1;
-    }
-  });
-  return { ok: true, v: V, map: map, students: studs.length, goals: goals, open: open };
+  const cache = cache_();
+  const hit = cache.get(classKey_(map));
+  if (hit) { try { return JSON.parse(hit); } catch (err) {} }
+  const cat = catalog_(map, false);
+  if (!cat) return { ok: true, v: V, map: map, covered: [], now: [] };
+  const studs = studentsOf_(map);
+  const sh = ss_().getSheetByName(completedName_(map));
+  const view = classPublic_(map, classStates_(cat, studs.length, tally_(map, studs).goal, sh ? readTaught_(sh).marks : {}));
+  cache.put(classKey_(map), JSON.stringify(view), 600);
+  return view;
 }
 
 /* ---------- sheets ---------- */

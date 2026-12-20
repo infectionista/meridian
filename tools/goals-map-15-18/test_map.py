@@ -3,10 +3,12 @@
 
     python3 tools/goals-map-15-18/test_map.py
 
-Part A opens the built page as any visitor does. Part B gives it a personal link and
-lets it talk to the real progress script, Code.gs, run locally by Node behind a
-stand-in for Google's services (tools/progress/mock_server.js): nothing leaves this
-machine and no Google account is involved.
+Part A opens the built page as any visitor does, first with the progress script as it
+is in the sheet today (version 1, which has no class view), then with a class view to
+draw. Part B gives the page a personal link and lets it talk to the real progress
+script, Code.gs, run locally by Node behind a stand-in for Google's services
+(tools/progress/mock_server.js): nothing leaves this machine and no Google account is
+involved.
 
 Needs: pip install playwright openpyxl; playwright install chromium; node.
 Pictures go to the temp folder.
@@ -46,10 +48,20 @@ GOALS = {str(r[0]).strip(): (str(r[4]).strip(), str(r[5]).strip())
 
 VIS = "k => [...document.querySelectorAll('g.edge.' + k)].filter(g => g.style.display !== 'none').length"
 PANEL = "document.getElementById('panelBody').innerText"
+HAS = "c => [...document.querySelectorAll('.node.' + c)].map(g => g.__data__.id).sort()"
+# the names of the lit goals: [how many, cut by the edge of the canvas, pairs lying on each other, the smallest height in px]
+NAMES = """() => { const s = document.getElementById('stage').getBoundingClientRect();
+  const r = [...document.querySelectorAll('.node.lit text.lbl')].filter(t => getComputedStyle(t).display !== 'none').map(t => t.getBoundingClientRect());
+  let cut = 0, over = 0;
+  r.forEach(q => { if (q.left < s.left - 1 || q.right > s.right + 1 || q.top < s.top - 1 || q.bottom > s.bottom + 1) cut++; });
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++)
+    if (r[i].left < r[j].right - 1 && r[i].right > r[j].left + 1 && r[i].top < r[j].bottom - 1 && r[i].bottom > r[j].top + 1) over++;
+  return [r.length, cut, over, Math.min(...r.map(q => q.height))]; }"""
 
 
 def open_page(br, url=PAGE, w=1440, h=900, backend=None, **kw):
-    """backend: None = any call to the progress server is counted and answered as the old script would."""
+    """backend: None = any call to the progress server is counted and answered as the old script would;
+    a dict = the class view to answer with (anything else is answered as "not signed in")."""
     pg = br.new_page(viewport={'width': w, 'height': h}, **kw)
     pg.errors, pg.calls = [], []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
@@ -63,6 +75,9 @@ def open_page(br, url=PAGE, w=1440, h=900, backend=None, **kw):
                 r.fulfill(status=200, content_type='application/json', body=resp.read().decode('utf-8'))
         elif backend == 'down':
             r.abort()
+        elif isinstance(backend, dict):
+            r.fulfill(status=200, content_type='application/json',
+                      body=json.dumps(backend) if 'action=class' in q else '{"ok":false,"error":"auth","v":2}')
         else:                         # the script of version 1: it knows nothing about keys
             r.fulfill(status=200, content_type='application/json',
                       body='{"ok":true,"v":1}' if 'mode=ping' in q else '{"ok":false,"error":"auth"}')
@@ -76,6 +91,16 @@ def open_page(br, url=PAGE, w=1440, h=900, backend=None, **kw):
 def server(path):
     with urllib.request.urlopen(f'http://127.0.0.1:{PORT}{path}') as resp:
         return resp.read().decode('utf-8')
+
+
+DONE = urllib.parse.quote('Completed 15–18')
+
+
+def teach(goal, word):
+    """The teacher writes a word in the Taught? column of "Completed 15–18" (the sheet then runs onEdit)."""
+    rows = json.loads(server('/__rows?name=' + DONE))
+    r = next(i for i, row in enumerate(rows) if row[0] == goal) + 1
+    server(f"/__set?sheet={DONE}&r={r}&c={rows[0].index('Taught?') + 1}&v={urllib.parse.quote(word)}")
 
 
 with sync_playwright() as p:
@@ -243,8 +268,131 @@ with sync_playwright() as p:
     pg.click('#tbEnd')
     check(tb.is_hidden() and pg.locator('path.trailpath').count() == 0, '× leaves the trail')
     pg.evaluate("__map.select(null)")
-    check(not pg.calls, f'a visitor without a personal link makes no call to the progress server ({len(pg.calls)})')
+    check(len(pg.calls) >= 1 and all(c.startswith('action=class&map=15-18&t=') for c in pg.calls),
+          f'a visitor without a personal link asks the progress server one thing only, where the class is, and sends nothing about themselves ({pg.calls[:2]})')
+    check(pg.evaluate("document.querySelectorAll('.classlayer *').length") == 0 and pg.locator('#zNow').is_hidden()
+          and pg.evaluate("document.querySelectorAll('.node.cl-covered, .node.cl-now').length") == 0 and pg.evaluate("localStorage.getItem('meridian-class-15-18')") is None,
+          'the script in the sheet today has no class view: no class layer is drawn and no Now button is shown')
     check(not pg.errors, f'no console errors ({pg.errors[:2]})')
+    pg.close()
+
+    # ---- the class layer: covered / now / ahead, the same for every visitor
+    CLS = {'ok': True, 'v': 2, 'map': '15-18',
+           'covered': ['U1.K1', 'U1.K2', 'U1.K3', 'U1.A1', 'U2.K1', 'U2.K2', 'U3.K1', 'U10.K1', 'U99.K9', 'U6.S1'],
+           'now': ['U3.A1', 'U3.K3', 'U2.C1', 'U1.K1', 'nonsense']}
+    pg = open_page(br, backend=CLS)
+    pg.wait_for_function("document.querySelector('.node.cl-now') !== null")
+    cov, cur = pg.evaluate(HAS, 'cl-covered'), pg.evaluate(HAS, 'cl-now')
+    check(cov == sorted(['U1.K1', 'U1.K2', 'U1.K3', 'U1.A1', 'U2.K1', 'U2.K2', 'U3.K1', 'U10.K1']) and cur == ['U2.C1', 'U3.A1', 'U3.K3'],
+          'the page takes the class view: eight goals covered, three in class now; a code that is no goal of this map is ignored, and a goal named twice counts as covered')
+    drawn = pg.evaluate("""(() => { const cov = new Set(__map.CLASS.covered());
+      return { discs: document.querySelectorAll('.cl-ground circle').length, paths: document.querySelectorAll('.cl-ground path').length,
+        want: DATA.edges.filter(e => e.type === 'unit' && cov.has(e.s) && cov.has(e.t)).length,
+        beacons: document.querySelectorAll('.cl-beacon').length, units: [...document.querySelectorAll('.cl-unit')].map(g => g.dataset.u).sort(),
+        text: document.querySelectorAll('.classlayer text').length, events: getComputedStyle(document.querySelector('.classlayer')).pointerEvents,
+        tint: [...document.querySelectorAll('.cl-unit')].every(g => g.style.color && getComputedStyle(g.querySelector('circle')).fill !== 'none') }; })()""")
+    check(drawn['discs'] == 8 and drawn['beacons'] == 3 and drawn['paths'] == drawn['want'] and drawn['paths'] >= 3 and drawn['units'] == ['1', '10', '2', '3'],
+          f"covered goals stand on tinted ground, with the skill path between two covered goals tinted too; goals in class now carry a beacon ({drawn['discs']} discs, {drawn['paths']} paths, {drawn['beacons']} beacons)")
+    check(drawn['text'] == 0 and drawn['events'] == 'none' and drawn['tint'], 'the layer is colour only, in each unit’s own colour: it adds no text to the map and takes no clicks')
+    check(pg.evaluate("document.querySelectorAll('.node').length") == 73 and pg.evaluate(pos) == first, 'no mark has moved and none was added')
+    al = pg.evaluate("Object.fromEntries(['U1.K1', 'U3.A1', 'U5.K1'].map(id => [id, [...document.querySelectorAll('.node')].find(g => g.__data__.id === id).getAttribute('aria-label')]))")
+    check(al['U1.K1'].endswith(', covered in class') and al['U3.A1'].endswith(', in class now') and 'class' not in al['U5.K1'], 'a screen reader hears the same: "covered in class", "in class now", and nothing for a goal still ahead')
+    pg.click('#btnHelp')
+    check(pg.locator('#clKey').is_visible() and 'covered in class' in pg.locator('#clKey').inner_text() and 'in class now' in pg.locator('#clKey').inner_text(), '"?" explains the tinted ground and the pulsing ring')
+    pg.keyboard.press('Escape')
+    pg.screenshot(path=str(SHOTS / 'a6-class.png'))
+
+    # the goal card says it in words
+    pg.evaluate("__map.select('node', 'U1.K1')")
+    check('COVERED IN CLASS' in pg.evaluate(PANEL) and pg.locator('#panelBody .chip.cls').count() == 1, 'the card of a covered goal says "Covered in class"')
+    check(pg.evaluate("document.querySelectorAll('.cl-unit.dim').length") == 4, 'while a goal is selected the class layer steps back with the rest of the map')
+    pg.evaluate("__map.select('node', 'U3.A1')")
+    check('IN CLASS NOW' in pg.evaluate(PANEL), 'the card of a current goal says "In class now"')
+    pg.evaluate("__map.select('node', 'U5.K1')")
+    check(pg.locator('#panelBody .chip.cls').count() == 0, 'and the card of a goal still ahead says nothing about the class')
+    pg.evaluate("__map.select(null)")
+    check(pg.evaluate("document.querySelectorAll('.cl-unit.dim').length") == 0, 'closing the card brings the layer back')
+    pg.click('.uchip[data-u="1"]')
+    pg.wait_for_timeout(700)
+    check(pg.evaluate("[...document.querySelectorAll('.cl-unit.dim')].map(g => g.dataset.u).sort()") == ['10', '2', '3'], 'in a unit, that unit keeps its tinted ground and the others fade')
+    pg.click('.uchip[data-u="1"]')
+    pg.wait_for_timeout(600)
+
+    # Now: a spotlight on what the class is working on
+    check(pg.locator('#zNow').is_visible() and pg.locator('#zNow').get_attribute('aria-pressed') == 'false', 'a Now button stands with the zoom buttons')
+    pg.click('#zNow')
+    pg.wait_for_timeout(900)
+    lit = pg.evaluate(HAS, 'lit')
+    nm = pg.evaluate(NAMES)
+    check(lit == ['U2.C1', 'U3.A1', 'U3.K3'] and pg.evaluate("document.querySelectorAll('.node.dim').length") == 70 and pg.locator('#zNow').get_attribute('aria-pressed') == 'true',
+          'Now lights the three current goals and dims everything else')
+    check(nm[0] == 3 and nm[1] == 0 and nm[2] == 0 and nm[3] >= 11, f'their names are drawn at a readable size, inside the canvas and clear of each other ({nm})')
+    check(pg.evaluate("document.querySelectorAll('.cl-beacon').length") == 3 and pg.evaluate("document.querySelectorAll('.cl-unit.dim').length") == 0, 'the beacons stay bright in the spotlight')
+    pg.screenshot(path=str(SHOTS / 'a7-now.png'))
+    pg.evaluate("[...document.querySelectorAll('.node')].find(g => g.__data__.id === 'U3.K3').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+    pg.wait_for_timeout(500)
+    check(pg.evaluate('__map.S.sel.id') == 'U3.K3' and pg.evaluate(HAS, 'lit') == ['U2.C1', 'U3.A1', 'U3.K3'], 'a goal picked in the spotlight opens its card and the spotlight stays')
+    # a point of bare canvas: nothing but the svg itself under it
+    bare = pg.evaluate("""(() => { const s = document.getElementById('stage').getBoundingClientRect();
+      for (let y = s.top + 30; y < s.bottom - 30; y += 20) for (let x = s.left + 80; x < s.right - 420; x += 20)
+        if (document.elementFromPoint(x, y).id === 'graph') return [x, y];
+      return null; })()""")
+    pg.mouse.click(*bare)
+    check(pg.evaluate('__map.S.sel') is None and pg.evaluate('!!__map.S.spot'), 'a click on empty canvas closes the card first')
+    pg.mouse.click(*bare)
+    check(pg.evaluate('__map.S.spot') is None and pg.evaluate("document.querySelectorAll('.node.dim').length") == 0 and pg.locator('#zNow').get_attribute('aria-pressed') == 'false', 'a second click leaves the spotlight')
+    pg.click('#zNow')
+    pg.keyboard.press('Escape')
+    check(pg.evaluate('__map.S.spot') is None, 'Escape leaves it too')
+    pg.click('#zNow')
+    pg.click('#zNow')
+    check(pg.evaluate('__map.S.spot') is None, 'and so does the button itself')
+    for what, act in (('a unit chip', "document.querySelector('.uchip[data-u=\"4\"]').click()"), ('a trail', "__map.startTrail('sickle')"),
+                      ('a search', "(() => { const q = document.getElementById('q'); q.value = 'osmo'; q.dispatchEvent(new Event('input')); })()")):
+        pg.click('#zNow')
+        pg.evaluate(act)
+        pg.wait_for_timeout(300)
+        check(pg.evaluate('__map.S.spot') is None and pg.locator('#zNow').get_attribute('aria-pressed') == 'false', f'{what} takes over from the spotlight')
+        pg.evaluate("(() => { __map.endTrail(); __map.focusUnit(null); const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); })()")
+        pg.wait_for_timeout(500)
+    check(not pg.errors, f'no console errors with the class layer ({pg.errors[:2]})')
+
+    # the last picture is kept on the device: it is there at once on the next visit, and follows the server after that
+    kept = json.loads(pg.evaluate("localStorage.getItem('meridian-class-15-18')"))
+    check(sorted(kept['covered']) == cov and sorted(kept['now']) == cur and 'U99.K9' not in json.dumps(kept), 'the picture is kept on the device, goal codes only')
+    ctx = br.new_context(viewport={'width': 1280, 'height': 800})
+    pg2 = ctx.new_page()
+    hold = {'answer': None}
+    def later(r):
+        if hold['answer'] is None:
+            r.abort()
+        else:
+            r.fulfill(status=200, content_type='application/json', body=hold['answer'])
+    pg2.route('https://script.google.com/**', later)
+    pg2.goto(PAGE)
+    pg2.wait_for_function('window.__map !== undefined')
+    pg2.evaluate("k => localStorage.setItem('meridian-class-15-18', k)", json.dumps({**kept, 't': kept['t']}))
+    pg2.goto(PAGE)
+    pg2.wait_for_function('window.__map !== undefined')
+    check(pg2.evaluate(HAS, 'cl-covered') == cov and pg2.evaluate(HAS, 'cl-now') == cur, 'on the next visit the last picture is drawn at once, even while the server does not answer')
+    hold['answer'] = json.dumps({'ok': True, 'v': 2, 'map': '15-18', 'covered': ['U1.K1'], 'now': []})
+    pg2.evaluate('__map.CLASS.refresh(true)')
+    pg2.wait_for_function("document.querySelectorAll('.node.cl-covered').length === 1")
+    check(pg2.evaluate(HAS, 'cl-now') == [] and pg2.locator('#zNow').is_hidden(), 'a fresh answer replaces it; with no goal in class now, the Now button goes')
+    hold['answer'] = json.dumps({'ok': True, 'v': 2, 'map': '15-18', 'students': 4, 'goals': {'U1.K1': 2}, 'open': {}})
+    pg2.evaluate('__map.CLASS.refresh(true)')
+    pg2.wait_for_function("document.querySelectorAll('.node.cl-covered').length === 0")
+    check(pg2.evaluate("localStorage.getItem('meridian-class-15-18')") is None and pg2.evaluate("document.querySelectorAll('.classlayer *').length") == 0,
+          'an answer without a class view (the first edition of the new script) clears the layer and the kept picture')
+    old = dict(kept)
+    old['t'] = kept['t'] - 15 * 86400 * 1000
+    pg2.evaluate("k => localStorage.setItem('meridian-class-15-18', k)", json.dumps(old))
+    hold['answer'] = None
+    pg2.goto(PAGE)
+    pg2.wait_for_function('window.__map !== undefined')
+    pg2.wait_for_timeout(400)
+    check(pg2.evaluate("document.querySelectorAll('.node.cl-covered').length") == 0, 'a picture older than two weeks is not shown')
+    ctx.close()
     pg.close()
 
     # the address opens the right thing
@@ -284,7 +432,32 @@ with sync_playwright() as p:
       return [p.top > s.top + s.height * .35, g.bottom < p.top, document.documentElement.scrollWidth - document.documentElement.clientWidth]; })()""")
     check(sheet[0] and sheet[1] and sheet[2] <= 0, 'the panel is a bottom sheet and the selected goal stays visible above it')
     ph.screenshot(path=str(SHOTS / 'a5-phone.png'))
+    # a trail on a phone: the names of its stops are drawn large; they must not lie on each other,
+    # and they stay inside the canvas wherever the stops leave room for that
+    ph.evaluate("__map.select(null)")
+    ph.evaluate("__map.focusUnit(null)")
+    ph.wait_for_timeout(600)
+    seen = {}
+    for tid in ph.evaluate('DATA.trails.map(t => t.id)'):
+        ph.evaluate('id => __map.startTrail(id)', tid)
+        ph.wait_for_timeout(800)
+        seen[tid] = ph.evaluate(NAMES)
+        ph.evaluate('__map.endTrail()')
+    check(all(v[2] == 0 for v in seen.values()), f'on a phone no two stop names of any trail lie on each other ({ {k: v[2] for k, v in seen.items()} })')
+    cut = {k: v[1] for k, v in seen.items() if v[1]}
+    check(set(cut) <= {'code'}, f'and the names stay inside the canvas; only the Code Trail, five long names in one unit, has names cut by the edge instead of piled up ({cut})')
     check(not ph.errors, f'no console errors on the phone ({ph.errors[:2]})')
+    ph.close()
+    ph = open_page(br, w=390, h=844, backend=CLS, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ph.wait_for_function("document.querySelector('.node.cl-now') !== null")
+    zb = ph.evaluate("(() => { const b = document.getElementById('zNow').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(); return [b.width, b.height, b.left >= s.left, b.bottom <= s.bottom]; })()")
+    check(zb[0] >= 36 and zb[1] >= 36 and zb[2] and zb[3], 'on a phone the Now button is a full-size button inside the canvas')
+    ph.tap('#zNow')
+    ph.wait_for_timeout(900)
+    nm = ph.evaluate(NAMES)
+    check(nm[0] == 3 and nm[1] == 0 and nm[2] == 0 and nm[3] >= 11, f'and Now shows the three current goals with their names whole and apart ({nm})')
+    ph.screenshot(path=str(SHOTS / 'a8-phone-now.png'))
+    check(not ph.errors, f'no console errors on the phone with the class layer ({ph.errors[:2]})')
     ph.close()
 
     # =========================== B. the personal layer ===========================
@@ -304,6 +477,11 @@ with sync_playwright() as p:
         check('Signed in as Ada' in pg.locator('#toast').inner_text(), 'she is told she is signed in')
         rings = pg.evaluate("[...document.querySelectorAll('.node.st-done')].map(g => g.__data__.id).sort()")
         check(rings == ['U3.A1', 'U3.K1'], f'the trainer she passed shows as a done ring on both of its goals ({rings})')
+        pg.wait_for_function("document.querySelector('.node.cl-covered') !== null")
+        check(pg.evaluate(HAS, 'cl-covered') == ['U3.A1', 'U3.K1'] and pg.evaluate(HAS, 'cl-now') == [],
+              'the class layer comes from the same sheet: in a group of two, a goal one of them has done is covered')
+        check(any(c.startswith('action=class&map=15-18&t=') for c in pg.calls) and not any('action=class' in c and ('key=' in c or 'name=' in c) for c in pg.calls),
+              'and the question about the class carries no key and no name, even from a signed-in student')
         pg.evaluate("__map.select('node', 'U3.K1')")
         body = pg.evaluate(PANEL)
         check(re.search(r'Done · \d{1,2} [A-Z][a-z]{2}', body) is not None and pg.locator('#panelBody .way.st-done').count() == 1, 'the panel says "Done" with the date on that trainer, and on nothing else')
@@ -316,6 +494,15 @@ with sync_playwright() as p:
         pg.click('#panelBody .way[data-task="a:family-genealogical-chart"] .go')
         check('A link starts with https://' in pg.locator('#panelBody .werr').inner_text(), 'a bad link is caught before anything is sent')
         pg.fill('#panelBody .way[data-task="a:family-genealogical-chart"] input', 'https://docs.google.com/document/d/abc/edit')
+        # while she is typing, the teacher marks a goal as taught and the map hears of it: the card is drawn again
+        teach('U1.K1', 'yes')
+        pg.evaluate("document.querySelector('#panelBody').dataset.probe = 'old'")
+        pg.evaluate('__map.CLASS.refresh(true)')
+        pg.wait_for_function("document.querySelectorAll('.node.cl-covered').length === 3")
+        keep = pg.evaluate("""(() => { const i = document.querySelector('#panelBody .way[data-task="a:family-genealogical-chart"] input');
+          return [i.value, document.activeElement === i, document.querySelectorAll('#panelBody .way').length]; })()""")
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U3.A1', 'U3.K1'] and keep[0] == 'https://docs.google.com/document/d/abc/edit' and keep[1],
+              f'a word in Taught? reaches the map, and the link she was typing is still in its field, with the cursor in it ({keep})')
         pg.click('#panelBody .way[data-task="a:family-genealogical-chart"] .go')
         pg.wait_for_function("document.querySelector('#panelBody .way[data-task=\"a:family-genealogical-chart\"].st-done') !== null")
         rows = json.loads(server('/__rows?name=Checks'))
@@ -328,10 +515,19 @@ with sync_playwright() as p:
         check(cell.startswith('✓ artefact: Family genealogical chart · '), f'"Completed 15–18" shows it in her column: "{cell}"')
         check(pg.evaluate("[...document.querySelectorAll('.node.st-done')].map(g => g.__data__.id).sort()") == ['U3.A1', 'U3.K1', 'U6.A2'], 'the goal gets its ring')
         check('Your work:' in pg.evaluate(PANEL), 'her link is shown back to her')
+        pg.wait_for_function("document.querySelectorAll('.node.cl-covered').length === 4")
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U3.A1', 'U3.K1', 'U6.A2'] and 'COVERED IN CLASS' in pg.evaluate(PANEL),
+              'her hand-in makes the goal covered for the class (1 of 2), and the map shows it without a reload')
+        done = json.loads(server('/__rows?name=' + DONE))
+        r6 = next(r for r in done if r[0] == 'U6.A2')
+        check(r6[done[0].index('On the map')] == 'covered' and r6[done[0].index('Done by')] == '1 of 2' and next(r for r in done if r[0] == 'U1.K1')[done[0].index('On the map')] == 'covered',
+              'the teacher sees the same in "Completed": the column "On the map" says covered')
         pg.screenshot(path=str(SHOTS / 'b1-handed-in.png'))
         pg.click('#panelBody .undo')
         pg.wait_for_function("document.querySelector('#panelBody .way.st-done') === null")
         check(len(json.loads(server('/__rows?name=Checks'))) == len(rows) - 1, 'Undo takes the row out again')
+        pg.wait_for_function("document.querySelectorAll('.node.cl-covered').length === 3")
+        check('U6.A2' not in pg.evaluate(HAS, 'cl-covered'), 'and the goal is no longer covered for the class')
 
         # the teacher gives her a task of her own, then checks it
         row = ['', 'Ada', '', 'U2.A2', 'artefact', 'Home version: photo of the set-up and your graph', '', '', 'https://classroom.google.com/c/xyz', '', '', '', '']
@@ -339,6 +535,9 @@ with sync_playwright() as p:
         pg.evaluate("__map.ME.use('ADAKEYADAKEY')")          # what a reload of the map does
         pg.wait_for_function("document.querySelector('.node.st-planned') !== null")
         check(pg.evaluate("[...document.querySelectorAll('.node.st-planned')].map(g => g.__data__.id)") == ['U2.A2'], 'a task the teacher planned for her puts a dashed ring on its goal')
+        pg.evaluate('__map.CLASS.refresh(true)')
+        pg.wait_for_function("document.querySelector('.node.cl-now') !== null")
+        check(pg.evaluate(HAS, 'cl-now') == ['U2.A2'] and pg.locator('#zNow').is_visible(), 'a planned task makes its goal "in class now": a beacon on the map and the Now button')
         pg.evaluate("__map.select('node', 'U2.A2')")
         body = pg.evaluate(PANEL)
         check('YOUR CHECK' in body and 'Home version: photo of the set-up and your graph' in body and 'Planned for you' in body and 'OTHER WAYS TO SHOW IT' in body,
@@ -371,11 +570,29 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape')
         pg.screenshot(path=str(SHOTS / 'b3-checked.png'))
 
+        # the teacher's word is stronger than the count, in both directions
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U2.A2', 'U3.A1', 'U3.K1'], 'checked by the teacher, the goal is covered')
+        teach('U3.K1', 'no')
+        teach('U4.K1', 'now')
+        teach('U4.K2', 'now')
+        pg.evaluate('__map.CLASS.refresh(true)')
+        pg.wait_for_function("document.querySelectorAll('.node.cl-now').length === 2")
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U2.A2', 'U3.A1'] and pg.evaluate(HAS, 'cl-now') == ['U4.K1', 'U4.K2'],
+              '"no" takes a goal off the covered ground whatever the count says; "now" puts a beacon where nothing was recorded yet')
+        pg.evaluate("__map.select(null)")
+        pg.click('#zNow')
+        pg.wait_for_timeout(900)
+        nm = pg.evaluate(NAMES)
+        check(pg.evaluate(HAS, 'lit') == ['U4.K1', 'U4.K2'] and nm[1] == 0 and nm[2] == 0, f'Now flies to the two goals the teacher marked ({nm})')
+        pg.screenshot(path=str(SHOTS / 'b4-now.png'))
+        pg.click('#zNow')
+
         # sign out
         pg.click('#btnMe')
         pg.click('#meOut')
         check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me') === null && localStorage.getItem('meridian-kid') === null")
               and pg.evaluate("document.querySelectorAll('.node.st-done, .node.st-checked, .node.st-planned').length") == 0, 'Sign out removes the key, the name and every ring from this device')
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U2.A2', 'U3.A1'] and pg.evaluate(HAS, 'cl-now') == ['U4.K1', 'U4.K2'], 'the class layer stays: it is the same for everyone')
         check(not pg.errors, f'no console errors with the personal layer ({pg.errors[:2]})')
         pg.close()
 
@@ -396,6 +613,17 @@ with sync_playwright() as p:
         check(pg.locator('#toast').is_hidden(), 'and does not say it again')
         ctx.close()
 
+        # a visitor without any link sees the same class layer and nothing personal
+        pg = open_page(br, backend='mock')
+        pg.wait_for_function("document.querySelector('.node.cl-now') !== null")
+        check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U2.A2', 'U3.A1'] and pg.evaluate(HAS, 'cl-now') == ['U4.K1', 'U4.K2'] and pg.locator('#btnMe').is_hidden()
+              and pg.evaluate("document.querySelectorAll('.node.st-done, .node.st-checked, .node.st-planned').length") == 0,
+              'a visitor without a link sees where the class is, and no ring, name or check of any student')
+        check(all(c.startswith('action=class&map=15-18&t=') for c in pg.calls), 'and has asked the server for nothing else')
+        got = json.loads(server('/?action=class&map=15-18'))
+        check(sorted(got) == ['covered', 'map', 'now', 'ok', 'v'] and 'Ada' not in json.dumps(got) and 'Boris' not in json.dumps(got), 'what the server sends for that is goal codes only')
+        pg.close()
+
         # a wrong key
         pg = open_page(br, PAGE + '#me=WRONGWRONGWRONG', backend='mock')
         pg.wait_for_function("document.getElementById('toast').textContent.includes('not valid')")
@@ -410,6 +638,7 @@ with sync_playwright() as p:
     check('not switched on yet' in pg.locator('#toast').inner_text() and pg.evaluate("localStorage.getItem('meridian-me')") is not None,
           'with the old script the map says personal checks are not switched on yet, and keeps the key for later')
     check(pg.evaluate("document.querySelectorAll('.node.st-done').length") == 0 and not pg.errors, 'and the map itself works as for any visitor')
+    check(pg.evaluate("document.querySelectorAll('.classlayer *').length") == 0 and pg.locator('#zNow').is_hidden(), 'without a class layer')
     pg.evaluate("__map.select('node', 'U6.A2')")
     check(pg.locator('#panelBody .wact').count() == 0, 'no hand-in control is offered that could not be saved')
     pg.close()

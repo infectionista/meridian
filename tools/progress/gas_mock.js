@@ -48,7 +48,7 @@ class Sheet {
   clearContents() { this.rows = []; return this; }
   setFrozenRows(n) { this.frozen[0] = n; return this; }
   setFrozenColumns(n) { this.frozen[1] = n; return this; }
-  setColumnWidth() { return this; }
+  setColumnWidth(c, w) { (this.widths = this.widths || {})[c] = w; return this; }
   getMaxRows() { return 1000; }
   getMaxColumns() { return Math.max(26, this.getLastColumn()); }
   insertColumnsAfter() { return this; }
@@ -72,6 +72,12 @@ class Range {
     return this;
   }
   setValue(v) { this.sheet._set(this.r, this.c, v); return this; }
+  clearContent() {
+    for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) {
+      if (this.sheet._get(this.r + i, this.c + j) !== '') this.sheet._set(this.r + i, this.c + j, '');
+    }
+    return this;
+  }
   setNote(t) { this.sheet.notes[this.r + ',' + this.c] = t; return this; }
   getNote() { return this.sheet.notes[this.r + ',' + this.c] || ''; }
   setFontWeight() { return this; }
@@ -79,6 +85,7 @@ class Range {
   setVerticalAlignment() { return this; }
   setDataValidation() { return this; }
   setNumberFormat() { return this; }
+  setBackground() { return this; }
 }
 
 function formatDate(d, tz, fmt) {
@@ -106,7 +113,7 @@ function load(opts) {
       createTextOutput: s => ({ text: s, setMimeType(m) { this.mime = m; return this; } })
     },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     UrlFetchApp: {
       fetch: url => {
         log.fetches.push(url);

@@ -6,7 +6,11 @@
    It walks the script through what happens in the real sheet: a teacher's old Students
    sheet, personal links, trainers reporting a full score, a student handing in a task,
    a teacher writing a row by hand, and the "Completed" table that comes out of it. */
+const fs = require('fs'), path = require('path');
 const { load } = require('./gas_mock');
+/* The list of tasks is built with the map. Counts are read from it, so a new trainer on the map does not break these checks. */
+const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tasks-15-18.json'), 'utf8'));
+const N_TASKS = CAT.goals.reduce((a, x) => a + x.tasks.length, 0);
 
 let fails = 0, n = 0;
 function check(cond, msg) { n++; if (!cond) { fails++; console.log('FAIL: ' + msg); } else console.log('  ok: ' + msg); }
@@ -18,7 +22,7 @@ const byName = (rows, who) => rows.find(r => r[0] === who);
 let g = load({ fetch: 'ok' });
 g.make('Students', [['Name', 'Code'], ['Ada', '7342'], ['Boris', '0815'], ['Chen', '5501'], ['Kid Eleven', '2222']]);
 
-check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2}', 'ping answers with version 2');
+check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2,"rev":"2026-12-20"}', 'ping answers with version 2 and the edition of the file');
 let r = g.get({ name: 'ada', code: '7342' });
 check(r.ok && r.name === 'Ada' && Array.isArray(r.keys) && r.keys.length === 0, 'name + code still sign in, as the trainers do');
 r = g.get({ name: 'Ada', code: '0000' });
@@ -30,7 +34,7 @@ check(!r.ok && r.error === 'auth', 'an unknown key is refused');
 r = g.get({ key: 'short' });
 check(!r.ok && r.error === 'auth', 'a key that is too short is refused');
 const jp = g.raw({ mode: 'ping', callback: 'cb1;alert(1)' });
-check(jp.text === 'cb1alert1({"ok":true,"v":2})' && jp.mime === 'js', 'JSONP callback name is cleaned');
+check(jp.text === 'cb1alert1({"ok":true,"v":2,"rev":"2026-12-20"})' && jp.mime === 'js', 'JSONP callback name is cleaned');
 
 /* ---------- 2. personal links ---------- */
 g.run('makeLinks');
@@ -56,6 +60,7 @@ const before = keyOf('Ada');
 g.run('makeLinks');
 check(keyOf('Ada') === String(byName(g.rows('Students'), 'Ada')[col(st, 'Key')]) && before === keyOf('Ada'), 'running makeLinks again does not change an existing key');
 check(g.sheet('Checks') && g.rows('Checks')[0].join('|') === 'When|Student|Map|Goal|Way|Task|Status|Score|Link|Handed in|Note|By|Task id', 'the Checks sheet exists with its columns');
+check(g.rows('Completed 15–18') && g.rows('Completed 15–18')[0].join('|') === 'Goal|Unit|Strand|Name|Mastery row|Done by|Taught?|On the map|Ada|Boris|Chen|Dana', 'makeLinks also builds "Completed" with a column for every student of the group');
 
 const ADA = keyOf('Ada'), BORIS = keyOf('Boris');
 r = g.get({ key: ADA.toLowerCase().replace(/(.{4})/g, '$1-'), map: '15-18' });
@@ -82,13 +87,14 @@ r = g.get({ key: ADA, map: '15-18' });
 check(r.checks.length === 2 && r.checks.every(x => x.status === 'done' && x.task === 't:buildtheprotein' && /^\d{4}-\d\d-\d\d$/.test(x.when)) && r.keys.includes('trainer:buildtheprotein'), 'the student sees both on the map');
 
 let done = g.rows('Completed 15–18');
-check(done && done[0].join('|') === 'Goal|Unit|Strand|Name|Mastery row|Done by|Ada|Boris|Chen|Dana', '"Completed 15–18": goals down, the 15-18 students across');
-check(done.length === 69, 'one row per goal: 68');
+check(done && done[0].join('|') === 'Goal|Unit|Strand|Name|Mastery row|Done by|Taught?|On the map|Ada|Boris|Chen|Dana', '"Completed 15–18": goals down, the 15-18 students across');
+check(done.length === 69 && CAT.goals.length === 68, 'one row per goal: 68');
 const rowOf = (t, goal) => t.find(x => x[0] === goal);
-check(/^✓ trainer: Build the Protein · \d{1,2} [A-Z][a-z]{2}$/.test(rowOf(done, 'U3.K1')[6]), 'the cell says what was done and when: "' + rowOf(done, 'U3.K1')[6] + '"');
+const at = (t, goal, column) => rowOf(t, goal)[t[0].indexOf(column)];          /* a cell of "Completed", by goal and column name */
+check(/^✓ trainer: Build the Protein · \d{1,2} [A-Z][a-z]{2}$/.test(at(done, 'U3.K1', 'Ada')), 'the cell says what was done and when: "' + at(done, 'U3.K1', 'Ada') + '"');
 check(rowOf(done, 'U3.K1')[5] === '1 of 4' && rowOf(done, 'U1.K1')[5] === '0 of 4', '"Done by" counts students');
 check(rowOf(done, 'U1.K1')[4] === 10 && rowOf(done, 'U2.K1')[4] === 38, 'the mastery sheet row of each goal is there');
-check(g.sheet('Tasks 15–18') && g.rows('Tasks 15–18').length === 88, 'a copy of the task list (87 tasks) is kept in the sheet');
+check(g.sheet('Tasks 15–18') && g.rows('Tasks 15–18').length === N_TASKS + 1, 'a copy of the task list (' + N_TASKS + ' tasks) is kept in the sheet');
 
 /* ---------- 4. a student hands in a task on the map ---------- */
 r = g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U6.A2', task: 'a:family-genealogical-chart', link: 'https://docs.google.com/document/d/abc123/edit' });
@@ -96,10 +102,10 @@ check(r.ok && r.checks.some(x => x.goal === 'U6.A2' && x.status === 'done' && x.
 ck = g.rows('Checks');
 let row = ck.find(x => x[c('Goal')] === 'U6.A2');
 check(row[c('Handed in')] === 'https://docs.google.com/document/d/abc123/edit' && /family-genealogical-chart\.pdf$/.test(row[c('Link')]) && /^Family genealogical chart/.test(row[c('Task')]), 'the row keeps the task, its file and the handed-in link in separate columns');
-check(/✓ artefact: Family genealogical chart · /.test(rowOf(g.rows('Completed 15–18'), 'U6.A2')[6]), 'and shows in "Completed"');
+check(/✓ artefact: Family genealogical chart · /.test(at(g.rows('Completed 15–18'), 'U6.A2', 'Ada')), 'and shows in "Completed"');
 r = g.get({ key: ADA, map: '15-18', action: 'undo', goal: 'U6.A2', task: 'a:family-genealogical-chart' });
 check(r.ok && !r.checks.some(x => x.goal === 'U6.A2') && !g.rows('Checks').some(x => x[c('Goal')] === 'U6.A2'), 'the student can take the mark back');
-check(rowOf(g.rows('Completed 15–18'), 'U6.A2')[6] === '', 'and it leaves "Completed"');
+check(at(g.rows('Completed 15–18'), 'U6.A2', 'Ada') === '', 'and it leaves "Completed"');
 
 r = g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U3.K1', task: 'e' });
 check(!r.ok && r.error === 'teacher', 'a goal’s standard check cannot be self-marked');
@@ -121,7 +127,7 @@ ck = g.rows('Checks');
 row = ck[ck.length - 1];
 check(row[c('Map')] === '15-18' && row[c('Goal')] === 'U3.K1' && row[c('Way')] === 'test' && row[c('Task id')] === 'e' && row[c('By')] === 'teacher' && isDate(row[c('When')]), 'three cells (Student, Goal, Status) are enough: the rest fills in');
 check(row[c('Task')] === 'Quiz + oral walk-through of DNA → RNA → protein with cards.', 'the task is the goal’s Evidence line, word for word');
-check(/^✓✓ test · \d{1,2} [A-Z][a-z]{2} · 7\/10$/.test(rowOf(g.rows('Completed 15–18'), 'U3.K1')[7]), 'checked by the teacher, with a score: "' + rowOf(g.rows('Completed 15–18'), 'U3.K1')[7] + '"');
+check(/^✓✓ test · \d{1,2} [A-Z][a-z]{2} · 7\/10$/.test(at(g.rows('Completed 15–18'), 'U3.K1', 'Boris')), 'checked by the teacher, with a score: "' + at(g.rows('Completed 15–18'), 'U3.K1', 'Boris') + '"');
 r = g.get({ key: BORIS, map: '15-18' });
 check(r.checks.length === 1 && r.checks[0].status === 'checked' && r.checks[0].score === 7 && r.checks[0].note === 'Order right; name the enzymes.', 'the student sees the check, the score and the note');
 
@@ -131,7 +137,7 @@ g.edit('Checks');
 ck = g.rows('Checks');
 const custom = ck.find(x => x[c('Goal')] === 'U2.A2'), oral = ck.find(x => x[c('Goal')] === 'U6.K2');
 check(/^c[0-9a-f]{8}$/.test(custom[c('Task id')]) && custom[c('Status')] === 'planned' && custom[c('By')] === 'teacher', 'a task written for one student gets its own id and starts as planned');
-check(rowOf(g.rows('Completed 15–18'), 'U2.A2')[7] === '○ artefact: Home version: photo of the set-up and your… (planned)', 'planned shows as planned in "Completed"');
+check(at(g.rows('Completed 15–18'), 'U2.A2', 'Boris') === '○ artefact: Home version: photo of the set-up and your… (planned)', 'planned shows as planned in "Completed"');
 r = g.get({ key: BORIS, map: '15-18' });
 check(r.checks.some(x => x.goal === 'U2.A2' && x.status === 'planned' && x.link === 'https://classroom.google.com/c/xyz' && x.title.startsWith('Home version')), 'the student sees the individual task with its link');
 r = g.get({ key: BORIS, map: '15-18', action: 'done', goal: 'U2.A2', task: custom[c('Task id')], link: 'https://photos.app.goo.gl/q1w2e3' });
@@ -147,12 +153,12 @@ check(!r.ok && r.error === 'teacher', 'an oral check written for a student is re
 
 /* the teacher marks it checked: the student can no longer change it */
 g.get({ key: BORIS, map: '15-18', action: 'done', goal: 'U2.A2', task: custom[c('Task id')] });
-const at = g.rows('Checks').findIndex(x => x[c('Goal')] === 'U2.A2') + 1;
-g.sheet('Checks')._set(at, c('Status') + 1, 'checked');
+const rowNo = g.rows('Checks').findIndex(x => x[c('Goal')] === 'U2.A2') + 1;
+g.sheet('Checks')._set(rowNo, c('Status') + 1, 'checked');
 g.edit('Checks');
 g.get({ key: BORIS, map: '15-18', action: 'undo', goal: 'U2.A2', task: custom[c('Task id')] });
 g.get({ key: BORIS, map: '15-18', action: 'done', goal: 'U2.A2', task: custom[c('Task id')] });
-check(g.rows('Checks')[at - 1][c('Status')] === 'checked', 'once checked by the teacher, the student cannot undo or re-mark it');
+check(g.rows('Checks')[rowNo - 1][c('Status')] === 'checked', 'once checked by the teacher, the student cannot undo or re-mark it');
 
 /* a planned trainer becomes done when the trainer reports */
 g.sheet('Checks').appendRow(['', 'Chen', '', 'U6.A2', 'trainer', 'Trace the Trait', 'planned', '', '', '', '', '', 't:tracethetrait']);
@@ -161,9 +167,97 @@ g.get({ name: 'Chen', code: '5501', action: 'mark', type: 'trainer', id: 'tracet
 row = g.rows('Checks').find(x => x[c('Student')] === 'Chen' && x[c('Goal')] === 'U6.A2');
 check(row[c('Status')] === 'done' && row[c('By')] === 'trainer' && g.rows('Checks').filter(x => x[c('Student')] === 'Chen').length === 1, 'a trainer the teacher had planned turns to done in its own row');
 
-/* ---------- 6. the class view, without names ---------- */
+/* ---------- 6. where the class is: covered / now / ahead ---------- */
+const DONE = 'Completed 15–18';
+const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+const tcol = () => g.rows(DONE)[0].indexOf('Taught?') + 1;            /* 1-based, as the sheet counts */
+const rowNoOf = goal => g.rows(DONE).findIndex(x => x[0] === goal) + 1;
+const teach = (goal, word) => g.sheet(DONE)._set(rowNoOf(goal), tcol(), word);
+
 r = g.get({ action: 'class', map: '15-18' });
-check(r.ok && r.students === 4 && r.goals['U3.K1'] === 2 && r.goals['U6.A2'] === 1 && r.open['U6.K2'] === 1 && !JSON.stringify(r).includes('Ada'), 'the class view counts students per goal and names nobody');
+check(r.ok && same(r.covered, ['U3.K1']) && same(r.now, ['U3.A1', 'U2.A2', 'U6.K2', 'U6.A2']),
+  'by the count alone: a goal done by half of the group (2 of 4) is covered; one that is planned, or done by fewer, is "now" (' + r.covered + ' / ' + r.now + ')');
+check(same(Object.keys(r), ['ok', 'v', 'map', 'covered', 'now']) && r.covered.concat(r.now).every(x => /^U\d{1,2}\.[KAC]\d{1,2}$/.test(x)) && !/Ada|Boris|Chen|Dana|\d of \d/.test(JSON.stringify(r)),
+  'the answer for the map holds goal codes only: no names, no counts');
+let dn = g.rows(DONE);
+check(at(dn, 'U3.K1', 'On the map') === 'covered' && at(dn, 'U3.A1', 'On the map') === 'now' && at(dn, 'U1.K1', 'On the map') === '' && at(dn, 'U3.K1', 'Done by') === '2 of 4',
+  '"Completed" shows the same in its "On the map" column, next to "Done by"');
+
+/* the teacher's word in Taught? is stronger than the count */
+teach('U1.K1', 'yes'); teach('U1.K2', 'now'); teach('U1.K3', 'maybe'); teach('U1.A1', 'Да'); teach('U1.A2', true); teach('U3.K1', 'no'); teach('U6.K2', 'YES ');
+g.edit(DONE);
+r = g.get({ action: 'class', map: '15-18' });
+check(same(r.covered, ['U1.K1', 'U1.A1', 'U1.A2', 'U6.K2']) && same(r.now, ['U1.K2', 'U3.A1', 'U2.A2', 'U6.A2']),
+  'yes = covered (also in Russian, in any case, or a ticked box), now = now, no = ahead whatever the count says, an unknown word changes nothing (' + r.covered + ' / ' + r.now + ')');
+dn = g.rows(DONE);
+check(at(dn, 'U1.K1', 'On the map') === 'covered' && at(dn, 'U1.K2', 'On the map') === 'now' && at(dn, 'U3.K1', 'On the map') === '' && at(dn, 'U1.K3', 'On the map') === '',
+  'an edit in Taught? updates "On the map" at once');
+check(at(dn, 'U1.K1', 'Taught?') === 'yes' && at(dn, 'U1.K3', 'Taught?') === 'maybe' && at(dn, 'U1.A1', 'Taught?') === 'Да' && at(dn, 'U3.K1', 'Taught?') === 'no',
+  'and what she wrote stays as she wrote it');
+
+/* the script never writes into her column while the table keeps its goals */
+const shDone = g.sheet(DONE), setCell = shDone._set.bind(shDone);
+let touched = 0;
+shDone._set = (rr, cc, v) => { if (cc === tcol() && rr > 1) touched++; return setCell(rr, cc, v); };
+g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U6.A2', task: 'a:family-genealogical-chart' });
+g.sheet('Checks').appendRow(['', 'Dana', '', 'U3.A1', '', '', 'checked', 9, '', '', '', '', '']);
+g.edit('Checks');
+shDone._set = setCell;
+dn = g.rows(DONE);
+check(touched === 0 && at(dn, 'U1.K1', 'Taught?') === 'yes' && at(dn, 'U6.A2', 'Ada').startsWith('✓ artefact') && at(dn, 'U3.A1', 'Dana').startsWith('✓✓ problems'),
+  'two more rebuilds (a hand-in, a teacher row) write around Taught?: not one cell of it is touched (' + touched + ')');
+r = g.get({ action: 'class', map: '15-18' });
+check(r.covered.includes('U3.A1') && r.covered.includes('U6.A2') && !r.now.includes('U3.A1'),
+  'and the class view follows: U3.A1 and U6.A2 are now done by 2 of 4, so covered');
+
+/* a sorted sheet, or a changed list of goals: the table is written whole and her words follow their goals */
+const a1 = rowNoOf('U1.K1'), a2 = rowNoOf('U1.K2'), swap = shDone.rows[a1 - 1];
+shDone.rows[a1 - 1] = shDone.rows[a2 - 1]; shDone.rows[a2 - 1] = swap;
+g.edit(DONE);
+dn = g.rows(DONE);
+check(dn.slice(1).map(x => x[0]).join() === CAT.goals.map(x => x.id).join() && at(dn, 'U1.K1', 'Taught?') === 'yes' && at(dn, 'U1.K2', 'Taught?') === 'now' && at(dn, 'U1.K1', 'On the map') === 'covered' && at(dn, 'U1.K2', 'On the map') === 'now',
+  'rows put out of order come back in the order of the goals, each with its own word');
+
+/* the heading of her column is wiped or renamed by accident: her words are not lost with it */
+shDone._set(1, tcol(), 'Пройдено?');
+g.edit(DONE);
+dn = g.rows(DONE);
+check(dn[0][6] === 'Taught?' && at(dn, 'U1.K1', 'Taught?') === 'yes' && at(dn, 'U1.K2', 'Taught?') === 'now' && at(dn, 'U3.K1', 'Taught?') === 'no' && at(dn, 'U1.K1', 'On the map') === 'covered',
+  'a renamed heading is put back and every word under it is kept');
+shDone._set(1, 7, '');
+g.get({ key: ADA, map: '15-18', action: 'undo', goal: 'U6.A2', task: 'a:family-genealogical-chart' });
+dn = g.rows(DONE);
+check(dn[0][6] === 'Taught?' && at(dn, 'U1.K1', 'Taught?') === 'yes' && at(dn, 'U6.K2', 'Taught?') === 'YES ' && !g.get({ action: 'class', map: '15-18' }).covered.includes('U6.A2'),
+  'so is a wiped heading, on the next rebuild of any kind');
+g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U6.A2', task: 'a:family-genealogical-chart' });
+
+/* a student leaves the group: no column of theirs is left, and half of the group is counted anew */
+st = g.rows('Students');
+const danaRow = st.findIndex(x => x[0] === 'Dana') + 1;
+g.sheet('Students')._set(danaRow, col(st, 'Group') + 1, '');
+g.run('rebuildAll');
+dn = g.rows(DONE);
+check(dn[0].join('|') === 'Goal|Unit|Strand|Name|Mastery row|Done by|Taught?|On the map|Ada|Boris|Chen' && at(dn, 'U3.A1', 'Done by') === '1 of 3',
+  'a student taken out of the group leaves no column behind: ' + dn[0].slice(8).join(', '));
+r = g.get({ action: 'class', map: '15-18' });
+check(r.now.includes('U3.A1') && !r.covered.includes('U3.A1') && !r.covered.includes('U3.K1') && r.covered.includes('U1.K1'),
+  'the count is taken again for three students (1 of 3 is not half), and her words still hold');
+g.sheet('Students')._set(danaRow, col(st, 'Group') + 1, '15-18');
+g.run('rebuildAll');
+dn = g.rows(DONE);
+check(dn[0].slice(8).join() === 'Ada,Boris,Chen,Dana' && at(dn, 'U3.A1', 'Dana').startsWith('✓✓ problems') && at(dn, 'U1.K1', 'Taught?') === 'yes',
+  'and comes back with their column when the Group is written again');
+const wd = g.sheet(DONE).widths;
+check(wd[9] === 230 && wd[12] === 230 && wd[7] === 80 && wd[8] === 90 && wd[13] === undefined, 'every student column, also one added later, is wide enough to read; Taught? and "On the map" are narrow');
+g.sheet(DONE).widths[9] = 400;
+g.edit('Checks');
+check(g.sheet(DONE).widths[9] === 400, 'a width the teacher set herself is not put back by a rebuild');
+
+/* the answer is kept for ten minutes and replaced by every rebuild; with nothing kept it is worked out from the sheets */
+const kept = JSON.stringify(g.get({ action: 'class', map: '15-18' }));
+g.clearCache();
+check(JSON.stringify(g.get({ action: 'class', map: '15-18' })) === kept && JSON.parse(kept).covered.length >= 5,
+  'worked out afresh from the sheets, the class view is the same as the one kept by the last rebuild');
 
 /* ---------- 7. the site is not reachable ---------- */
 g.fetchMode = 'down'; g.clearCache();
@@ -171,7 +265,7 @@ r = g.get({ key: ADA, map: '15-18', action: 'done', goal: 'U10.A3', task: 'a:med
 check(r.ok && r.checks.some(x => x.goal === 'U10.A3' && x.way === 'case'), 'with the site down, the copy of the task list kept in the sheet is used');
 g.clearCache();
 g.get({ name: 'Dana', code: String(byName(g.rows('Students'), 'Dana')[1]), action: 'mark', type: 'trainer', id: 'makebreak' });
-check(g.rows('Checks').filter(x => x[c('Student')] === 'Dana').map(x => x[c('Goal')]).sort().join() === 'U1.K2,U5.K1', 'and trainers still land on their goals');
+check(g.rows('Checks').filter(x => x[c('Student')] === 'Dana' && x[c('By')] === 'trainer').map(x => x[c('Goal')]).sort().join() === 'U1.K2,U5.K1', 'and trainers still land on their goals');
 
 /* earlier trainer results are carried over */
 const g2 = load({ fetch: 'ok' });
@@ -191,6 +285,44 @@ r = g3.get({ key: 'ABCDEFGHJKMN', map: '15-18', action: 'done', goal: 'U6.A2', t
 check(!r.ok && r.error === 'unknown task', 'and a hand-in is refused cleanly rather than half-saved');
 r = g3.get({ key: 'ABCDEFGHJKMN', map: 'nonsense' });
 check(r.ok && r.map === '15-18', 'an unknown map name falls back to the 15-18 map');
+
+/* the class view before anything was built, and with no task list at all */
+const g5 = load({ fetch: 'ok' });
+g5.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Gil', '4444', 'GKEYGKEYGKEY', '15-18', ''], ['Hana', '5555', 'HKEYHKEYHKEY', '15-18', ''], ['Ivo', '6666', 'JKEYJKEYJKEY', '15-18', '']]);
+g5.get({ name: 'Gil', code: '4444', action: 'mark', type: 'trainer', id: 'copycode' });
+g5.sheet('Completed 15–18') && delete g5.sheets['Completed 15–18'];
+g5.clearCache();
+r = g5.get({ action: 'class', map: '15-18' });
+check(r.ok && r.covered.length === 0 && same(r.now, ['U3.K1', 'U3.K2']) && !g5.sheet('Completed 15–18'),
+  'without a "Completed" sheet the class view is worked out from Checks alone (1 of 3: "now"), and reading it builds nothing');
+g5.get({ name: 'Hana', code: '5555', action: 'mark', type: 'trainer', id: 'copycode' });
+r = g5.get({ action: 'class', map: '15-18' });
+check(same(r.covered, ['U3.K1', 'U3.K2']) && r.now.length === 0, 'a second student of three passes the trainer: its goals are covered (2 of 3)');
+r = g3.get({ action: 'class', map: '15-18' });
+check(r.ok && r.covered.length === 0 && r.now.length === 0, 'no task list at all: the class view is empty, not an error');
+
+/* a sheet left by the first edition of this script (no Taught? column) is brought to the new layout */
+const g6 = load({ fetch: 'ok' });
+g6.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Kai', '7777', 'KKEYKKEYKKEY', '15-18', '']]);
+g6.make('Completed 15–18', [['Goal', 'Unit', 'Strand', 'Name', 'Mastery row', 'Done by', 'Kai', 'Someone who left'], ['U1.K1', 'U1 · x', 'K', 'x', 10, '1 of 2', '✓ test', '✓ trainer: Old']]);
+g6.run('rebuildAll');
+const d6 = g6.rows('Completed 15–18');
+check(d6[0].join('|') === 'Goal|Unit|Strand|Name|Mastery row|Done by|Taught?|On the map|Kai' && d6.length === 69 && d6[1][6] === '' && d6[1][8] === '' && !JSON.stringify(d6).includes('Old'),
+  'the older table is rebuilt in the new layout, with nothing of the old columns left');
+
+/* where the cache cannot be used at all, the script works without it */
+const g7 = load({ fetch: 'ok' });
+g7.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Lea', '8888', 'LKEYLKEYLKEY', '15-18', '']]);
+g7.ctx.CacheService.getScriptCache = () => { throw new Error('You do not have permission to call CacheService.getScriptCache'); };
+r = g7.get({ name: 'Lea', code: '8888', action: 'mark', type: 'trainer', id: 'copycode' });
+const d7 = g7.rows('Completed 15–18');
+check(r.ok && d7 && d7.length === 69 && same(g7.get({ action: 'class', map: '15-18' }).covered, ['U3.K1', 'U3.K2']),
+  'with no cache at all a trainer still lands on its goals, "Completed" is built and the class view is right');
+g7.sheet('Completed 15–18')._set(d7.findIndex(row => row[0] === 'U1.K1') + 1, 7, 'now');
+g7.fetchMode = 'down';
+g7.edit('Completed 15–18');
+check(same(g7.get({ action: 'class', map: '15-18' }).now, ['U1.K1']),
+  'and a word in Taught? is taken up by the sheet’s own trigger, which can reach neither the cache nor the site');
 
 /* the menu */
 const g4 = load();

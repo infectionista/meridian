@@ -24,7 +24,7 @@ const LAYOUT_MODE = /[?&]layout=/.test(location.search) || DATA.nodes.some(n => 
 const LAYOUT_ALL = /[?&]layout=all/.test(location.search);
 
 /* what is on screen right now */
-const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null };
+const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null, spot: null };
 let K = 1, TX = 0, TY = 0, FAR = false, userMoved = false;
 
 /* ---------- geometry ---------- */
@@ -45,15 +45,22 @@ function insets() {
   return ins;
 }
 
-function fitBox(minX, maxX, minY, maxY, maxK, dur) {
+/* The view that shows a box of the map inside the free part of the canvas: its zoom and its transform. */
+function fitView(minX, maxX, minY, maxY, maxK) {
   const st = stageBox(), s = Math.min(st.width / W, st.height / H) || 1;
   const vw = st.width / s, vh = st.height / s, ox = (W - vw) / 2, oy = (H - vh) / 2, ins = insets();
   const aw = Math.max(80, vw - (ins.l + ins.r) / s), ah = Math.max(80, vh - (ins.t + ins.b) / s);
   const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
   const k = Math.min(aw / bw, ah / bh, maxK);
-  const t = d3.zoomIdentity
-    .translate(ox + ins.l / s + (aw - bw * k) / 2 - minX * k, oy + ins.t / s + (ah - bh * k) / 2 - minY * k)
-    .scale(k);
+  return {
+    k,
+    t: d3.zoomIdentity
+      .translate(ox + ins.l / s + (aw - bw * k) / 2 - minX * k, oy + ins.t / s + (ah - bh * k) / 2 - minY * k)
+      .scale(k)
+  };
+}
+function fitBox(minX, maxX, minY, maxY, maxK, dur) {
+  const t = fitView(minX, maxX, minY, maxY, maxK).t;
   (dur ? svg.transition().duration(dur) : svg).call(zoom.transform, t);
 }
 function boxOf(ids) {
@@ -64,12 +71,39 @@ function boxOf(ids) {
   });
   return [a - 18, b + 18, c - 14, d + 14];
 }
+/* Fit a set of lit goals (a trail, the class's current goals) with their names. While the map is
+   zoomed out those names are drawn large and may stand beside their marks, so a box around the
+   marks alone can leave names cut by the edge of the canvas. Zooming out makes room at the edge
+   but pushes the marks together, and then names land on each other. So a few views are tried,
+   each a little wider, and the one kept has the fewest names without a free place, then the
+   fewest names outside; the view around the marks alone wins a tie. */
+function fitLit(ids, maxK, dur) {
+  const lit = ids.map(id => nodeById.get(id)).sort(byPlace), box = boxOf(ids);
+  let best = null;
+  for (let i = 0; i < 6; i++) {
+    const big = Math.max(10.5, 11.5 / (svgScale() * fitView(...box, maxK).k));
+    if (big <= 10.5) { if (!best) best = { box: box.slice() }; break; }       /* names at their usual size: the box holds them already */
+    const spot = placeNames(lit, big), wider = box.slice();
+    let out = 0;
+    spot.forEach(pl => {
+      const r = pl[1];
+      if (r[0] < box[0] || r[1] > box[1] || r[2] < box[2] || r[3] > box[3]) out++;
+      wider[0] = Math.min(wider[0], r[0] - 10); wider[1] = Math.max(wider[1], r[1] + 10);
+      wider[2] = Math.min(wider[2], r[2] - 8); wider[3] = Math.max(wider[3], r[3] + 8);
+    });
+    if (!best || spot.stuck < best.stuck || (spot.stuck === best.stuck && out < best.out)) best = { box: box.slice(), stuck: spot.stuck, out };
+    if (!out) break;
+    wider.forEach((v, j) => { box[j] = v; });
+  }
+  fitBox(...best.box, maxK, dur);
+}
 function fitAll(dur) { fitBox(...boxOf(DATA.nodes.map(n => n.id)), 1.5, dur); }
 function flyTo(ids, dur) { fitBox(...boxOf(ids), readK() * (ids.length === 1 ? 1.05 : 1.15), dur == null ? 520 : dur); }
 
 /* ---------- layers ---------- */
 
 const terrG = root.append('g');
+const classG = root.append('g').attr('class', 'classlayer');      /* where the class has been, and where it is now */
 const linkG = root.append('g');
 const trailG = root.append('g');
 const nodeG = root.append('g');
@@ -154,10 +188,10 @@ function edgeCtl(e) {
   const sx = e.a.x, sy = e.a.y, tx = e.b.x, ty = e.b.y;
   return [(sx + tx) / 2 + (ty - sy) * .08, (sy + ty) / 2 + (sx - tx) * .08];
 }
+function edgePath(e) { const c = edgeCtl(e); return `M${e.a.x},${e.a.y} Q${c[0]},${c[1]} ${e.b.x},${e.b.y}`; }
 function draw() {
-  const path = e => { const c = edgeCtl(e); return `M${e.a.x},${e.a.y} Q${c[0]},${c[1]} ${e.b.x},${e.b.y}`; };
-  linkLine.attr('d', path);
-  linkHit.attr('d', path);
+  linkLine.attr('d', edgePath);
+  linkHit.attr('d', edgePath);
   edgeBadge.attr('transform', e => { const c = edgeCtl(e); return `translate(${c[0]},${c[1]})`; });
   nodeSel.attr('transform', n => `translate(${n.x},${n.y})`);
   terrSel.attr('d', u => hullPath(DATA.nodes.filter(n => String(n.unit) === u)
@@ -174,7 +208,7 @@ const zoom = d3.zoom().scaleExtent([.3, 4]).on('zoom', ev => {
   onZoom();
 });
 svg.call(zoom).on('dblclick.zoom', null);
-svg.on('click', () => { closePops(); select(null); });
+svg.on('click', () => { const had = !!S.sel; closePops(); select(null); if (!had && S.spot) showNow(false); });
 
 function onZoom() {
   const sc = svgScale() * K, far = 10.5 * sc < 8.4;
@@ -184,29 +218,38 @@ function onZoom() {
   nodeSel.select('circle.hit').attr('r', Math.min(34, Math.max(20, 15 / sc)));
   markHere();
 }
+/* Where the names of lit goals go when they are drawn large (font size `big`, in map units): below
+   the mark, or above it, right or left of it when that place is taken by another lit mark or name.
+   Returns id -> [where, the box of the name], with .stuck = how many found no free place.
+   The order of `lit` decides who chooses first. */
+const byPlace = (a, b) => a.y - b.y || a.x - b.x;
+function placeNames(lit, big) {
+  const placed = [], spot = new Map();
+  spot.stuck = 0;                                                                  /* how many names found no free place */
+  const crowded = lit.length > 1 && lit.length <= 24;                              /* past that, names simply go below */
+  const hits = r => placed.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2]);
+  if (crowded) lit.forEach(n => placed.push([n.x - 22, n.x + 22, n.y - 20, n.y + 17]));      /* the lit marks themselves are in the way too */
+  lit.forEach(n => {
+    const w = (n.lw || 60) * big / 10.5 + 6, g = 24;
+    const cand = [
+      ['below', [n.x - w / 2, n.x + w / 2, n.y + 18 + big * .1, n.y + 18 + big * 1.25]],
+      ['above', [n.x - w / 2, n.x + w / 2, n.y - 21 - big * 1.1, n.y - 21 + big * .2]],
+      ['right', [n.x + g, n.x + g + w, n.y - big * .65, n.y + big * .65]],
+      ['left', [n.x - g - w, n.x - g, n.y - big * .65, n.y + big * .65]]
+    ];
+    const free = crowded ? cand.find(c => !hits(c[1])) : cand[0], pick = free || cand[0];
+    if (!free) spot.stuck++;
+    spot.set(n.id, pick); placed.push(pick[1]);
+  });
+  return spot;
+}
 /* A name that must be read while the map is zoomed out is drawn at a readable size. */
 function styleLabels() {
   const sc = svgScale() * K, big = Math.max(10.5, 11.5 / sc), grow = big > 10.5;
-  /* Lit names drawn large may sit on each other: try below, above, right, left of the node. */
-  const placed = [], spot = new Map();
-  const lit = grow ? DATA.nodes.filter(n => n._lit).sort((a, b) => a.y - b.y || a.x - b.x) : [];
-  if (lit.length > 1 && lit.length <= 24) {
-    const hits = r => placed.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2]);
-    lit.forEach(n => placed.push([n.x - 22, n.x + 22, n.y - 20, n.y + 17]));      /* the lit marks themselves are in the way too */
-    lit.forEach(n => {
-      const w = (n.lw || 60) * big / 10.5 + 6, g = 24;
-      const cand = [
-        ['below', [n.x - w / 2, n.x + w / 2, n.y + 18 + big * .1, n.y + 18 + big * 1.25]],
-        ['above', [n.x - w / 2, n.x + w / 2, n.y - 21 - big * 1.1, n.y - 21 + big * .2]],
-        ['right', [n.x + g, n.x + g + w, n.y - big * .65, n.y + big * .65]],
-        ['left', [n.x - g - w, n.x - g, n.y - big * .65, n.y + big * .65]]
-      ];
-      const pick = cand.find(c => !hits(c[1])) || cand[0];
-      spot.set(n.id, pick[0]); placed.push(pick[1]);
-    });
-  }
+  const lit = grow ? DATA.nodes.filter(n => n._lit).sort(byPlace) : [];
+  const spot = lit.length > 1 && lit.length <= 24 ? placeNames(lit, big) : new Map();
   nodeSel.select('text.lbl').each(function (n) {
-    const fs = n._lit ? big : 10.5, at = spot.get(n.id) || 'below', sig = fs + at;
+    const fs = n._lit ? big : 10.5, at = (spot.get(n.id) || ['below'])[0], sig = fs + at;
     if (n._sig === sig) return;
     n._sig = sig; n._fs = fs;
     this.style.fontSize = fs + 'px';
@@ -241,10 +284,11 @@ function crossShown(e, focus) {
 }
 function applyState() {
   const selNode = S.sel && S.sel.kind === 'node' ? S.sel.id : null;
-  const focus = selNode || (S.trail || S.hits ? null : S.hover);
+  const focus = selNode || (S.trail || S.hits || S.spot ? null : S.hover);
   let lit = null, mode = '';
   if (S.trail) { lit = new Set(trailById(S.trail.id).steps); mode = 'trail'; }
   else if (S.hits) { lit = S.hits; mode = 'hits'; }
+  else if (S.spot) { lit = S.spot; mode = 'spot'; }
   else if (focus) { lit = new Set([focus]); adj.get(focus).forEach(e => { lit.add(e.s); lit.add(e.t); }); mode = 'focus'; }
   else if (S.sel && S.sel.kind === 'edge') { const e = edgeById.get(S.sel.id); lit = new Set([e.s, e.t]); mode = 'edge'; }
   else if (S.unit != null) { lit = new Set(DATA.nodes.filter(n => String(n.unit) === S.unit).map(n => n.id)); mode = 'unit'; }
@@ -262,8 +306,14 @@ function applyState() {
       return true;
     })
     .classed('sel', e => !!S.sel && S.sel.kind === 'edge' && S.sel.id === e.eid);
-  terrSel.classed('dim', u => (S.unit != null && u !== S.unit) || mode === 'trail' || mode === 'hits')
+  terrSel.classed('dim', u => (S.unit != null && u !== S.unit) || mode === 'trail' || mode === 'hits' || mode === 'spot')
     .classed('hl', u => u === S.hoverUnit || (S.unit != null && u === S.unit));
+  /* the class layer steps back with everything else; the spotlight keeps its beacons */
+  classG.selectAll('g.cl-unit').each(function () {
+    const u = this.getAttribute('data-u');
+    this.classList.toggle('dim', mode === 'unit' ? u !== S.unit : mode === 'trail' || mode === 'hits' || mode === 'focus' || mode === 'edge');
+    this.classList.toggle('spot', mode === 'spot');
+  });
   styleLabels();
 }
 
@@ -305,6 +355,7 @@ function focusUnit(u, quiet) {
   if (S.unit != null) {
     if (S.sel && !(S.sel.kind === 'node' && String(nodeById.get(S.sel.id).unit) === S.unit)) select(null, null, false, true);
     if (S.trail) endTrail(true);
+    if (S.spot) showNow(false, true);
     userMoved = true;
     flyTo(DATA.nodes.filter(n => String(n.unit) === S.unit).map(n => n.id));
   } else if (!quiet) { userMoved = false; fitAll(420); }
@@ -387,7 +438,7 @@ function resHtml(links, heading) {
 }
 function goalHtml(n) {
   const inWays = new Set(n.ways.filter(w => w.u).map(w => w.u));
-  return `<div class="chips">${unitChip(n)}<span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${STRAND[n.strand]}</span></div>
+  return `<div class="chips">${unitChip(n)}<span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${STRAND[n.strand]}</span>${CLASS.chip(n.id)}</div>
     <h3>${n.emoji} ${esc(n.label)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
     <p class="goal">${esc(n.text)}</p>
@@ -418,11 +469,28 @@ function edgeHtml(e) {
     <div class="why">${esc(e.reason)}</div>
     ${connRow(null, e.s)}${connRow(null, e.t)}${resHtml(e.links, 'On this link')}`;
 }
+/* The panel is drawn again whenever fresh data comes in. A link the student is typing must survive that. */
+function keepInputs(body) {
+  const kept = [], act = document.activeElement;
+  body.querySelectorAll('.way').forEach(w => {
+    const i = w.querySelector('.wact input');
+    if (i && (i.value || i === act)) kept.push({ task: w.dataset.task, v: i.value, focus: i === act, a: i.selectionStart, b: i.selectionEnd });
+  });
+  return () => kept.forEach(k => {
+    const w = [...body.querySelectorAll('.way')].find(x => x.dataset.task === k.task), i = w && w.querySelector('.wact input');
+    if (!i) return;
+    i.value = k.v;
+    if (k.focus) { i.focus(); try { i.setSelectionRange(k.a, k.b); } catch (e) { /* not every input type has a caret to restore */ } }
+  });
+}
 function renderPanel() {
   const body = $('panelBody');
-  if (!S.sel) { $('panel').classList.remove('open'); $('stage').classList.remove('has-panel'); return; }
+  if (!S.sel) { body.dataset.shows = ''; $('panel').classList.remove('open'); $('stage').classList.remove('has-panel'); return; }
+  const shows = S.sel.kind + ':' + S.sel.id, restore = body.dataset.shows === shows ? keepInputs(body) : null;
   if (S.sel.kind === 'node') { const n = nodeById.get(S.sel.id); body.innerHTML = n.strand === 'S' ? stationHtml(n) : goalHtml(n); }
   else body.innerHTML = edgeHtml(edgeById.get(S.sel.id));
+  body.dataset.shows = shows;
+  if (restore) restore();
   $('panel').classList.add('open'); $('stage').classList.add('has-panel');
 }
 /* Keep a goal picked on the map out from under the panel. */
@@ -505,6 +573,7 @@ function startTrail(id, stop) {
   if (!t) return;
   closePops();
   if (S.unit != null) focusUnit(null, true);
+  if (S.spot) showNow(false, true);
   S.hits = null; $('q').value = ''; $('qres').hidden = true;
   S.trail = { id, i: -1 };
   select(null, null, false, true);
@@ -512,13 +581,13 @@ function startTrail(id, stop) {
   $('btnTrails').setAttribute('aria-pressed', 'true');
   userMoved = true;
   if (stop >= 1 && stop <= t.steps.length) stepTrail(stop - 1 - S.trail.i);
-  else { fitBox(...boxOf(t.steps), readK() * 1.15, 520); setHash(); }
+  else { fitLit(t.steps, readK() * 1.15, 520); setHash(); }
 }
 function stepTrail(d) {
   if (!S.trail) return;
   const t = trailById(S.trail.id), i = Math.max(-1, Math.min(t.steps.length - 1, S.trail.i + d));
   S.trail.i = i;
-  if (i < 0) { select(null, null, false, true); renderTrailBar(); drawTrail(); fitBox(...boxOf(t.steps), readK() * 1.15, 520); setHash(); return; }
+  if (i < 0) { select(null, null, false, true); renderTrailBar(); drawTrail(); fitLit(t.steps, readK() * 1.15, 520); setHash(); return; }
   select('node', t.steps[i], false);
   flyTo([t.steps[i]].concat(i > 0 ? [t.steps[i - 1]] : [], i < t.steps.length - 1 ? [t.steps[i + 1]] : []));
 }
@@ -577,6 +646,7 @@ function runSearch() {
   const q = $('q').value.trim().toLowerCase(), box = $('qres');
   if (!q) { S.hits = null; qList = []; box.hidden = true; applyState(); return; }
   if (S.trail) endTrail(true);
+  if (S.spot) showNow(false, true);
   const words = q.split(/\s+/);
   const scored = [];
   HAY.forEach(h => {
@@ -646,11 +716,35 @@ document.addEventListener('keydown', ev => {
     if (Object.keys(POPS).some(p => !$(p).hidden)) closePops();
     else if (S.sel) select(null);
     else if (S.trail) endTrail();
+    else if (S.spot) showNow(false);
     else if (S.unit != null) focusUnit(null);
   } else if (ev.key === '/' && !typing) { ev.preventDefault(); $('q').focus(); }
   else if (S.trail && !typing && ev.key === 'ArrowRight') stepTrail(1);
   else if (S.trail && !typing && ev.key === 'ArrowLeft') stepTrail(-1);
 });
+
+/* ---------- talking to the progress script (a Google Apps Script web app) ---------- */
+
+const qs = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+function viaTag(params, cb) {
+  const fn = '__p' + Math.random().toString(36).slice(2), s = document.createElement('script');
+  let settled = false, tm = 0;
+  const finish = d => { if (settled) return; settled = true; clearTimeout(tm); delete window[fn]; s.remove(); cb(d); };
+  window[fn] = finish;
+  s.onerror = () => finish({ ok: false, error: 'network' });
+  tm = setTimeout(() => finish({ ok: false, error: 'network' }), 12000);
+  s.src = CFG.progressUrl + '?' + qs(Object.assign({}, params, { callback: fn, t: Date.now() }));
+  document.head.appendChild(s);
+}
+/* fetch without cookies first (it dodges Google's multi-account pages), a script tag as the fallback */
+function call(params, cb) {
+  let settled = false;
+  const tm = setTimeout(() => { if (!settled) { settled = true; viaTag(params, cb); } }, 12000);
+  fetch(CFG.progressUrl + '?' + qs(Object.assign({}, params, { t: Date.now() })), { credentials: 'omit', redirect: 'follow' })
+    .then(r => r.json())
+    .then(d => { if (!settled) { settled = true; clearTimeout(tm); cb(d); } })
+    .catch(() => { if (!settled) { settled = true; clearTimeout(tm); viaTag(params, cb); } });
+}
 
 /* ---------- personal layer: a personal link, the checks of one student ---------- */
 
@@ -659,26 +753,6 @@ const ME = (() => {
   let key = null, name = '', checks = [], state = 'off';          /* off | loading | on | old | down */
   try { key = (JSON.parse(localStorage.getItem(LS) || 'null') || {}).key || null; } catch (e) {}
 
-  const qs = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-  function viaTag(params, cb) {
-    const fn = '__p' + Math.random().toString(36).slice(2), s = document.createElement('script');
-    let settled = false, tm = 0;
-    const finish = d => { if (settled) return; settled = true; clearTimeout(tm); delete window[fn]; s.remove(); cb(d); };
-    window[fn] = finish;
-    s.onerror = () => finish({ ok: false, error: 'network' });
-    tm = setTimeout(() => finish({ ok: false, error: 'network' }), 12000);
-    s.src = CFG.progressUrl + '?' + qs(Object.assign({}, params, { callback: fn, t: Date.now() }));
-    document.head.appendChild(s);
-  }
-  /* fetch without cookies first (it dodges Google's multi-account pages), a script tag as the fallback */
-  function call(params, cb) {
-    let settled = false;
-    const tm = setTimeout(() => { if (!settled) { settled = true; viaTag(params, cb); } }, 12000);
-    fetch(CFG.progressUrl + '?' + qs(Object.assign({}, params, { t: Date.now() })), { credentials: 'omit', redirect: 'follow' })
-      .then(r => r.json())
-      .then(d => { if (!settled) { settled = true; clearTimeout(tm); cb(d); } })
-      .catch(() => { if (!settled) { settled = true; clearTimeout(tm); viaTag(params, cb); } });
-  }
   function take(d) {
     if (d.checks) checks = d.checks.filter(c => nodeById.has(c.goal));
     if (d.name) name = d.name;
@@ -726,7 +800,7 @@ const ME = (() => {
   function write(action, goal, task, link, cb) {
     const p = { key, map: CFG.map, action, goal, task };
     if (link) p.link = link;
-    call(p, d => { if (d.ok) take(d); cb && cb(d); });
+    call(p, d => { if (d.ok) { take(d); CLASS.refresh(true); } cb && cb(d); });
   }
   function why(d) {
     if (d.error === 'network') return 'The progress server does not answer. Try again in a minute.';
@@ -795,6 +869,105 @@ $('popMe').addEventListener('click', ev => {
   if (go) { closePops(); select('node', go.dataset.go, true); }
 });
 
+/* ---------- class layer: what the class has covered, and what it is working on now ----------
+   The progress script answers with goal codes only, no names and no numbers, and every visitor
+   gets the same picture. Covered goals stand on tinted ground; the current ones carry a beacon.
+   Goals still ahead look as they always did. */
+
+const CLASS = (() => {
+  const LS = 'meridian-class-' + CFG.map, KEEP = 14 * 864e5;
+  const goals = new Set(DATA.nodes.filter(n => n.strand !== 'S').map(n => n.id));
+  let covered = new Set(), now = new Set(), sig = '|', asked = 0, started = false;
+
+  function take(d, fresh) {
+    const c = (d.covered || []).filter(id => goals.has(id));
+    const w = (d.now || []).filter(id => goals.has(id) && c.indexOf(id) < 0);
+    if (fresh) {
+      try {
+        if (c.length || w.length) localStorage.setItem(LS, JSON.stringify({ t: Date.now(), covered: c, now: w }));
+        else localStorage.removeItem(LS);
+      } catch (e) {}
+    }
+    const s = c.slice().sort().join() + '|' + w.slice().sort().join();
+    if (s === sig) return;                          /* nothing changed: the picture is left alone */
+    sig = s; covered = new Set(c); now = new Set(w);
+    render();
+  }
+  function load() {
+    asked = Date.now();
+    call({ action: 'class', map: CFG.map }, d => {
+      if (d && d.ok && Array.isArray(d.covered) && Array.isArray(d.now)) take(d, true);
+      else if (!d || d.error !== 'network') take({}, true);        /* the script has no class view (yet): nothing to show */
+      /* no answer at all: what is already on the map stays */
+    });
+  }
+  function render() {
+    nodeSel.classed('cl-covered', n => covered.has(n.id)).classed('cl-now', n => now.has(n.id))
+      .attr('aria-label', n => n.label + (n.strand === 'S' ? ', student station' : ', ' + n.formal) +
+        (covered.has(n.id) ? ', covered in class' : now.has(n.id) ? ', in class now' : ''));
+    classG.selectAll('*').remove();
+    unitIds.forEach(u => {
+      const cov = DATA.nodes.filter(n => String(n.unit) === u && covered.has(n.id));
+      const cur = DATA.nodes.filter(n => String(n.unit) === u && now.has(n.id));
+      if (!cov.length && !cur.length) return;
+      const g = classG.append('g').attr('class', 'cl-unit').attr('data-u', u).style('color', DATA.units[u].deep);
+      const ground = g.append('g').attr('class', 'cl-ground');
+      cov.forEach(n => ground.append('circle').attr('cx', n.x).attr('cy', n.y).attr('r', 29));
+      DATA.edges.forEach(e => {                     /* two covered goals joined by a skill path: the path is covered ground too */
+        if (e.type === 'unit' && String(e.a.unit) === u && covered.has(e.s) && covered.has(e.t)) ground.append('path').attr('d', edgePath(e));
+      });
+      cur.forEach(n => {
+        const b = g.append('g').attr('class', 'cl-beacon').attr('transform', `translate(${n.x},${n.y})`);
+        b.append('circle').attr('class', 'disc').attr('r', 25);
+        b.append('circle').attr('class', 'pulse').attr('r', 25);
+      });
+    });
+    $('clKey').hidden = !(covered.size || now.size);
+    $('zNow').hidden = !now.size;
+    if (S.spot) {
+      if (now.size) S.spot = new Set(now);
+      else { S.spot = null; $('zNow').setAttribute('aria-pressed', 'false'); }
+    }
+    applyState();
+    if (S.sel) renderPanel();
+  }
+  function refresh(force) { if (started && (force || Date.now() - asked > 60000)) load(); }
+  window.addEventListener('focus', () => refresh(false));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
+
+  return {
+    refresh,
+    init: () => {
+      started = true;
+      try {                                         /* the last picture at once; the fresh one replaces it a second later */
+        const c = JSON.parse(localStorage.getItem(LS) || 'null');
+        if (c && Date.now() - c.t < KEEP) take(c, false);
+      } catch (e) {}
+      load();
+    },
+    now: () => [...now],
+    covered: () => [...covered],
+    chip: id => covered.has(id) ? '<span class="chip cls">Covered in class</span>'
+      : now.has(id) ? '<span class="chip cls now">In class now</span>' : ''
+  };
+})();
+
+/* The Now button: a spotlight on what the class is working on, with the names readable. */
+function showNow(on, quiet) {
+  const ids = on ? CLASS.now() : [];
+  $('zNow').setAttribute('aria-pressed', String(ids.length > 0));
+  if (!ids.length) { S.spot = null; if (!quiet) applyState(); return; }
+  closePops();
+  if (S.trail) endTrail(true);
+  if (S.unit != null) focusUnit(null, true);
+  S.hits = null; qList = []; $('q').value = ''; $('qres').hidden = true;
+  S.spot = new Set(ids);
+  select(null);
+  userMoved = true;
+  fitLit(ids, readK() * (ids.length === 1 ? 1.05 : 1.15), 520);
+}
+$('zNow').addEventListener('click', ev => { ev.stopPropagation(); showNow(!S.spot); });
+
 /* ---------- page furniture ---------- */
 
 if (CFG.sibling) {
@@ -839,7 +1012,7 @@ function clashes() {
 }
 
 window.__map = {
-  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, clashes,
+  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, showNow, clashes,
   scale: () => svgScale() * K, k: () => K, far: () => FAR
 };
 
@@ -855,6 +1028,7 @@ function start() {
   const plain = !location.hash;
   readHash();
   ME.init();
+  if (!LAYOUT_MODE) CLASS.init();              /* working out a layout asks the server nothing */
   try {                                    /* once per device: say where the names went */
     if (plain && !localStorage.getItem('meridian-map-hint')) {
       localStorage.setItem('meridian-map-hint', '1');
