@@ -642,7 +642,7 @@ function logIdea(id) { S.logged.add(id); }
 function membrane(svg, y, x0, x1, gaps) {
   gaps = gaps || [];
   const inGap = x => gaps.some(g => x > g[0] - 7 && x < g[1] + 7);
-  svg.append(h('rect', { x: x0, y: y - 13, width: x1 - x0, height: 26, fill: 'var(--panel-2)' }));
+  svg.append(h('rect', { x: x0, y: y - 13, width: x1 - x0, height: 26, fill: 'var(--panel-2)', 'data-band': '1' }));
   for (let x = x0 + 7; x < x1; x += 14) {
     if (inGap(x)) continue;
     for (const s of [-1, 1]) {
@@ -659,7 +659,7 @@ function membrane(svg, y, x0, x1, gaps) {
 
 function renderStage1() {
   const st = S.s1;
-  const svg = h('svg', { viewBox: '0 0 660 260', id: 'scene', role: 'img',
+  const svg = h('svg', { viewBox: '0 0 660 320', id: 'scene', role: 'img',
     'aria-label': 'A synapse: a neuron releasing acetylcholine onto a muscle cell membrane' });
 
   svg.append(h('text', { x: 14, y: 22, class: 'lab' }, 'A NEUROMUSCULAR JUNCTION'));
@@ -675,28 +675,30 @@ function renderStage1() {
   }
 
   // the cleft and the transmitter in it
-  svg.append(h('text', { x: 500, y: 150, class: 'lab', style: 'font-size:12px' }, 'the gap:'));
-  svg.append(h('text', { x: 500, y: 165, class: 'lab mono', style: 'font-size:12px' }, '20\u201340 nm'));
-  for (const x of [250, 292, 334, 376, 300, 352]) {
-    const y = x > 380 || x === 300 || x === 352 ? 162 : 146;
+  svg.append(h('text', { x: 548, y: 158, class: 'lab', style: 'font-size:12px' }, 'the gap:'));
+  svg.append(h('text', { x: 548, y: 174, class: 'lab mono', style: 'font-size:12px' }, '20\u201340 nm'));
+  [[250, 156], [286, 176], [322, 156], [358, 176], [304, 156], [268, 176], [340, 156]].forEach(([x, y]) => {
     svg.append(h('circle', { cx: x, cy: y, r: 4.6, fill: 'var(--orange-deep)' }));
-  }
-  svg.append(h('text', { x: 92, y: 152, class: 'lab', style: 'font-size:13px;fill:var(--orange-deep)' }, 'acetylcholine'));
-  svg.append(h('text', { x: 92, y: 168, class: 'lab', style: 'font-size:11.5px' }, 'charged \u00b7 water-loving'));
+  });
+  svg.append(h('text', { x: 14, y: 158, class: 'lab', style: 'font-size:13px;fill:var(--orange-deep)' }, 'acetylcholine'));
+  svg.append(h('text', { x: 14, y: 174, class: 'lab', style: 'font-size:11.5px' }, 'charged \u00b7 water-loving'));
 
   // postsynaptic membrane
   const gap = st.ok ? [[300, 360]] : [];
-  membrane(svg, 200, 14, 646, gap);
-  svg.append(h('text', { x: 14, y: 240, class: 'lab', style: 'font-size:12.5px' }, 'muscle cell membrane \u2014 inside is below'));
+  membrane(svg, 230, 14, 646, gap);
+  svg.append(h('text', { x: 14, y: 296, class: 'lab', style: 'font-size:12.5px' }, 'muscle cell membrane \u2014 inside is below'));
 
   if (st.ok) {
     // the receptor, drawn through the membrane
-    svg.append(h('path', { d: 'M302 174 l-8 -24 h26 l4 12 h16 l4 -12 h26 l-8 24 z',
+    svg.append(h('path', { d: 'M302 204 l-8 -24 h26 l4 12 h16 l4 -12 h26 l-8 24 z',
       fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-    svg.append(h('rect', { x: 302, y: 174, width: 56, height: 52, rx: 4, fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2 }));
-    svg.append(h('text', { x: 330, y: 143, 'text-anchor': 'middle', class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'receptor'));
-    svg.append(h('text', { x: 376, y: 196, class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'outside part: reads the message'));
-    svg.append(h('text', { x: 376, y: 220, class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, 'inside part: does something about it'));
+    svg.append(h('rect', { x: 302, y: 204, width: 56, height: 52, rx: 4, fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2 }));
+    const tag = (x1, y1, x2, y2, tx, ty, txt) => {
+      svg.append(h('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: 'var(--mint-deep)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }));
+      svg.append(h('text', { x: tx, y: ty, class: 'lab', style: 'font-size:12px;fill:var(--mint-deep)' }, txt));
+    };
+    tag(377, 188, 392, 192, 398, 196, 'the receptor: this part reads the message');
+    tag(360, 244, 392, 268, 398, 272, 'and this part does something about it');
   }
 
   const scene = h('div', { class: 'card scene' }, svg);
