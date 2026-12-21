@@ -418,6 +418,23 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const svg = d3.select('#graph').attr('viewBox', [0, 0, W, H]);
 const root = svg.append('g');
 const nodeById = new Map(DATA.nodes.map(n => [n.id, n]));
+/* A goal's address is its name, so that a link says where it leads: …#why-salt-snaps-metal-bends.
+   The formal name opens it too (…#bonding-and-properties), and so does the code (…#U8.K2). */
+function slugify(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+const slugOf = new Map(), idBySlug = new Map();
+DATA.nodes.forEach(n => {
+  let sl = slugify(n.label) || slugify(n.id);
+  if (idBySlug.has(sl)) sl += '-' + slugify(n.id);          // two goals with one name: the later one carries its code as well
+  slugOf.set(n.id, sl); idBySlug.set(sl, n.id);
+});
+DATA.nodes.forEach(n => { const f = slugify(n.formal); if (f && !idBySlug.has(f)) idBySlug.set(f, n.id); });
+DATA.nodes.forEach(n => { const c = slugify(n.id); if (c && !idBySlug.has(c)) idBySlug.set(c, n.id); });   // old links: #U8.K2, #u8.k2
+function nodeFromAddress(p) {
+  return nodeById.has(p) ? p : idBySlug.get(slugify(p)) || null;
+}
 const edgeById = new Map();
 DATA.edges.forEach((e, i) => { e.eid = 'e' + i; e.a = nodeById.get(e.s); e.b = nodeById.get(e.t); edgeById.set(e.eid, e); });
 const adj = new Map(DATA.nodes.map(n => [n.id, []]));
@@ -1089,12 +1106,12 @@ $('q').addEventListener('keydown', ev => {
 $('qres').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b) pickSearch(b.dataset.go); });
 document.addEventListener('click', ev => { if (!ev.target.closest('.search')) $('qres').hidden = true; });
 
-/* ---------- the address: #U3.K1, #trail=sickle&stop=2, #unit=3, #me=KEY ---------- */
+/* ---------- the address: #read-copy-build (a goal, by its name), #trail=sickle&stop=2, #unit=3, #me=KEY ---------- */
 
 function setHash() {
   let h = '';
   if (S.trail) h = 'trail=' + S.trail.id + (S.trail.i >= 0 ? '&stop=' + (S.trail.i + 1) : '');
-  else if (S.sel && S.sel.kind === 'node') h = S.sel.id;
+  else if (S.sel && S.sel.kind === 'node') h = slugOf.get(S.sel.id) || S.sel.id;
   else if (S.unit != null) h = 'unit=' + S.unit;
   const url = location.pathname + location.search + (h ? '#' + h : '');
   try { history.replaceState(null, '', url); } catch (e) { /* file:// in some browsers */ }
@@ -1106,8 +1123,9 @@ function readHash() {
   const got = {};
   raw.split('&').forEach(p => { const i = p.indexOf('='); if (i < 0) got.node = p; else got[p.slice(0, i)] = p.slice(i + 1); });
   if (got.me) { ME.use(got.me); delete got.me; if (!got.node && !got.trail && !got.unit) { setHash(); return; } }
+  const goal = got.node ? nodeFromAddress(got.node) : null;
   if (got.trail && trailById(got.trail)) startTrail(got.trail, Number(got.stop) || 0);
-  else if (got.node && nodeById.has(got.node)) select('node', got.node, true);
+  else if (goal) select('node', goal, true);
   else if (got.unit && DATA.units[got.unit]) focusUnit(got.unit);
   else setHash();
 }
@@ -1417,6 +1435,7 @@ function clashes() {
 
 window.__map = {
   S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, showNow, clashes,
+  slugOf: id => slugOf.get(id), nodeFromAddress,
   scale: () => svgScale() * K, k: () => K, far: () => FAR
 };
 

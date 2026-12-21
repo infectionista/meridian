@@ -174,7 +174,7 @@ with sync_playwright() as p:
     body = pg.evaluate(PANEL)
     check(pg.locator('#panel').is_visible() and 'One letter from disaster' in body and GOALS['U3.A1'][0] in body, 'a click on a goal opens its panel with the goal text')
     check(pg.evaluate(VIS, 'cross') == 1, 'and draws that goal’s own bridge (U3.A1 has one)')
-    check(pg.evaluate('location.hash') == '#U3.A1', 'the address carries the goal: #U3.A1')
+    check(pg.evaluate('location.hash') == '#one-letter-from-disaster', 'the address carries the goal by its name: #one-letter-from-disaster')
     check(not pg.evaluate('__map.far()'), 'picked from the overview, the map flies in so the names can be read')
     check('HOW TO SHOW IT' in body and GOALS['U3.A1'][1] in body and 'Build the Protein' in body, 'how to show it: the Evidence line and the trainer')
     check('BUILDS ON' in body and 'Read, copy, build' in body and 'Typos, fixes and bookmarks' in body, '"Builds on" lists what comes first')
@@ -183,7 +183,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(SHOTS / 'a3-goal.png'))
     pg.click('#panelBody .conn[data-go="U6.K2"]')
     pg.wait_for_timeout(700)
-    check(pg.evaluate('__map.S.sel.id') == 'U6.K2' and pg.evaluate('location.hash') == '#U6.K2', 'a row in the list jumps to that goal')
+    check(pg.evaluate('__map.S.sel.id') == 'U6.K2' and pg.evaluate('location.hash') == '#an-arms-race-in-your-blood', 'a row in the list jumps to that goal')
     body = pg.evaluate(PANEL)
     check('MATERIALS' in body and 'Inner Space: Malaria' in body, 'slides and readings are listed as Materials')
     pg.click('#panelClose')
@@ -396,8 +396,27 @@ with sync_playwright() as p:
     pg.close()
 
     # the address opens the right thing
+    pg = open_page(br, PAGE + '#an-arms-race-in-your-blood')
+    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U6.K2' and pg.locator('#panel').is_visible(), '…#an-arms-race-in-your-blood opens that goal: the address is the name of the goal')
+    slugs = pg.evaluate("[...document.querySelectorAll('.node')].map(g => [g.__data__.id, __map.slugOf(g.__data__.id)])")
+    check(len(slugs) >= 68 and len({s for _, s in slugs}) == len(slugs) and all(re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', s) for _, s in slugs),
+          'every goal and station has an address of its own, made of plain words')
+    check(not [i for i, s in slugs if s.endswith('-' + i.lower().replace('.', '-'))],
+          'no two goals share a name, so no address had to borrow its code')
+    check(all(pg.evaluate('__map.nodeFromAddress(%s)' % json.dumps(s)) == i for i, s in slugs), 'and every such address leads back to its goal')
+    pg.close()
     pg = open_page(br, PAGE + '#U6.K2')
-    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U6.K2' and pg.locator('#panel').is_visible(), '…#U6.K2 opens that goal')
+    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U6.K2' and pg.evaluate('location.hash') == '#an-arms-race-in-your-blood',
+          'an old link with the code (…#U6.K2) still opens the goal, and the address turns into its name')
+    check(pg.evaluate("['u6.k2', 'U6.K2', 'An arms race in your blood', 'no-such-goal', ''].map(a => __map.nodeFromAddress(a))") == ['U6.K2', 'U6.K2', 'U6.K2', None, None],
+          'the code in small letters is understood as well, and an unknown name leads nowhere')
+    pg.close()
+    pg = open_page(br, PAGE + '#bonding-and-properties')
+    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U8.K2', 'the formal name opens the goal too (…#bonding-and-properties)')
+    pg.close()
+    pg = open_page(br, PAGE + '#Why%20salt%20snaps,%20metal%20bends')
+    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U8.K2' and pg.evaluate('location.hash') == '#why-salt-snaps-metal-bends',
+          'a name typed as it is written, with spaces and capitals, is understood')
     pg.close()
     pg = open_page(br, PAGE + '#trail=code&stop=3')
     check('Stop 3 of 5' in pg.locator('#trailbar').inner_text() and pg.evaluate('__map.S.sel.id') == 'U3.K2', '…#trail=code&stop=3 opens the trail at its third stop')
@@ -606,7 +625,7 @@ with sync_playwright() as p:
                  body=server('/?' + r.request.url.split('?', 1)[1])))
         pg.goto(PAGE + '#me=BRSKEYBRSKEY&U3.K1')
         pg.wait_for_function("window.__map && __map.ME.state() === 'on'")
-        check(pg.evaluate('location.hash') == '#U3.K1' and pg.evaluate('__map.S.sel.id') == 'U3.K1', 'a link with a key and a goal opens the goal and drops the key')
+        check(pg.evaluate('location.hash') == '#read-copy-build' and pg.evaluate('__map.S.sel.id') == 'U3.K1', 'a link with a key and a goal opens the goal and drops the key')
         pg.goto(PAGE)
         pg.wait_for_function("window.__map && __map.ME.state() === 'on'")
         check(pg.locator('#btnMe').inner_text() == '👤 Boris' and 'Signed in' not in pg.locator('#toast').text_content(), 'on the next visit he is still signed in, without a link and without a greeting')
