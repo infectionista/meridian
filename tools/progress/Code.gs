@@ -19,7 +19,7 @@
  *   Events, State, Quiz log, Quiz stats — как в версии 1 (ачивки и квизы тренажёров).
  *
  * API (Web app, Execute as: Me, Access: Anyone). Всё поддерживает &callback=fn (JSONP).
- *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-20'}
+ *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-21'}
  *   Личная ссылка (ключ ученика):
  *   GET ?key=K&map=15-18                             → {ok, name, code, keys, checks:[…]}
  *   GET ?key=K&map=15-18&action=done&goal=U3.K1&task=T[&link=https://…]
@@ -42,7 +42,7 @@
 
 const V = 2;
 /* Какая редакция этого файла установлена: её называет ?mode=ping. */
-const REV = '2026-12-20';
+const REV = '2026-12-21';
 const TYPES = ['trainer', 'trail', 'step', 'open', 'quiz'];
 
 const SITE = 'https://meridian-one-jet.vercel.app/';
@@ -369,8 +369,8 @@ function syncTrainers_() {
   return n;
 }
 
-/* Quiz attempts: raw rows in 'Quiz log', aggregates in 'Quiz stats'
-   (per trainer: Attempts | Perfect | Q<n> errors columns). */
+/* Quiz attempts: raw rows in 'Quiz log' (one per attempt; Wrong questions reads “Q3, Q4, Q6”),
+   aggregates in 'Quiz stats' (per trainer: Attempts | Perfect | Q<n> errors columns). */
 function logQuiz_(name, id) {
   const sh = sheet_('Quiz log', ['When', 'Name', 'Trainer', 'Score', 'Total', 'Wrong questions']);
   const m = String(id).match(/^([\w-]+):(\d+)\/(\d+):(.*)$/);
@@ -379,7 +379,8 @@ function logQuiz_(name, id) {
   const wrong = m[4] === 'ok' ? [] :
     m[4].split(',').map(function (x) { return Number(x); })
         .filter(function (x) { return x >= 1 && x <= 40; });
-  sh.appendRow([new Date(), name, slug, score, total, wrong.join(', ')]);
+  /* “Q3, Q4, Q6”, not “3, 4, 6”: a sheet reads bare numbers with commas as a date (3, 4, 6 came out as 4 March 2006). */
+  sh.appendRow([new Date(), name, slug, score, total, wrong.map(function (q) { return 'Q' + q; }).join(', ')]);
 
   const st = sheet_('Quiz stats', ['Trainer', 'Attempts', 'Perfect']);
   let row = findRow_(st, slug);

@@ -5,26 +5,53 @@
        const g = load({ fetch: 'ok' });            // 'ok' serves ../../tasks-15-18.json, 'down' fails
        g.get({ mode: 'ping' })                     // -> { ok: true, v: 2 }
 
-   Sheets are kept in memory as rows of cells. Like the real thing, a text that looks
-   like a number is stored as a number, and an empty cell reads as ''. */
+   Sheets are kept in memory as rows of cells. Like the real thing, a cell takes what a
+   script writes the way it takes typing: a text that looks like a number is stored as a
+   number, and a text that looks like a date is stored as a date ("3, 4, 6" is 4 March 2006
+   to Google Sheets), unless the cell is formatted as plain text ('@'). An empty cell reads as ''.
+   Every text that the script wrote and the sheet turned into a date is noted in `turned`. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-function cellIn(v) {
-  if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) return Number(v);
-  return v === undefined || v === null ? '' : v;
+/* Two or three groups of digits with - / . , or spaces between them, of which one can be a month
+   and the next a day in either order: wider than any one locale, so that a risky text is caught
+   whatever the sheet's country is. "15-18" is not a date anywhere; "11-14" and "3, 4, 6" are. */
+function looksLikeDate(s) {
+  const t = s.split(/\s*[-\/.,]\s*|\s+/);
+  if (t.length < 2 || t.length > 3 || !t.every(x => /^\d{1,4}$/.test(x))) return false;
+  const n = t.map(Number), md = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  if (t.length === 3 && t[0].length === 4) return md(n[1], n[2]);
+  return md(n[0], n[1]) || md(n[1], n[0]);
+}
+/* -> [what the cell holds, whether a text became a date] */
+function cellIn(v, fmt) {
+  if (v === undefined || v === null) return ['', false];
+  if (typeof v !== 'string' || fmt === '@') return [v, false];
+  const s = v.trim();
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) return [Number(s), false];
+  if (looksLikeDate(s)) return [new Date(2006, 2, 4), true];
+  return [v, false];
 }
 
 class Sheet {
-  constructor(name) { this.name = name; this.rows = []; this.notes = {}; this.frozen = [0, 0]; }
+  constructor(name, env) { this.name = name; this.rows = []; this.notes = {}; this.frozen = [0, 0]; this.formats = []; this.env = env || { inScript: false, turned: [] }; }
+  _fmt(r, c) {                                 // the format set last wins
+    for (let i = this.formats.length - 1; i >= 0; i--) {
+      const f = this.formats[i];
+      if (r >= f.r && r < f.r + f.nr && c >= f.c && c < f.c + f.nc) return f.fmt;
+    }
+    return '';
+  }
   getName() { return this.name; }
   _get(r, c) { const row = this.rows[r - 1]; return row && row[c - 1] !== undefined ? row[c - 1] : ''; }
   _set(r, c, v) {
     while (this.rows.length < r) this.rows.push([]);
     const row = this.rows[r - 1];
     while (row.length < c) row.push('');
-    row[c - 1] = cellIn(v);
+    const got = cellIn(v, this._fmt(r, c));
+    row[c - 1] = got[0];
+    if (got[1] && this.env.inScript) this.env.turned.push({ sheet: this.name, row: r, col: c, text: v });
   }
   getLastRow() {
     for (let r = this.rows.length; r >= 1; r--) if (this.rows[r - 1].some(v => v !== '')) return r;
@@ -84,7 +111,7 @@ class Range {
   setWrap() { return this; }
   setVerticalAlignment() { return this; }
   setDataValidation() { return this; }
-  setNumberFormat() { return this; }
+  setNumberFormat(fmt) { this.sheet.formats.push({ r: this.r, c: this.c, nr: this.nr, nc: this.nc, fmt }); return this; }
   setBackground() { return this; }
 }
 
@@ -99,9 +126,11 @@ function formatDate(d, tz, fmt) {
 function load(opts) {
   opts = Object.assign({ fetch: 'ok' }, opts || {});
   const sheets = {}, order = [], cache = {}, log = { toasts: [], menus: [], fetches: [] };
+  const env = { inScript: false, turned: [] };         // turned: texts the script wrote that the sheet read as dates
+  load.all.push(env);
   const book = {
     getSheetByName: n => sheets[n] || null,
-    insertSheet: n => { sheets[n] = new Sheet(n); order.push(n); return sheets[n]; },
+    insertSheet: n => { sheets[n] = new Sheet(n, env); order.push(n); return sheets[n]; },
     addMenu: (name, items) => { log.menus.push({ name, items }); },
     toast: (msg, title) => { log.toasts.push(msg); }
   };
@@ -134,13 +163,15 @@ function load(opts) {
     const t = out.text, m = /^[\w.$]+\((.*)\)$/s.exec(t);
     return { json: JSON.parse(m && out.mime === 'js' ? m[1] : t), text: t, mime: out.mime };
   };
+  /* what the script itself does (as opposed to the test filling a sheet the way a teacher types) */
+  const script = f => { const was = env.inScript; env.inScript = true; try { return f(); } finally { env.inScript = was; } };
   const g = {
-    fetchMode: opts.fetch, sheets, log, cache, ctx,
-    raw: params => parse(vm.runInContext('doGet', ctx)({ parameter: params })),
+    fetchMode: opts.fetch, sheets, log, cache, ctx, turned: env.turned,
+    raw: params => script(() => parse(vm.runInContext('doGet', ctx)({ parameter: params }))),
     get: params => g.raw(params).json,
-    post: body => parse(vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify(body) } })).json,
-    run: name => vm.runInContext(name, ctx)(),
-    edit: name => vm.runInContext('onEdit', ctx)({ range: { getSheet: () => sheets[name] } }),
+    post: body => script(() => parse(vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify(body) } })).json),
+    run: name => script(() => vm.runInContext(name, ctx)()),
+    edit: name => script(() => vm.runInContext('onEdit', ctx)({ range: { getSheet: () => sheets[name] } })),
     sheet: name => sheets[name],
     rows: name => (sheets[name] ? sheets[name].getDataRange().getValues() : null),
     make: (name, rows) => { const sh = book.insertSheet(name); rows.forEach(r => sh.appendRow(r)); return sh; },
@@ -149,4 +180,6 @@ function load(opts) {
   return g;
 }
 
-module.exports = { load, Sheet };
+load.all = [];                                  // one entry per loaded script, for a check over all of them
+
+module.exports = { load, Sheet, looksLikeDate };

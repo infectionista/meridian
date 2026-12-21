@@ -7,7 +7,7 @@
    sheet, personal links, trainers reporting a full score, a student handing in a task,
    a teacher writing a row by hand, and the "Completed" table that comes out of it. */
 const fs = require('fs'), path = require('path');
-const { load } = require('./gas_mock');
+const { load, Sheet } = require('./gas_mock');
 /* The list of tasks is built with the map. Counts are read from it, so a new trainer on the map does not break these checks. */
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tasks-15-18.json'), 'utf8'));
 const N_TASKS = CAT.goals.reduce((a, x) => a + x.tasks.length, 0);
@@ -22,7 +22,7 @@ const byName = (rows, who) => rows.find(r => r[0] === who);
 let g = load({ fetch: 'ok' });
 g.make('Students', [['Name', 'Code'], ['Ada', '7342'], ['Boris', '0815'], ['Chen', '5501'], ['Kid Eleven', '2222']]);
 
-check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2,"rev":"2026-12-20"}', 'ping answers with version 2 and the edition of the file');
+check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2,"rev":"2026-12-21"}', 'ping answers with version 2 and the edition of the file');
 let r = g.get({ name: 'ada', code: '7342' });
 check(r.ok && r.name === 'Ada' && Array.isArray(r.keys) && r.keys.length === 0, 'name + code still sign in, as the trainers do');
 r = g.get({ name: 'Ada', code: '0000' });
@@ -34,7 +34,7 @@ check(!r.ok && r.error === 'auth', 'an unknown key is refused');
 r = g.get({ key: 'short' });
 check(!r.ok && r.error === 'auth', 'a key that is too short is refused');
 const jp = g.raw({ mode: 'ping', callback: 'cb1;alert(1)' });
-check(jp.text === 'cb1alert1({"ok":true,"v":2,"rev":"2026-12-20"})' && jp.mime === 'js', 'JSONP callback name is cleaned');
+check(jp.text === 'cb1alert1({"ok":true,"v":2,"rev":"2026-12-21"})' && jp.mime === 'js', 'JSONP callback name is cleaned');
 
 /* ---------- 2. personal links ---------- */
 g.run('makeLinks');
@@ -80,6 +80,23 @@ g.get({ name: 'Kid Eleven', code: '2222', action: 'mark', type: 'trainer', id: '
 check(g.rows('Checks').length === ck.length, 'a student of another map gets the achievement but no row on the 15-18 map');
 r = g.get({ name: 'Ada', code: '7342', action: 'mark', type: 'quiz', id: 'buildtheprotein:5/6:2' });
 check(r.ok && r.quiz && g.rows('Quiz log').length === 2, 'quiz attempts are still logged');
+/* Three wrong answers out of six. Written as “3, 4, 6” the list was read by the real sheet as a date
+   and shown as “3, 4, 2006” (seen on 21 Dec 2026): each number carries a Q, which no sheet takes for a date. */
+r = g.get({ name: 'Ada', code: '7342', action: 'mark', type: 'quiz', id: 'readthemirror:3/6:3,4,6' });
+let ql = g.rows('Quiz log'), qrow = ql[ql.length - 1];
+check(r.ok && qrow[col(ql, 'Wrong questions')] === 'Q3, Q4, Q6' && qrow[col(ql, 'Score')] === 3 && qrow[col(ql, 'Total')] === 6 && qrow[col(ql, 'Trainer')] === 'readthemirror',
+  'an attempt with three wrong answers is logged as 3 of 6 with “Q3, Q4, Q6”, as text: ' + JSON.stringify(qrow[col(ql, 'Wrong questions')]));
+check(ql[1][col(ql, 'Wrong questions')] === 'Q2', 'one wrong answer reads “Q2”');
+g.get({ name: 'Boris', code: '815', action: 'mark', type: 'quiz', id: 'readthemirror:4/6:1,2' });
+g.get({ name: 'Boris', code: '815', action: 'mark', type: 'quiz', id: 'readthemirror:6/6:ok' });
+ql = g.rows('Quiz log');
+check(ql[ql.length - 2][col(ql, 'Wrong questions')] === 'Q1, Q2' && ql[ql.length - 1][col(ql, 'Wrong questions')] === '' && ql[ql.length - 1][col(ql, 'Score')] === 6,
+  'two wrong answers read “Q1, Q2”; a full score leaves the cell empty');
+let qs = g.rows('Quiz stats'), qsr = byName(qs, 'readthemirror');
+const qv = h => (col(qs, h) < 0 ? undefined : qsr[col(qs, h)]);
+check(qsr && qv('Attempts') === 3 && qv('Perfect') === 1 && qv('Q1 errors') === 1 && qv('Q2 errors') === 1 && qv('Q3 errors') === 1 && qv('Q4 errors') === 1 && qv('Q6 errors') === 1 && qv('Q5 errors') === undefined,
+  'Quiz stats counts for the trainer: 3 attempts, 1 perfect, one error each on Q1, Q2, Q3, Q4 and Q6, no column for Q5');
+check(g.rows('Checks').length === ck.length, 'a quiz attempt alone, even a perfect one, adds no row to Checks: that is the trainer’s report');
 r = g.post({ name: 'Boris', code: '815', type: 'trainer', id: 'index' });
 check(r.ok && g.rows('Checks').length === ck.length, 'a trainer that hangs on no 15-18 goal adds no row');
 
@@ -328,6 +345,18 @@ check(same(g7.get({ action: 'class', map: '15-18' }).now, ['U1.K1']),
 const g4 = load();
 g4.run('onOpen');
 check(g4.log.menus.length === 1 && g4.log.menus[0].name === 'Science Map' && g4.log.menus[0].items.map(i => i.functionName).join() === 'makeLinks,rebuildAll,refreshTasks', 'the sheet gets a "Science Map" menu with three actions');
+
+/* ---------- over everything above: the sheet must keep the script's texts as texts ---------- */
+const turned = load.all.reduce((a, e) => a.concat(e.turned), []);
+check(turned.length === 0, 'nothing the script wrote in any of these runs is a text that a sheet reads as a date' +
+  (turned.length ? ': ' + JSON.stringify(turned.slice(0, 5)) : ''));
+const probe = new Sheet('probe', { inScript: true, turned: [] });
+probe.appendRow(['3, 4, 6', '15-18', 'Q3, Q4, Q6', '0815']);
+probe.getRange(2, 1, 5, 2).setNumberFormat('@');
+probe.appendRow(['3, 4, 6', '0815']);
+const pv = probe.getDataRange().getValues();
+check(isDate(pv[0][0]) && pv[0][1] === '15-18' && pv[0][2] === 'Q3, Q4, Q6' && pv[0][3] === 815 && pv[1][0] === '3, 4, 6' && pv[1][1] === '0815' && probe.env.turned.length === 1,
+  'the stand-in sheet behaves like the real one here: “3, 4, 6” becomes a date and 0815 a number, unless the cell is plain text; 15-18 and “Q3, Q4, Q6” stay texts');
 
 console.log('\n' + n + ' checks, failures: ' + fails);
 process.exit(fails ? 1 : 0);
