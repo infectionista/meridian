@@ -389,8 +389,8 @@ const STAGE_META = [
 
 const NOTES = {
   1: 'A neuron has something to say to a muscle fibre. It releases a small molecule into a gap 20&ndash;40 nanometres wide. The molecule never gets inside the muscle cell &mdash; and the muscle contracts anyway. Work out how.',
-  2: 'The receptor has two pockets, and plenty of molecules are drifting past. Sort five of them by what they actually do when they arrive.',
-  3: 'The transmitter lands on the outside. The gate it opens is in the middle of the membrane, and nothing the transmitter does touches it. So what moved?',
+  2: 'Here is the receptor with its parts named. Send each of five molecules to its pockets and watch: some open the gate, some sit in the pocket and open nothing, and one does not fit at all.',
+  3: 'You have seen the gate open. Now the harder half: the pockets are out in the fluid and the gate is in the middle of the membrane, and nothing that lands in a pocket ever touches it. So what moved, and what paid for it?',
   4: 'Now leave the synapse. The same trick runs your heart rate, your blood sugar, your sense of smell and which of your genes are being read &mdash; at four very different speeds.',
   5: 'In October 2024 the chemistry prize went to people who can tell you a protein&rsquo;s shape from its sequence. Everything in this trainer has been about a protein with more than one shape. Both of those sentences are true.',
   6: 'Turn the handshake around. The receptor is not the only partner that changes shape &mdash; and sometimes the one that changes shape is the thing trying to get in.',
@@ -417,27 +417,43 @@ const ROUTES1 = [
 ];
 
 /* ---- stage 2 ---- */
+// Schematic silhouettes, not real molecular shapes: what matters is whether the
+// outline matches the pocket, how much of it sticks out, and what the gate does.
 const MOLS = [
-  { id: 'ach',   name: 'Acetylcholine',   sub: 'what the neuron actually released', ans: 'opens',
-    why: 'The native transmitter. Two of them, one in each pocket, and the gate opens.' },
-  { id: 'nic',   name: 'Nicotine',        sub: 'from tobacco &mdash; the receptor is named after it', ans: 'opens',
-    why: 'Close enough in shape and charge to be mistaken for acetylcholine, which is why this whole receptor family is called <b>nicotinic</b>. It works much better on the nicotinic receptors in your nervous system than on the muscle ones in this picture &mdash; the two kinds are built from different subunits, so their pockets are not identical.' },
-  { id: 'cur',   name: 'Curare',          sub: 'South American arrow poison', ans: 'blocks',
-    why: 'It fits the acetylcholine pocket and opens nothing. Acetylcholine arrives and finds the seat taken, so the muscle never fires. Hunters used it to stop prey breathing; anaesthetists use relatives of it on purpose, with a ventilator standing by.' },
-  { id: 'bgt',   name: '&alpha;-bungarotoxin', sub: 'venom of the banded krait', ans: 'blocks',
-    why: 'A protein, not a small molecule &mdash; it parks one copy on each of the two pockets and does not let go. It is so specific that researchers use it as a tag to find these receptors in tissue.' },
-  { id: 'glc',   name: 'Glucose',         sub: 'drifting past in the fluid', ans: 'ignored',
-    why: 'Plenty of it about, and no complementary pocket for it here. Shape and charge do not match, so nothing happens. The receptor is specific in exactly the way an enzyme active site is specific.' },
+  { id: 'ach', name: 'Acetylcholine', sub: 'what the neuron released', kind: 'agonist',
+    verdict: 'Opens the gate',
+    seen: 'It drops into both pockets, the funnel closes around it, the rods below tilt apart and the gate opens.',
+    why: 'The native transmitter, and the shape the pockets were built for. Two of them, one in each pocket, and the receptor goes over into its open arrangement.' },
+  { id: 'nic', name: 'Nicotine', sub: 'from tobacco', kind: 'agonist',
+    verdict: 'Opens the gate',
+    seen: 'Not the same outline, but close enough at the end that goes in. Both pockets take it, and the gate opens again.',
+    why: 'Close enough in shape and in charge to be mistaken for acetylcholine &mdash; which is why this whole receptor family is called <b>nicotinic</b>. It works far better on the nicotinic receptors in your nervous system than on the muscle ones drawn here: the two are built from different subunits, so their pockets are not identical.' },
+  { id: 'cur', name: 'Curare', sub: 'South American arrow poison', kind: 'blocker',
+    verdict: 'Fills the pocket, gate stays shut',
+    seen: 'It goes in, and nothing else happens. The funnel cannot close around something that shape, so the rods never tilt and the gate stays shut. Then watch the acetylcholine arrive and find the seat taken.',
+    why: 'It occupies the pocket without being able to trigger the change. Acetylcholine arrives and has nowhere to land, so the muscle never fires. Hunters used it to stop prey breathing; anaesthetists use relatives of it on purpose, with a ventilator standing by.' },
+  { id: 'bgt', name: '&alpha;-Bungarotoxin', sub: 'venom of the banded krait', kind: 'blocker',
+    verdict: 'Caps the pocket, gate stays shut',
+    seen: 'Far too big to drop in. It settles over the mouth of the pocket like a lid and stays there. The gate never moves, and acetylcholine cannot even reach the opening.',
+    why: 'A protein rather than a small molecule &mdash; it covers each of the two pockets and does not let go. It is so specific that researchers use it as a tag to find these receptors in a slice of tissue.' },
+  { id: 'glc', name: 'Glucose', sub: 'drifting past in the fluid', kind: 'nofit',
+    verdict: 'Does not fit at all',
+    seen: 'It comes up to the pocket, nothing about the two outlines matches, and it drifts away again.',
+    why: 'There is plenty of it about and no pocket for it here. Shape and charge do not match, so there is no binding at all &mdash; not a weak effect, simply nothing. The receptor is specific in exactly the way an enzyme active site is specific.' },
 ];
-const BINS = [
-  { id: 'opens',   lab: 'Opens the gate',     chip: 'hyd' },
-  { id: 'blocks',  lab: 'Fits, but blocks',   chip: 'non' },
-  { id: 'ignored', lab: 'Nothing happens',    chip: 'plain' },
+
+const CHECK2 = [
+  { id: 'more', lab: 'Nothing &mdash; but enough acetylcholine would eventually win', ok: true,
+    why: 'Right. The blocker is not welded in: it comes and goes, and so does acetylcholine. Whichever is around in greater numbers wins more of the pockets more of the time, so pushing up the acetylcholine can overcome it. That is exactly how the reversal drug given after an operation works &mdash; it does not pull the blocker out, it stops acetylcholine being broken down, so there is far more of it competing for the same pockets.' },
+  { id: 'never', lab: 'Nothing, and no amount of acetylcholine could ever change it', ok: false,
+    why: 'Too absolute. If the blocker were permanently fixed in place that would be true &mdash; and for the snake toxin it very nearly is. But curare binds and releases, so it can be outnumbered.' },
+  { id: 'else', lab: 'It binds somewhere else on the receptor instead', ok: false,
+    why: 'Some molecules really do act at another site on a receptor &mdash; you will meet that as non-competitive inhibition. But acetylcholine has one pocket it fits, and if that pocket is occupied it simply does not bind.' },
 ];
 
 /* ---- stage 3 ---- */
 const MOVE3 = [
-  { id: 'pass', lab: 'The acetylcholine passes through the gate', ok: false,
+  { id: 'pass', lab: 'The acetylcholine slid down through the gate', ok: false,
     why: 'Nothing passes. The transmitter stays outside, in its pocket, and leaves again a moment later unchanged. If it went through, the muscle would need to destroy it on the inside and the signal could never be fast.' },
   { id: 'shape', lab: 'The receptor changes shape and the gate opens', ok: true,
     why: 'The protein rearranges. Pockets close around the two transmitter molecules, that movement travels down through the protein, and the five rods that line the pore tilt apart far enough to let ions through.' },
@@ -607,7 +623,7 @@ function freshState() {
     done: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false },
     logged: new Set(),
     s1: { pick: null, ok: false },
-    s2: { placed: {}, wrong: null },
+    s2: { tried: {}, active: null, phase: 'idle', at: [250, 210], achAt: [250, 210], busy: false, pick: null },
     s3: { move: null, moveOk: false, energy: null, energyOk: false },
     s4: { i: 0, solved: [], wrong: null },
     s5: { step: 0, pick: null, ok: false },
@@ -725,89 +741,269 @@ function pick1(r) {
 
 /* ================= stage 2 : who fits ================= */
 
-function pentamer(svg, cx, cy, rad, litSites) {
-  // top view: five subunits round a central pore, two agonist pockets at interfaces
-  for (let i = 0; i < 5; i++) {
-    const a0 = (i * 72 - 90 + 4) * Math.PI / 180, a1 = ((i + 1) * 72 - 90 - 4) * Math.PI / 180;
-    const x0 = cx + rad * Math.cos(a0), y0 = cy + rad * Math.sin(a0);
-    const x1 = cx + rad * Math.cos(a1), y1 = cy + rad * Math.sin(a1);
-    const ix0 = cx + rad * 0.34 * Math.cos(a0), iy0 = cy + rad * 0.34 * Math.sin(a0);
-    const ix1 = cx + rad * 0.34 * Math.cos(a1), iy1 = cy + rad * 0.34 * Math.sin(a1);
-    svg.append(h('path', {
-      d: `M${ix0} ${iy0} L${x0} ${y0} A${rad} ${rad} 0 0 1 ${x1} ${y1} L${ix1} ${iy1} A${rad * 0.34} ${rad * 0.34} 0 0 0 ${ix0} ${iy0} Z`,
-      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 1.8, 'stroke-linejoin': 'round',
-    }));
+// ---- schematic molecule silhouettes, drawn centred on (0,0) ----
+function molShape(id, scale) {
+  const g = h('g', scale && scale !== 1 ? { transform: `scale(${scale})` } : {});
+  const warm = 'var(--orange-deep)', warmSoft = 'var(--orange-soft)';
+  const cold = 'var(--pink-deep)', coldSoft = 'var(--pink-soft)';
+  if (id === 'ach') {
+    g.append(h('path', { d: 'M-9 0 a7 7 0 1 1 7 7 h4 a6 6 0 1 0 6 -6', fill: 'none', stroke: warm, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    g.append(h('circle', { cx: -9, cy: 0, r: 5.5, fill: warmSoft, stroke: warm, 'stroke-width': 2.4 }));
+    g.append(h('circle', { cx: 8, cy: 1, r: 4.5, fill: warm }));
+  } else if (id === 'nic') {
+    g.append(h('path', { d: 'M-10 -6 L-3 -9 L3 -5 L2 3 L-5 6 L-11 2 Z', fill: warmSoft, stroke: warm, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
+    g.append(h('path', { d: 'M4 -3 L11 -5 L14 2 L8 6 L3 2 Z', fill: warm, stroke: warm, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  } else if (id === 'cur') {
+    [[-13, -3], [-2, -8], [-1, 4], [10, -2], [8, 8]].forEach(([x, y]) =>
+      g.append(h('circle', { cx: x, cy: y, r: 7.5, fill: coldSoft, stroke: cold, 'stroke-width': 2.2 })));
+    g.append(h('circle', { cx: -2, cy: -8, r: 3, fill: cold }));
+    g.append(h('circle', { cx: 10, cy: -2, r: 3, fill: cold }));
+  } else if (id === 'bgt') {
+    g.append(h('path', { d: 'M-20 6 q-6 -18 4 -22 q8 -3 11 5 q3 -13 11 -11 q9 3 5 15 q10 -4 12 5 q2 9 -9 12 q-18 5 -34 -4 z',
+      fill: coldSoft, stroke: cold, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
+    g.append(h('circle', { cx: -6, cy: 2, r: 3.4, fill: cold }));
+    g.append(h('circle', { cx: 7, cy: 4, r: 3.4, fill: cold }));
+  } else {
+    g.append(h('path', { d: 'M0 -10 L9 -5 L9 5 L0 10 L-9 5 L-9 -5 Z', fill: 'var(--panel)', stroke: 'var(--fg-dim)', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
+    [[0, -10], [9, -5], [-9, 5]].forEach(([x, y]) =>
+      g.append(h('line', { x1: x, y1: y, x2: x * 1.5, y2: y * 1.5, stroke: 'var(--fg-dim)', 'stroke-width': 2, 'stroke-linecap': 'round' })));
   }
-  svg.append(h('circle', { cx: cx, cy: cy, r: rad * 0.3, fill: 'var(--paper)', stroke: 'var(--mint-deep)', 'stroke-width': 1.5 }));
-  svg.append(h('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', class: 'lab', style: 'font-size:10.5px' }, 'pore'));
-  // the two pockets sit at two of the five interfaces
-  [0, 2].forEach((k, n) => {
-    const a = (k * 72 - 90) * Math.PI / 180;
-    const px = cx + rad * 0.78 * Math.cos(a), py = cy + rad * 0.78 * Math.sin(a);
-    svg.append(h('circle', { cx: px, cy: py, r: 11,
-      fill: litSites ? 'var(--orange-soft)' : 'var(--panel)',
-      stroke: litSites ? 'var(--orange-deep)' : 'var(--fg-dim)', 'stroke-width': 2 }));
-    if (litSites) svg.append(h('circle', { cx: px, cy: py, r: 4.6, fill: 'var(--orange-deep)' }));
-  });
+  return g;
+}
+
+function molIcon(id) {
+  const svg = h('svg', { viewBox: '-24 -16 48 32', width: 44, height: 30, 'aria-hidden': 'true' });
+  svg.append(molShape(id, 1));
+  return svg;
+}
+
+// ---- the receptor, drawn with its parts named ----
+const P2 = { cx: 252, mem: 212, pocketY: 118, pocketDx: 54 };
+
+function receptorParts(svg, open, filled) {
+  const { cx, mem, pocketY, pocketDx } = P2;
+  const tilt = open ? 10 : 0;
+  // the part that crosses the membrane: two rods, tilting apart when open
+  for (const s of [-1, 1]) {
+    svg.append(h('path', {
+      d: `M${cx + s * 16} ${mem - 30} L${cx + s * 44} ${mem - 30} L${cx + s * (48 + tilt)} ${mem + 36} L${cx + s * (20 + tilt)} ${mem + 36} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    // the funnel above it, carrying the pockets
+    svg.append(h('path', {
+      d: `M${cx + s * 16} ${mem - 30} L${cx + s * 44} ${mem - 30} L${cx + s * 84} ${pocketY - 20} L${cx + s * 20} ${pocketY - 20} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  }
+  // the two pockets, as sockets cut into the top of the funnel
+  for (const s of [-1, 1]) {
+    const px = cx + s * pocketDx;
+    svg.append(h('path', { d: `M${px - 15} ${pocketY - 20} L${px - 13} ${pocketY + 4} a13 13 0 0 0 26 0 L${px + 15} ${pocketY - 20}`,
+      fill: 'var(--paper)', stroke: 'var(--mint-deep)', 'stroke-width': 2,
+      'stroke-dasharray': filled ? 'none' : '5 4' }));
+  }
 }
 
 function renderStage2() {
   const st = S.s2;
-  const nPlaced = Object.keys(st.placed).length;
-  const svg = h('svg', { viewBox: '0 0 300 240', id: 'scene', role: 'img',
-    'aria-label': 'The receptor seen from outside the cell: five subunits round a central pore, with two pockets' });
-  svg.append(h('text', { x: 10, y: 20, class: 'lab' }, 'SEEN FROM OUTSIDE THE CELL'));
-  pentamer(svg, 150, 118, 86, nPlaced > 0);
-  svg.append(h('text', { x: 150, y: 228, 'text-anchor': 'middle', class: 'lab', style: 'font-size:12px' },
-    'five subunits \u00b7 two pockets, at two of the joins'));
+  const nTried = Object.keys(st.tried).length;
+  const act = st.active ? MOLS.find(m => m.id === st.active) : null;
+  const docked = ['in', 'challenge', 'blocked'].includes(st.phase);
+  const open = docked && act && act.kind === 'agonist';
+  const { cx, mem, pocketY, pocketDx } = P2;
+
+  const svg = h('svg', { viewBox: '0 0 620 330', id: 'scene', role: 'img',
+    'aria-label': 'The receptor from the side, with its two pockets, the part crossing the membrane and the gate' });
+  svg.append(h('text', { x: 14, y: 20, class: 'lab' }, 'THE RECEPTOR, FROM THE SIDE'));
+
+  membrane(svg, mem, 14, 606, [[cx - 52, cx + 52]]);
+  receptorParts(svg, open, docked);
+
+  // --- the names of the parts ---
+  const lead = (x1, y1, x2, y2) => svg.append(h('line', { x1: x1, y1: y1, x2: x2, y2: y2,
+    stroke: 'var(--fg-dim)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }));
+  const say = (x, y, txt, anchor, extra) => svg.append(h('text', { x: x, y: y,
+    'text-anchor': anchor || 'start', class: 'lab', style: 'font-size:11.5px' + (extra || '') }, txt));
+
+  lead(84, 146, cx - pocketDx - 17, pocketY + 6);
+  say(84, 158, 'pocket \u2014 one of two', 'middle');
+  lead(cx + 50, mem - 8, 386, 162);
+  say(392, 150, 'the part inside the membrane');
+  say(392, 165, 'five rods round a pore');
+  lead(cx + 22, mem + 10, 386, 250);
+  say(392, 252, 'the gate');
+  say(14, 186, 'outside the cell');
+  say(14, 268, 'inside the cell');
+
+  // --- the gate itself ---
+  if (open) {
+    for (const dx of [-5, 5]) {
+      svg.append(h('path', { d: `M${cx + dx} ${mem - 10} L${cx + dx} ${mem + 54}`, stroke: 'var(--violet)', 'stroke-width': 2, 'stroke-dasharray': '4 5' }));
+    }
+    svg.append(h('text', { x: cx - 46, y: mem + 76, class: 'bl', style: 'font-size:14px;fill:var(--violet)' }, 'Na\u207a'));
+    svg.append(h('text', { x: cx + 18, y: mem + 76, class: 'bl', style: 'font-size:14px;fill:var(--violet)' }, 'Na\u207a'));
+    say(392, 268, 'open \u2014 ions pour through', 'start', ';fill:var(--mint-deep)');
+  } else {
+    svg.append(h('line', { x1: cx - 20, y1: mem + 2, x2: cx + 20, y2: mem + 2, stroke: 'var(--pink-deep)', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    if (docked) say(392, 268, 'still shut', 'start', ';fill:var(--pink-deep)');
+  }
+
+  // --- the molecule in play ---
+  if (act && st.phase !== 'idle') {
+    const g = h('g', { id: 'mol-fly', transform: `translate(${st.at[0]} ${st.at[1]})` });
+    for (const s of [-1, 1]) {
+      const inner = h('g', { transform: `translate(${cx + s * pocketDx} ${pocketY + (act.id === 'bgt' ? -14 : 0)})` });
+      inner.append(molShape(act.id, act.id === 'bgt' ? 0.95 : 1));
+      g.append(inner);
+    }
+    svg.append(g);
+  }
+  if (st.phase === 'challenge' || st.phase === 'blocked') {
+    const g = h('g', { id: 'ach-try', transform: `translate(${st.achAt[0]} ${st.achAt[1]})` });
+    const inner = h('g', { transform: `translate(${cx - pocketDx} ${pocketY - 4})` });
+    inner.append(molShape('ach', 1));
+    g.append(inner);
+    svg.append(g);
+    if (st.phase === 'gone') {
+      svg.append(h('text', { x: 20, y: 44, class: 'lab', style: 'font-size:12.5px' }, 'no match — it drifts on'));
+    }
+    if (st.phase === 'blocked') {
+      svg.append(h('text', { x: 20, y: 44, class: 'lab', style: 'font-size:12.5px;fill:var(--orange-deep)' }, 'acetylcholine: nowhere to land'));
+    }
+  }
 
   const scene = h('div', { class: 'card scene' }, svg);
-  scene.append(h('p', { class: 'sub', style: 'font-size:13px',
-    html: 'The pockets are not in the middle of a subunit &mdash; each one is formed <b>between</b> two neighbours, which is why there are two and not five.' }));
 
-  const list = h('section', { class: 'card' },
-    h('h2', {}, 'Sort them', h('span', { class: 'count', id: 'logCount2' }, ' ' + nPlaced + ' / ' + MOLS.length)));
+  // --- the tray ---
+  const tray = h('div', { class: 'scenebtns', style: 'align-items:stretch' });
   MOLS.forEach(m => {
-    const got = st.placed[m.id];
-    const row = h('div', { class: 'q' });
-    row.append(h('p', { class: 'qt', html: m.name + ' <span class="sub" style="font-weight:400">\u00b7 ' + m.sub + '</span>' }));
-    if (got) {
-      const bin = BINS.find(b => b.id === got);
-      row.append(h('div', { class: 'chips' }, h('span', { class: 'chip ' + bin.chip }, bin.lab)));
-      row.append(h('p', { class: 'why', style: 'margin-left:0;color:var(--fg-dim)', html: m.why }));
-    } else {
-      const btns = h('div', { class: 'scenebtns' });
-      BINS.forEach(b => btns.append(h('button', { class: 'act alt', type: 'button',
-        style: 'font-size:13px;padding:8px 12px', onclick: () => place2(m, b) }, b.lab)));
-      row.append(btns);
-      if (st.wrong && st.wrong[0] === m.id) {
-        row.append(h('p', { class: 'toast', style: 'margin-top:8px' }, st.wrong[1]));
-      }
-    }
-    list.append(row);
+    const b = h('button', {
+      class: 'act alt' + (st.active === m.id ? '' : ''), type: 'button',
+      style: 'display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 12px',
+      disabled: st.busy,
+      onclick: () => dock2(m),
+    });
+    b.append(molIcon(m.id));
+    b.append(h('span', { html: m.name + (st.tried[m.id] ? ' \u2713' : '') }));
+    tray.append(b);
   });
+  scene.append(h('p', { class: 'sub', style: 'margin-top:12px;font-size:13px',
+    html: st.busy ? '&nbsp;' : 'Send a molecule to the pockets and watch what the receptor does.' }));
+  scene.append(tray);
+  scene.append(topView(docked));
 
-  if (S.done[2]) {
-    list.append(h('div', { class: 'donebar' },
-      h('span', {}, 'All five placed.'),
-      h('button', { class: 'act', type: 'button', onclick: () => go(3) }, 'Next \u2192')));
-    list.append(h('div', { class: 'punch', html: 'You have met this before, under another name. A molecule that fits the pocket and does nothing is blocking it &mdash; which at an enzyme you would call a <b>competitive inhibitor</b>. At a receptor it is called an <b>antagonist</b>, and one that fits and does trigger the change is an <b>agonist</b>. Same geometry, different vocabulary. Most medicines are one or the other.' }));
+  // --- the panel ---
+  const rx = h('section', { class: 'card rx' });
+  if (!act) {
+    rx.append(h('h3', {}, 'The parts to watch'));
+    rx.append(h('p', { html: 'Three of them. The <b>pockets</b>, out in the fluid, where a molecule can land. The <b>part inside the membrane</b>: five rods standing in a ring round a pore. And the <b>gate</b>, a narrow place in that pore which is shut until the rods tilt apart.' }));
+    rx.append(h('p', { html: 'The pockets and the gate are at opposite ends of the protein, with the whole thickness of the membrane between them. Keep that in view: nothing you send to a pocket ever goes near the gate.' }));
+    rx.append(h('p', { class: 'sub' }, 'Try all five molecules. Three things can happen, and you should be able to tell which is which by watching.'));
+  } else {
+    rx.append(h('h3', { html: act.name }));
+    rx.append(h('p', { class: 'sub', html: act.sub }));
+    if (docked || st.phase === 'gone') {
+      rx.append(h('div', { class: 'chips' }, h('span', {
+        class: 'chip ' + (act.kind === 'agonist' ? 'hyd' : act.kind === 'blocker' ? 'non' : 'plain') }, act.verdict)));
+      rx.append(h('p', { html: '<b>What you saw.</b> ' + act.seen }));
+      rx.append(h('p', { html: act.why }));
+    } else {
+      rx.append(h('p', { class: 'sub' }, 'Watch the pockets.'));
+    }
   }
-  return h('div', { class: 'stagegrid' }, scene, list);
+
+  const out = h('div', { class: 'stagegrid' }, scene, rx);
+
+  // --- the check, once all five have been tried ---
+  if (nTried === MOLS.length) {
+    const q = h('section', { class: 'card', style: 'margin-top:20px' });
+    q.append(h('h2', {}, 'One question'));
+    q.append(h('p', { html: 'A receptor&rsquo;s pockets are holding curare. Acetylcholine arrives. You watched it find nowhere to land &mdash; but is that the end of the story?' }));
+    if (!S.done[2]) {
+      CHECK2.forEach(o => q.append(h('div', { style: 'margin:6px 0' },
+        h('button', { class: 'act alt', type: 'button', style: 'font-size:13px;text-align:left', html: o.lab, onclick: () => check2(o) }))));
+      if (st.pick) q.append(h('p', { class: 'toast', html: CHECK2.find(o => o.id === st.pick).why }));
+    } else {
+      q.append(h('p', { html: CHECK2.find(o => o.ok).why }));
+      q.append(h('div', { class: 'punch', html: 'Now put names to what you watched. A molecule that fits the pocket and triggers the change is an <b>agonist</b>; one that fits and triggers nothing is an <b>antagonist</b>. And an antagonist that sits in the same pocket as the real transmitter, and can be outnumbered by it, is doing exactly what a <b>competitive inhibitor</b> does at an enzyme&rsquo;s active site. Same geometry, different vocabulary. Most medicines are one or the other.' }));
+      const d = h('details', { class: 'fine' }, h('summary', {}, 'Fine print \u2014 what the pictures are and are not'));
+      d.append(h('p', { html: 'The outlines above are schematic. Real molecules are three-dimensional, and what decides whether one fits is not only its silhouette but where its charges and its hydrogen-bonding groups sit. Acetylcholine, for instance, is held partly by its positive charge sitting in a nest of aromatic rings. Drawing it flat is a cartoon &mdash; a useful one, as long as you know it is one.' }));
+      d.append(h('p', { html: 'The snake toxin is the exception to the question you just answered: it comes off so slowly that in practice more acetylcholine does <i>not</i> rescue the muscle. The difference between it and curare is not what they do but how long they stay.' }));
+      q.append(d);
+      q.append(h('div', { class: 'donebar' },
+        h('span', {}, 'Five molecules, three outcomes, and the vocabulary for them.'),
+        h('button', { class: 'act', type: 'button', onclick: () => go(3) }, 'Next \u2192')));
+    }
+    out.append(q);
+  }
+  return out;
 }
 
-function place2(m, b) {
-  if (b.id === m.ans) {
-    S.s2.placed[m.id] = b.id;
-    S.s2.wrong = null;
-    if (Object.keys(S.s2.placed).length === MOLS.length) { S.done[2] = true; logIdea('fit'); }
+// ---- gliding the molecule in and out ----
+function glide(id, from, to, ms, store, done) {
+  const node = document.getElementById(id);
+  if (!node) { store(to[0], to[1]); if (done) done(); return; }
+  const t0 = performance.now();
+  (function step(t) {
+    const k = Math.min(1, (t - t0) / ms);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e;
+    node.setAttribute('transform', `translate(${x} ${y})`);
+    store(x, y);
+    if (k < 1) requestAnimationFrame(step); else if (done) done();
+  })(performance.now());
+}
+
+function runSeq(steps, i) {
+  i = i || 0;
+  if (i >= steps.length) return;
+  const s = steps[i];
+  const next = () => runSeq(steps, i + 1);
+  if (s.phase) { S.s2.phase = s.phase; render(); setTimeout(next, 24); return; }
+  if (s.wait) { setTimeout(next, s.wait); return; }
+  glide(s.id, s.from, s.to, s.ms, s.store, next);
+}
+
+const AWAY = [262, 176];
+
+function dock2(m) {
+  if (S.s2.busy) return;
+  const st = S.s2;
+  st.busy = true; st.active = m.id; st.at = AWAY.slice(); st.achAt = AWAY.slice(); st.phase = 'moving';
+  const putMol = (x, y) => { S.s2.at = [x, y]; };
+  const putAch = (x, y) => { S.s2.achAt = [x, y]; };
+  const finish = () => { S.s2.tried[m.id] = true; S.s2.busy = false; render(); };
+  render();
+
+  if (m.kind === 'agonist') {
+    runSeq([
+      { id: 'mol-fly', from: AWAY, to: [0, 0], ms: 620, store: putMol },
+      { phase: 'in' }, { wait: 60 }, { phase: 'in' },
+    ]);
+    setTimeout(finish, 760);
+  } else if (m.kind === 'blocker') {
+    runSeq([
+      { id: 'mol-fly', from: AWAY, to: [0, 0], ms: 620, store: putMol },
+      { phase: 'in' }, { wait: 700 },
+      { phase: 'challenge' },
+      { id: 'ach-try', from: AWAY, to: m.id === 'bgt' ? [34, 40] : [22, 26], ms: 520, store: putAch },
+      { wait: 260 },
+      { id: 'ach-try', from: m.id === 'bgt' ? [34, 40] : [22, 26], to: [-146, -56], ms: 420, store: putAch },
+      { phase: 'blocked' },
+    ]);
+    setTimeout(finish, 2700);
   } else {
-    const hint = b.id === 'ignored'
-      ? 'It does interact with this receptor \u2014 try again.'
-      : (m.ans === 'ignored' ? 'Does this one have any business at an acetylcholine pocket at all?'
-                             : 'It gets into the pocket. The question is what happens next.');
-    S.s2.wrong = [m.id, hint];
+    runSeq([
+      { id: 'mol-fly', from: AWAY, to: [26, 30], ms: 560, store: putMol },
+      { wait: 320 },
+      { id: 'mol-fly', from: [26, 30], to: [-150, -44], ms: 520, store: putMol },
+      { phase: 'gone' },
+    ]);
+    setTimeout(finish, 1500);
   }
+}
+
+function check2(o) {
+  S.s2.pick = o.id;
+  if (o.ok) { S.done[2] = true; logIdea('fit'); }
   render();
 }
 
@@ -870,7 +1066,7 @@ function renderStage3() {
 
   if (!st.moveOk) {
     scene.append(h('p', { class: 'meter', style: 'display:inline-block;margin-top:12px',
-      html: 'Both molecules have landed. What happens now?' }));
+      html: 'You watched the gate open. What happened <b>inside the protein</b> to make that possible?' }));
     const row = h('div', { class: 'scenebtns' });
     MOVE3.forEach(m => row.append(h('button', { class: 'act alt', type: 'button', onclick: () => move3(m) }, m.lab)));
     scene.append(row);
@@ -1216,6 +1412,32 @@ function check7() {
   reportQuiz(score, QUIZ.length, wrong);
   if (score === QUIZ.length) { S.done[7] = true; awardTrainer(); }
   render();
+}
+
+/* ---- the same receptor from above, as a strip under the tray ---- */
+function topView(filled) {
+  const ir = 34, ix = 46, iy = 48;
+  const svg = h('svg', { viewBox: '0 0 92 100', 'aria-hidden': 'true',
+    style: 'flex:0 0 auto;width:92px;height:100px;min-width:92px' });
+  for (let i = 0; i < 5; i++) {
+    const a0 = (i * 72 - 90 + 5) * Math.PI / 180, a1 = ((i + 1) * 72 - 90 - 5) * Math.PI / 180;
+    svg.append(h('path', {
+      d: `M${ix + ir * 0.34 * Math.cos(a0)} ${iy + ir * 0.34 * Math.sin(a0)} L${ix + ir * Math.cos(a0)} ${iy + ir * Math.sin(a0)} A${ir} ${ir} 0 0 1 ${ix + ir * Math.cos(a1)} ${iy + ir * Math.sin(a1)} L${ix + ir * 0.34 * Math.cos(a1)} ${iy + ir * 0.34 * Math.sin(a1)} Z`,
+      fill: 'var(--mint)', stroke: 'var(--mint-deep)', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
+  }
+  svg.append(h('circle', { cx: ix, cy: iy, r: ir * 0.3, fill: 'var(--paper)', stroke: 'var(--mint-deep)', 'stroke-width': 1.4 }));
+  [0, 2].forEach(k => {
+    const a = (k * 72 - 90) * Math.PI / 180;
+    svg.append(h('circle', { cx: ix + ir * 0.78 * Math.cos(a), cy: iy + ir * 0.78 * Math.sin(a), r: 8.5,
+      fill: filled ? 'var(--orange-soft)' : 'var(--paper)',
+      stroke: filled ? 'var(--orange-deep)' : 'var(--mint-deep)', 'stroke-width': 2 }));
+  });
+  svg.append(h('text', { x: ix, y: 96, 'text-anchor': 'middle', class: 'lab', style: 'font-size:10.5px' }, 'from above'));
+  const row = h('div', { style: 'display:flex;gap:14px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)' });
+  row.append(svg);
+  row.append(h('p', { class: 'sub', style: 'font-size:12.5px;margin:0',
+    html: 'The same receptor seen from outside the cell: <b>five parts</b> standing in a ring round the pore. Each pocket is formed <b>between</b> two neighbours, which is why there are two of them and not five — and why it takes two molecules of acetylcholine, not one, to open the gate.' }));
+  return row;
 }
 /* ================= shell ================= */
 
