@@ -12,6 +12,8 @@
    cluster, not by text on the map. Goal names appear when you zoom in; the panel on
    the right carries the goal, how it is shown, what it builds on and leads to.
    Where the class is shows as tinted ground (covered) and beacons (now).
+   Nobel Prizes in Chemistry stand on shelves beside the units, all in one colour of
+   their own (--nobel), which no unit, station or control uses.
    Light white-and-lilac Meridian theme, same family as the trainers. */
 :root {
   color-scheme: light;
@@ -28,6 +30,7 @@
   --pink-deep:   #B05684;
   --orange-deep: #D95B12;
   --amber:       #7A5B00;
+  --nobel:       #14151C;
   --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
 }
@@ -84,6 +87,12 @@ h1 .hi { color: var(--violet); }
 .uchip.off { opacity: .4; }
 .uchip.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px currentColor; }
 .uchip.hl { transform: translateY(-2px); box-shadow: 0 3px 0 0 currentColor; }
+.nchip {
+  font: 600 11.5px/1 var(--ui); border-radius: 999px; padding: 6px 10px; border: 1.5px solid var(--nobel);
+  background: var(--nobel); color: #fff; cursor: pointer; white-space: nowrap; transition: opacity .12s;
+}
+.nchip.off { background: var(--panel); color: var(--nobel); opacity: .55; }
+.nchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .uchip.here::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- canvas ---------- */
@@ -99,6 +108,10 @@ h1 .hi { color: var(--violet); }
 .terr-blob.hl { opacity: .95; }
 .terr-blob.dim { opacity: .16; }
 
+.terr-plate { opacity: .5; cursor: pointer; transition: opacity .15s; }
+.terr-plate.hl { opacity: .95; }
+.terr-plate.dim { opacity: .16; }
+
 .node { cursor: pointer; outline: none; }
 .node .hit { fill: transparent; }
 .node .shape { stroke-width: 2; }
@@ -112,6 +125,16 @@ h1 .hi { color: var(--violet); }
 .far .node text.lbl { display: none; }
 .far .node.lit text.lbl { display: inline; }
 .bare .node text.lbl, .far.bare .node.lit text.lbl { display: none; }      /* a lit set whose names cannot all be shown whole and apart is shown without names */
+/* a Nobel Prize: a pill with its year, and a name on two lines */
+.node .shape.nobel { fill: var(--nobel); stroke: var(--nobel); stroke-width: 1.5; }
+.node.nobel.sel .shape, .node.nobel:focus-visible .shape { stroke: var(--violet); stroke-width: 3.5; }
+.node text.yr { font: 700 8.5px var(--ui); fill: #fff; text-anchor: middle; pointer-events: none; }
+.node text.pre {
+  font: 700 7.5px var(--ui); fill: var(--nobel); fill-opacity: .6; text-anchor: middle; pointer-events: none;
+  paint-order: stroke; stroke: #fff; stroke-width: 2.5px; stroke-linejoin: round;
+}
+.far .node.nobel text.lbl, .far .node.nobel text.pre, .bare .node text.pre { display: none; }
+.no-nobel .node.nobel, .no-nobel .terr-plate { display: none; }
 .node.dim { opacity: .15; }
 .node.sel .shape { stroke-width: 4; }
 .node .ring { fill: none; stroke-width: 3; display: none; pointer-events: none; }
@@ -155,6 +178,7 @@ h1 .hi { color: var(--violet); }
 .link { fill: none; stroke-linecap: round; }
 .link.unit { stroke-width: 1.6; stroke-opacity: .5; }
 .link.cross { stroke: var(--violet); stroke-width: 1.6; stroke-opacity: .6; stroke-dasharray: 5 5; }
+.link.nobel { stroke: var(--nobel); stroke-width: 1.5; stroke-opacity: .7; stroke-dasharray: 1.5 4.5; }
 .edge.dim { opacity: .1; }
 .edge.sel .link { stroke-width: 3.2; stroke-opacity: .95; }
 .linkhit { stroke: transparent; stroke-width: 14px; fill: none; cursor: pointer; }
@@ -227,6 +251,7 @@ h1 .hi { color: var(--violet); }
 #panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 24px 8px 0; }
 .chip { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
 .chip.stu { background: #FFF3C4; color: var(--amber); }
+.chip.nob { background: var(--nobel); color: #fff; }
 .chip.cls { background: var(--panel-2); color: var(--fg); }
 .chip.cls.now { background: var(--fg); color: #fff; }
 #panel h3 { margin: 2px 0 6px; font-size: 15px; line-height: 1.35; letter-spacing: -.01em; }
@@ -247,6 +272,9 @@ h1 .hi { color: var(--violet); }
   background: var(--violet-soft); border: 1px solid var(--violet); border-radius: 9px; padding: 9px 11px; margin: 6px 0;
 }
 .lnk:hover { background: #E7DBFF; }
+.lnk.vid { color: #fff; background: var(--nobel); border-color: var(--nobel); }
+.lnk.vid:hover { background: #2B2E3B; }
+.lnk.vid .k { color: #C9CBD6; }
 .lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
 
 /* how a goal is shown */
@@ -283,6 +311,7 @@ h1 .hi { color: var(--violet); }
 .conn .ct { flex: 1; min-width: 0; font: 600 13px/1.3 var(--ui); }
 .conn .cr { display: block; font-weight: 400; font-size: 12px; color: var(--fg-dim); margin-top: 2px; }
 .conn .cu { font-size: 10px; font-weight: 700; border-radius: 999px; padding: 3px 7px; white-space: nowrap; }
+.conn .cu.nob { background: var(--nobel); color: #fff; }
 .conn .br { display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--violet); margin-left: 4px; }
 
 /* my checks */
@@ -380,6 +409,9 @@ h1 .hi { color: var(--violet); }
     </div>
     <div class="keyrow" id="stuKey" hidden>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station: a student's own work, text unedited</span>
+    </div>
+    <div class="keyrow" id="nobKey" hidden>
+      <span><svg width="38" height="18"><rect x="1" y="1" width="36" height="16" rx="8" fill="#14151C"/><text x="19" y="12.2" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#fff">1993</text></svg>Nobel Prize in Chemistry, the same colour in every unit: the idea in one line, a short video and the laureates’ own lectures. Each stands on a shelf beside the unit where it changed the most, in order of years. The chip <b>Nobel Prizes</b> hides or shows them.</span>
     </div>
     <div class="keyrow" id="meKey" hidden>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#7733FF" stroke-width="2" stroke-dasharray="2 3"/></svg>planned for you</span>

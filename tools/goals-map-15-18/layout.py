@@ -7,9 +7,11 @@
 
 The page itself has no moving layout any more: build.py puts the positions from
 layout.json into it, so the map is the same on every device and on every visit.
-This script is the only place where positions are computed. It opens the page in
-a headless browser with ?layout=1, lets the page's own forces run with real text
-widths (it waits for the Inter font), and saves the result.
+This script is the only place where positions of goals and student stations are
+computed. It opens the page in a headless browser with ?layout=1, lets the page's own
+forces run with real text widths (it waits for the Inter font), and saves the result.
+Nobel Prizes are not its business: they stand in the cells of their shelves, which
+build.py works out (SHELVES); here they only take up room that new nodes must avoid.
 
 Needs: pip install playwright; playwright install chromium. Commit layout.json.
 """

@@ -10,6 +10,10 @@ const W = 1600, H = 1000;
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const STRAND = { K: 'Knowledge', A: 'Application', C: 'Creation' };
+/* Besides goals the map carries student stations ('S') and Nobel Prizes in Chemistry ('N'):
+   a prize is no goal, nothing is checked on it, and all prizes share one colour of their own. */
+const NOBEL = CFG.nobel || null;
+const isGoal = n => n.strand !== 'S' && n.strand !== 'N';
 const STUDENT_WAYS = new Set(['artefact', 'problems', 'case', 'project']);
 const BANDS = [[9, 'Completely independently'], [7, 'Doing well'], [5, 'Getting there'], [3, 'Just starting'], [0, 'No evidence yet']];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -44,7 +48,8 @@ const LAYOUT_MODE = /[?&]layout=/.test(location.search) || DATA.nodes.some(n => 
 const LAYOUT_ALL = /[?&]layout=all/.test(location.search);
 
 /* what is on screen right now */
-const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null, spot: null, bare: false };
+const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null, spot: null, bare: false, nobel: true };
+const shown = n => n.strand !== 'N' || S.nobel;            /* the Nobel Prizes can be switched off */
 let K = 1, TX = 0, TY = 0, FAR = false, userMoved = false;
 /* While the view chosen for a set of lit goals (a trail, the class's current goals) stands, LITFREE is
    the part of the map that view leaves free: the names of the set are placed inside it. A move by
@@ -137,7 +142,7 @@ function fitLit(ids, maxK, dur) {
   LITFREE = best.free;
   applyState();
 }
-function fitAll(dur) { fitBox(...boxOf(DATA.nodes.map(n => n.id)), 1.5, dur); }
+function fitAll(dur) { fitBox(...boxOf(DATA.nodes.filter(shown).map(n => n.id)), 1.5, dur); }
 function flyTo(ids, dur) { fitBox(...boxOf(ids), readK() * (ids.length === 1 ? 1.05 : 1.15), dur == null ? 520 : dur); }
 
 /* ---------- layers ---------- */
@@ -167,6 +172,24 @@ const terrSel = terrG.selectAll('path').data(unitIds).join('path').attr('class',
     focusUnit(S.unit === u ? null : u);
   });
 
+/* the shelves of Nobel Prizes: a plate in the unit's colour behind each */
+const plateSel = terrG.selectAll('rect').data(DATA.plates || []).join('rect').attr('class', 'terr-plate')
+  .attr('x', p => p.x).attr('y', p => p.y).attr('width', p => p.w).attr('height', p => p.h).attr('rx', 26)
+  .style('fill', p => DATA.units[p.u].soft)
+  .on('pointerenter', (ev, p) => { if (ev.pointerType === 'mouse') hoverUnit(String(p.u), ev, true); })
+  .on('pointermove', ev => { if (ev.pointerType === 'mouse') moveTip(ev); })
+  .on('pointerleave', () => hoverUnit(null))
+  .on('click', ev => {
+    ev.stopPropagation();
+    if (Object.keys(POPS).some(p => !$(p).hidden)) { closePops(); return; }
+    if (S.sel) { select(null); return; }
+    if (K < readK() * .9) {                    /* too far to read the shelf: come closer, right where the click was */
+      const m = d3.pointer(ev, root.node());
+      userMoved = true;
+      fitBox(m[0] - 1, m[0] + 1, m[1] - 1, m[1] + 1, readK() * 1.05, 520);
+    }
+  });
+
 /* links */
 const linkSel = linkG.selectAll('g').data(DATA.edges).join('g').attr('class', e => 'edge ' + e.type);
 const linkLine = linkSel.append('path').attr('class', e => 'link ' + e.type)
@@ -186,6 +209,10 @@ edgeBadge.append('text').attr('y', 3.2).attr('text-anchor', 'middle').attr('font
 
 /* nodes */
 function shapeFor(g, n) {
+  if (n.strand === 'N') {          /* a Nobel Prize: a pill with its year, one colour in every unit */
+    g.append('rect').attr('class', 'shape nobel').attr('x', -17).attr('y', -8.5).attr('width', 34).attr('height', 17).attr('rx', 8.5);
+    return;
+  }
   if (n.strand === 'S') {          /* student work, not a goal: amber and dashed */
     g.append('circle').attr('class', 'shape student').attr('r', 15).attr('fill', '#FFFBEA').attr('stroke', '#B8860B');
     return;
@@ -198,17 +225,21 @@ function shapeFor(g, n) {
     .attr('rx', 4).attr('fill', u.soft).attr('stroke', u.deep).attr('transform', 'rotate(45)');
 }
 const nodeSel = nodeG.selectAll('g').data(DATA.nodes).join('g')
-  .attr('class', 'node').attr('tabindex', 0).attr('role', 'button')
+  .attr('class', n => n.strand === 'N' ? 'node nobel' : 'node').attr('tabindex', 0).attr('role', 'button')
   .attr('aria-label', n => n.label + (n.strand === 'S' ? ', student station' : ', ' + n.formal))
   .on('click', (ev, n) => { ev.stopPropagation(); select('node', n.id, FAR && !S.trail); })
   .on('keydown', (ev, n) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select('node', n.id, true); } })
-  .on('pointerenter', (ev, n) => { if (ev.pointerType === 'mouse') { S.hover = n.id; applyState(); } })   /* a tap must not leave a hover behind */
-  .on('pointerleave', () => { if (S.hover) { S.hover = null; applyState(); } });
+  .on('pointerenter', (ev, n) => { if (ev.pointerType === 'mouse') { S.hover = n.id; applyState(); if (n.strand === 'N') nodeTip(n, ev); } })   /* a tap must not leave a hover behind */
+  .on('pointermove', (ev, n) => { if (n.strand === 'N' && ev.pointerType === 'mouse') moveTip(ev); })
+  .on('pointerleave', (ev, n) => { if (S.hover) { S.hover = null; applyState(); } if (n.strand === 'N') $('tip').hidden = true; });
 nodeSel.append('circle').attr('class', 'hit').attr('r', 20);
 nodeSel.append('circle').attr('class', 'ring').attr('r', 20);
 nodeSel.each(function (n) { shapeFor(d3.select(this), n); });
-nodeSel.append('text').attr('class', 'emoji').text(n => n.emoji);
-nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.label);
+nodeSel.append('text').attr('class', 'emoji').text(n => n.strand === 'N' ? '' : n.emoji);
+/* A prize carries its year in the mark and its name on two lines: the part every prize shares, small, and its own. */
+nodeSel.filter(n => n.strand === 'N').append('text').attr('class', 'yr').attr('y', 3.1).text(n => n.year);
+nodeSel.filter(n => n.strand === 'N').append('text').attr('class', 'pre').attr('y', 19.5).text(NOBEL ? NOBEL.prefix : '');
+nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.strand === 'N' ? n.short : n.label);
 const tick = nodeSel.append('g').attr('class', 'tick').attr('transform', 'translate(-14,13)');
 tick.append('circle').attr('r', 6);
 tick.append('text').attr('y', 2.9).text('✓');
@@ -234,7 +265,7 @@ function draw() {
   linkHit.attr('d', edgePath);
   edgeBadge.attr('transform', e => { const c = edgeCtl(e); return `translate(${c[0]},${c[1]})`; });
   nodeSel.attr('transform', n => `translate(${n.x},${n.y})`);
-  terrSel.attr('d', u => hullPath(DATA.nodes.filter(n => String(n.unit) === u)
+  terrSel.attr('d', u => hullPath(DATA.nodes.filter(n => String(n.unit) === u && n.strand !== 'N')
     .reduce((a, n) => { a.push([n.x, n.y - 4], [n.x, n.y + 22]); return a; }, [])));
   drawTrail();
 }
@@ -255,7 +286,7 @@ function onZoom() {
   if (far !== FAR) { FAR = far; root.classed('far', far); }
   styleLabels();
   placeTrailNums();
-  nodeSel.select('circle.hit').attr('r', Math.min(34, Math.max(20, 15 / sc)));
+  nodeSel.select('circle.hit').attr('r', n => Math.min(n.strand === 'N' ? 26 : 34, Math.max(20, 15 / sc)));     /* prizes stand 54 apart */
   markHere();
 }
 /* Where the names of lit goals go when they are drawn large (font size `big`, in map units): below
@@ -297,9 +328,13 @@ function placeNames(lit, big, free) {
 /* A name that must be read while the map is zoomed out is drawn at a readable size. */
 function styleLabels() {
   const sc = svgScale() * K, big = bigFor(sc), grow = big > 10.5;
-  const lit = grow ? DATA.nodes.filter(n => n._lit).sort(byPlace) : [];
+  const lit = grow ? DATA.nodes.filter(n => n._lit && n.strand !== 'N').sort(byPlace) : [];
   const spot = lit.length > 1 && lit.length <= 24 ? placeNames(lit, big, LITFREE) : new Map();
   nodeSel.select('text.lbl').each(function (n) {
+    if (n.strand === 'N') {                    /* on its shelf a prize has no room for a large name: it is read by zooming in */
+      if (n._sig !== 'N') { n._sig = 'N'; n._fs = 10.5; this.setAttribute('y', 31.5); }
+      return;
+    }
     const fs = n._lit ? big : 10.5, at = (spot.get(n.id) || ['below'])[0], sig = fs + at;
     if (n._sig === sig) return;
     n._sig = sig; n._fs = fs;
@@ -317,8 +352,9 @@ function markHere() {
   const vw = st.width / s, vh = st.height / s, ox = (W - vw) / 2, oy = (H - vh) / 2;
   const x0 = (ox - TX) / K, x1 = (ox + vw - TX) / K, y0 = (oy - TY) / K, y1 = (oy + vh - TY) / K;
   const seen = new Set(); let inside = 0;
-  DATA.nodes.forEach(n => { if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1) { inside++; seen.add(String(n.unit)); } });
-  const few = inside < DATA.nodes.length * .6 && seen.size <= 3;
+  const all = DATA.nodes.filter(shown);
+  all.forEach(n => { if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1) { inside++; seen.add(String(n.unit)); } });
+  const few = inside < all.length * .6 && seen.size <= 3;
   unitIds.forEach(u => chips[u].classList.toggle('here', few && seen.has(u)));
 }
 function setExtent() { zoom.scaleExtent([.3, Math.max(2.6, 16 / (10.5 * svgScale()))]); }
@@ -330,6 +366,7 @@ $('zFit').addEventListener('click', () => { userMoved = false; fitAll(420); });
 /* ---------- what is lit, what is dimmed ---------- */
 
 function crossShown(e, focus) {
+  if (e.type === 'nobel') return S.nobel && (!!(focus && (e.s === focus || e.t === focus)) || !!(S.sel && S.sel.kind === 'edge' && S.sel.id === e.eid));
   if (e.type !== 'cross' || S.cross) return true;
   if (focus && (e.s === focus || e.t === focus)) return true;
   return !!(S.sel && S.sel.kind === 'edge' && S.sel.id === e.eid);
@@ -361,6 +398,8 @@ function applyState() {
   root.classed('bare', !!S.bare && ((mode === 'trail' && S.trail.i < 0 && !selNode) || mode === 'spot'));
   terrSel.classed('dim', u => (S.unit != null && u !== S.unit) || mode === 'trail' || mode === 'hits' || mode === 'spot')
     .classed('hl', u => u === S.hoverUnit || (S.unit != null && u === S.unit));
+  plateSel.classed('dim', p => (S.unit != null && String(p.u) !== S.unit) || mode === 'trail' || mode === 'hits' || mode === 'spot')
+    .classed('hl', p => String(p.u) === S.hoverUnit || (S.unit != null && String(p.u) === S.unit));
   /* the class layer steps back with everything else; the spotlight keeps its beacons */
   classG.selectAll('g.cl-unit').each(function () {
     const u = this.getAttribute('data-u');
@@ -385,12 +424,37 @@ unitIds.forEach(u => {
   $('units').appendChild(b);
   chips[u] = b;
 });
-function hoverUnit(u, ev) {
+/* The Nobel Prizes have a chip of their own after the units: it is their legend, and it hides or shows them. */
+function setNobel(on, quiet) {
+  S.nobel = !!on;
+  svg.classed('no-nobel', !S.nobel);
+  const b = $('nchip');
+  if (b) { b.setAttribute('aria-pressed', String(S.nobel)); b.classList.toggle('off', !S.nobel); }
+  if (!S.nobel && S.sel && (S.sel.kind === 'node' ? nodeById.get(S.sel.id).strand === 'N' : edgeById.get(S.sel.id).type === 'nobel')) select(null);
+  applyState();
+  if (S.sel) renderPanel();
+  if (!quiet && !userMoved) fitAll(420);
+}
+if (NOBEL) {
+  const b = document.createElement('button');
+  b.className = 'nchip'; b.id = 'nchip'; b.type = 'button';
+  b.textContent = `🏅 Nobel Prizes · ${CFG.counts.nobel}`;
+  b.title = 'Nobel Prizes in Chemistry: show or hide them';
+  b.setAttribute('aria-pressed', 'true');
+  b.addEventListener('click', () => setNobel(!S.nobel));
+  $('units').appendChild(b);
+}
+function hoverUnit(u, ev, shelf) {
   S.hoverUnit = u;
   unitIds.forEach(x => chips[x].classList.toggle('hl', x === u));
   terrSel.classed('hl', x => x === u || (S.unit != null && x === S.unit));
+  plateSel.classed('hl', p => String(p.u) === u || (S.unit != null && String(p.u) === S.unit));
   const tip = $('tip');
-  if (u && ev) { tip.textContent = `U${u} · ${DATA.units[u].name}`; tip.hidden = false; moveTip(ev); } else tip.hidden = true;
+  if (u && ev) { tip.textContent = `U${u} · ${DATA.units[u].name}` + (shelf ? ' · its Nobel Prizes' : ''); tip.hidden = false; moveTip(ev); } else tip.hidden = true;
+}
+function nodeTip(n, ev) {
+  const tip = $('tip');
+  tip.textContent = `${n.label} · ${n.year}`; tip.hidden = false; moveTip(ev);
 }
 function moveTip(ev) {
   const st = stageBox(), tip = $('tip');
@@ -410,7 +474,11 @@ function focusUnit(u, quiet) {
     if (S.trail) endTrail(true);
     if (S.spot) showNow(false, true);
     userMoved = true;
-    flyTo(DATA.nodes.filter(n => String(n.unit) === S.unit).map(n => n.id));
+    /* the unit's goals together with its shelf of prizes if both can be read at once; otherwise the goals */
+    const mine = DATA.nodes.filter(n => String(n.unit) === S.unit && shown(n)).map(n => n.id);
+    const core = mine.filter(id => nodeById.get(id).strand !== 'N');
+    const roomy = mine.length > core.length && fitView(...boxOf(mine), readK() * 1.15).k * svgScale() * 10.5 >= 11.5;
+    flyTo(roomy ? mine : core);
   } else if (!quiet) { userMoved = false; fitAll(420); }
   applyState(); setHash();
 }
@@ -474,14 +542,16 @@ function connRow(e, other) {
   const o = nodeById.get(other), u = DATA.units[o.unit];
   return `<button class="conn" type="button" data-go="${o.id}"><span class="ce">${o.emoji}</span>
     <span class="ct">${esc(o.label)}${e && e.type === 'cross' ? '<span class="br">bridge</span>' : ''}${e ? `<span class="cr">${esc(e.reason)}</span>` : `<span class="cr">${esc(o.strand === 'S' ? 'Student station' : o.formal)}</span>`}</span>
-    <span class="cu" style="background:${u.soft};color:${u.deep}">${o.strand === 'S' ? '✏️' : 'U' + o.unit}</span></button>`;
+    ${o.strand === 'N' ? `<span class="cu nob">${o.year}</span>` : `<span class="cu" style="background:${u.soft};color:${u.deep}">${o.strand === 'S' ? '✏️' : 'U' + o.unit}</span>`}</button>`;
 }
 function connHtml(n) {
   const order = (a, b) => (a.type === 'cross') - (b.type === 'cross');
-  const ins = adj.get(n.id).filter(e => e.t === n.id).sort(order), outs = adj.get(n.id).filter(e => e.s === n.id).sort(order);
+  const mine = adj.get(n.id).filter(e => e.type !== 'nobel'), prizes = adj.get(n.id).filter(e => e.type === 'nobel' && e.s === n.id);
+  const ins = mine.filter(e => e.t === n.id).sort(order), outs = mine.filter(e => e.s === n.id).sort(order);
   let h = '';
   if (ins.length) h += `<div class="rsec"><h4>Builds on</h4>${ins.map(e => connRow(e, e.s)).join('')}</div>`;
   if (outs.length) h += `<div class="rsec"><h4>Leads to</h4>${outs.map(e => connRow(e, e.t)).join('')}</div>`;
+  if (prizes.length) h += `<div class="rsec"><h4>Nobel Prizes behind this goal</h4>${prizes.sort((a, b) => a.b.year - b.b.year).map(e => connRow(e, e.t)).join('')}</div>`;
   return h;
 }
 function resHtml(links, heading) {
@@ -538,8 +608,20 @@ function trailStationHtml(n) {
       ${s.trainer ? `<a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">${st.chosen ? 'this station is one of the two it is built from' : 'amber cards mark where the sheet did not fit together'}</span></a>` : ''}</div>
     ${connHtml(n)}`;
 }
+/* a Nobel Prize in Chemistry: the idea, a short video, the laureates' own lectures, and the goal it stands by */
+function nobelHtml(n) {
+  const hub = adj.get(n.id).find(e => e.type === 'nobel');
+  const row = l => okUrl(l.u) ? `<a class="lnk${l.k === 'video' ? ' vid' : ''}" href="${esc(l.u)}" target="_blank" rel="noopener">${l.k === 'video' ? '▶ ' : ''}${esc(l.t)}<span class="k">${esc(l.k)}${l.m ? ' · ' + esc(l.m) : ''}</span></a>` : '';
+  return `<div class="chips">${unitChip(n)}<span class="chip nob">🏅 Nobel Prize in Chemistry ${n.year}</span></div>
+    <h3>${esc(n.label)}</h3>
+    <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.who.join(' · '))}</p>
+    <p class="goal">${esc(n.text)}</p>
+    <p class="ev"><b>What it started:</b> ${esc(n.started)}</p>
+    <div class="rsec"><h4>Watch and read</h4>${n.res.map(row).join('')}${n.notes.map(t => `<p class="ev">${esc(t)}</p>`).join('')}</div>
+    ${hub ? `<div class="rsec"><h4>The goal it stands by</h4>${connRow(hub, hub.s)}</div>` : ''}`;
+}
 function edgeHtml(e) {
-  return `<div class="chips"><span class="chip" style="background:var(--violet-soft);color:var(--violet)">${e.type === 'unit' ? 'Skill path' : 'Cross-unit bridge'}</span></div>
+  return `<div class="chips"><span class="chip" style="background:var(--violet-soft);color:var(--violet)">${e.type === 'unit' ? 'Skill path' : e.type === 'nobel' ? 'A goal and its Nobel Prize' : 'Cross-unit bridge'}</span></div>
     <h3>${esc(e.a.label)} <span style="color:var(--violet)">→</span> ${esc(e.b.label)}</h3>
     <div class="why">${esc(e.reason)}</div>
     ${connRow(null, e.s)}${connRow(null, e.t)}${resHtml(e.links, 'On this link')}`;
@@ -562,7 +644,7 @@ function renderPanel() {
   const body = $('panelBody');
   if (!S.sel) { body.dataset.shows = ''; $('panel').classList.remove('open'); $('stage').classList.remove('has-panel'); return; }
   const shows = S.sel.kind + ':' + S.sel.id, restore = body.dataset.shows === shows ? keepInputs(body) : null;
-  if (S.sel.kind === 'node') { const n = nodeById.get(S.sel.id); body.innerHTML = n.strand === 'S' ? stationHtml(n) : goalHtml(n); }
+  if (S.sel.kind === 'node') { const n = nodeById.get(S.sel.id); body.innerHTML = n.strand === 'S' ? stationHtml(n) : n.strand === 'N' ? nobelHtml(n) : goalHtml(n); }
   else body.innerHTML = edgeHtml(edgeById.get(S.sel.id));
   body.dataset.shows = shows;
   if (restore) restore();
@@ -584,6 +666,7 @@ function select(kind, id, fly, keepHash) {
     S.sel = null; renderPanel(); applyState(); if (!keepHash) setHash(); return;
   }
   S.sel = { kind, id };
+  if (!S.nobel && (kind === 'node' ? nodeById.get(id).strand === 'N' : edgeById.get(id).type === 'nobel')) setNobel(true, true);
   $('panelBody').scrollTop = 0; $('panel').scrollTop = 0;
   renderPanel(); applyState(); setHash();
   if (kind === 'node') {
@@ -714,7 +797,7 @@ function toast(msg, ms) {
 
 const HAY = DATA.nodes.map(n => ({
   n, head: (n.label + ' ' + (n.formal || '') + ' ' + n.id).toLowerCase(),
-  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' + (n.strand !== 'S' ? ''
+  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' + (n.strand === 'N' ? n.started + ' ' + n.who.join(' ') : n.strand !== 'S' ? ''
     : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
 }));
 let qPick = 0, qList = [];
@@ -967,7 +1050,7 @@ $('popMe').addEventListener('click', ev => {
 
 const CLASS = (() => {
   const LS = 'meridian-class-' + CFG.map, KEEP = 14 * 864e5;
-  const goals = new Set(DATA.nodes.filter(n => n.strand !== 'S').map(n => n.id));
+  const goals = new Set(DATA.nodes.filter(isGoal).map(n => n.id));
   let covered = new Set(), now = new Set(), sig = '|', asked = 0, started = false;
 
   function take(d, fresh) {
@@ -1068,15 +1151,24 @@ if (CFG.sibling) {
   a.querySelector('.long').textContent = CFG.sibling.long;
   a.querySelector('.short').textContent = CFG.sibling.short;
 }
-$('counts').textContent = `${CFG.counts.goals} goals · ${CFG.counts.links} links` + (CFG.counts.stations ? ` · ${CFG.counts.stations} student stations` : '');
+$('counts').textContent = `${CFG.counts.goals} goals · ${CFG.counts.links} links` + (CFG.counts.stations ? ` · ${CFG.counts.stations} student stations` : '') +
+  (CFG.counts.nobel ? ` · ${CFG.counts.nobel} Nobel Prizes` : '');
 $('stuKey').hidden = !CFG.counts.stations;
+$('nobKey').hidden = !CFG.counts.nobel;
 
+/* How wide a name is: for a prize, the wider of its two lines. */
+function nameWidth(el, n) {
+  const w = el.getComputedTextLength();
+  if (n.strand !== 'N') return w;
+  const pre = el.parentNode.querySelector('text.pre');
+  return Math.max(w, pre ? pre.getComputedTextLength() : 0);
+}
 /* Name widths at their normal size. A hidden text measures 0, so the names are shown for the moment of measuring. */
 function measureLabels() {
   root.classed('far', false);
   nodeSel.select('text.lbl').each(function (n) {
     if (n._fs && n._fs !== 10.5) return;
-    const w = this.getComputedTextLength();
+    const w = nameWidth(this, n);
     if (w > 0) n.lw = w;
   });
   root.classed('far', FAR);
@@ -1104,7 +1196,7 @@ function clashes() {
 }
 
 window.__map = {
-  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, showNow, clashes,
+  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, showNow, clashes, setNobel,
   slugOf: id => slugOf.get(id), nodeFromAddress,
   scale: () => svgScale() * K, k: () => K, far: () => FAR
 };
@@ -1137,7 +1229,7 @@ else {
   /* Working out positions (layout.py in the map's folder). A node that already has
      a place keeps it, unless the address says layout=all; the rest find theirs around it. */
   const PADX = 8, TOP = 26, BOT = 44;
-  const pinned = n => typeof n.x === 'number' && !LAYOUT_ALL;
+  const pinned = n => typeof n.x === 'number' && (!LAYOUT_ALL || n.strand === 'N');      /* a prize keeps its cell on the shelf */
   function rectCollide() {
     let nodes = [];
     function force(alpha) {
@@ -1190,11 +1282,11 @@ else {
     return clashes();
   }
   const go = () => {
-    nodeSel.select('text.lbl').each(function (n) { n.lw = this.getComputedTextLength(); });
+    nodeSel.select('text.lbl').each(function (n) { n.lw = nameWidth(this, n); });
     DATA.nodes.forEach(n => { n._pin = pinned(n); if (n._pin) { n.fx = n.x; n.fy = n.y; } else { delete n.x; delete n.y; } });
     DATA.edges.forEach(e => { e.source = e.s; e.target = e.t; });
     const sim = d3.forceSimulation(DATA.nodes)
-      .force('link', d3.forceLink(DATA.edges).id(d => d.id)
+      .force('link', d3.forceLink(DATA.edges.filter(e => e.type !== 'nobel')).id(d => d.id)
         .distance(e => e.type === 'unit' ? 74 : 150).strength(e => e.type === 'unit' ? .55 : .12))
       .force('charge', d3.forceManyBody().strength(-190))
       .force('x', d3.forceX(d => DATA.units[d.unit].ax).strength(.14))
@@ -1209,7 +1301,7 @@ else {
     window.__layoutClash = separate();           /* [] when nothing touches; layout.py will not save anything else */
     DATA.nodes.forEach(n => { delete n.fx; delete n.fy; });
     window.__layout = {};
-    DATA.nodes.forEach(n => { window.__layout[n.id] = [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10]; });
+    DATA.nodes.forEach(n => { if (n.strand !== 'N') window.__layout[n.id] = [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10]; });
     window.__layoutFont = document.fonts ? document.fonts.check('600 10.5px Inter') : false;
     start();
     window.__layoutDone = true;

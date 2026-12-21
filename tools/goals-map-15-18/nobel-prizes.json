@@ -1,0 +1,3205 @@
+[
+ {
+  "year": 1901,
+  "unit": 2,
+  "goal": "U2.A2",
+  "name": "Put Numbers on Osmosis",
+  "why": "The first chemistry prize: osmotic pressure follows a simple law. Your potato strips let you measure the same pull of water.",
+  "laureates": [
+   {
+    "name": "Jacobus H. van 't Hoff",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1901/hoff/lecture/"
+   }
+  ],
+  "what": "The laws of chemical dynamics and of osmotic pressure in solutions. The first prize: reaction rates, equilibrium and solutions obey quantitative laws.",
+  "started": "Chemical kinetics and the thermodynamics of solutions; osmosis explains how a cell exchanges water with its surroundings.",
+  "videos": [
+   {
+    "t": "Osmosis and Water Potential (Updated)",
+    "u": "https://www.youtube.com/watch?v=L-osEc07vMs",
+    "by": "Amoeba Sisters",
+    "len": "9:50"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1901/summary/"
+ },
+ {
+  "year": 1902,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Map the Shapes of Sugars",
+  "why": "Fischer worked out how the atoms of glucose and its mirror forms sit in space, and tied the purines, A and G among them, into one family.",
+  "laureates": [
+   {
+    "name": "Emil Fischer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1902/fischer/lecture/"
+   }
+  ],
+  "what": "Syntheses of sugars and purines: the structure and spatial form of glucose and its isomers were established, and the purines were brought into one family.",
+  "started": "The chemistry of carbohydrates and of nucleic acid bases; Fischer projections. His \"lock and key\" model (1894) became the language of enzymology.",
+  "videos": [
+   {
+    "t": "Carbohydrates Part 1: Simple Sugars and Fischer Projections",
+    "u": "https://www.youtube.com/watch?v=wFYsufJ9XMM",
+    "by": "Professor Dave Explains",
+    "len": "8:59"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1902/summary/"
+ },
+ {
+  "year": 1903,
+  "unit": 9,
+  "goal": "U9.K3",
+  "name": "See Salts Split into Ions",
+  "why": "Acids, bases and salts come apart into ions in water: the idea under pH and under every buffer.",
+  "laureates": [
+   {
+    "name": "Svante Arrhenius",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1903/arrhenius/lecture/"
+   }
+  ],
+  "what": "The theory of electrolytic dissociation: salts, acids and bases split into ions in water.",
+  "started": "Modern concepts of acid and base, the pH scale (1909), electrochemistry, ionic equilibria in physiology.",
+  "videos": [
+   {
+    "t": "Arrhenius definition of acids and bases",
+    "u": "https://www.youtube.com/watch?v=Y4HzGldIAss",
+    "by": "Khan Academy",
+    "len": "7:49"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1903/summary/"
+ },
+ {
+  "year": 1904,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Find the Noble Gases",
+  "why": "Argon, neon, krypton and xenon gave the periodic table a whole new group.",
+  "laureates": [
+   {
+    "name": "Sir William Ramsay",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1904/ramsay/lecture/"
+   }
+  ],
+  "what": "Discovery of the inert gases in air and of their place in the periodic system: a whole new group appeared in the table.",
+  "started": "An argument for the periodic law and for the later theory of electron shells; helium, neon and argon in technology.",
+  "videos": [
+   {
+    "t": "Noble Gases - The Gases In Group 18",
+    "u": "https://www.youtube.com/watch?v=qNaBMvJXdJ4",
+    "by": "FuseSchool",
+    "len": "4:12"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1904/summary/"
+ },
+ {
+  "year": 1905,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Make Dyes in the Lab",
+  "why": "Indigo, once harvested from plants, was built step by step from simpler chemicals: reaction types put to work.",
+  "laureates": [
+   {
+    "name": "Adolf von Baeyer",
+    "note": "gave no Nobel lecture"
+   }
+  ],
+  "what": "Organic dyes and hydroaromatic compounds; the synthesis of indigo.",
+  "started": "The synthetic dye industry, out of which pharmaceutical chemistry grew.",
+  "videos": [
+   {
+    "t": "Making indigo and dyeing jeans blue",
+    "u": "https://www.youtube.com/watch?v=6yhR242MnwA",
+    "by": "NileRed",
+    "len": "16:33"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1905/summary/"
+ },
+ {
+  "year": 1906,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Set Fluorine Free",
+  "why": "Fluorine pulls on electrons harder than any other element, the far end of the periodic trends; only electrolysis could set it free.",
+  "laureates": [
+   {
+    "name": "Henri Moissan",
+    "note": "gave no Nobel lecture"
+   }
+  ],
+  "what": "Isolation of fluorine and the electric furnace for very high temperatures.",
+  "started": "Fluorine chemistry: fluoropolymers, fluorine-containing drugs; high-temperature synthesis.",
+  "videos": [
+   {
+    "t": "Fluorine - Periodic Table of Videos",
+    "u": "https://www.youtube.com/watch?v=vtWp45Eewtw",
+    "by": "Periodic Videos",
+    "len": "6:42"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1906/summary/"
+ },
+ {
+  "year": 1907,
+  "unit": 5,
+  "goal": "U5.K3",
+  "name": "Ferment Without Cells",
+  "why": "Juice pressed from ground yeast still turns sugar into alcohol: fermentation is the work of enzymes, not of a 'life force'.",
+  "laureates": [
+   {
+    "name": "Eduard Buchner",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1907/buchner/lecture/"
+   }
+  ],
+  "what": "Cell-free fermentation: the juice of ground yeast ferments sugar without living cells.",
+  "started": "The end of the dispute over a \"vital force\" in the chemistry of the cell; biochemistry as the science of enzymes; the unravelling of glycolysis (1929).",
+  "videos": [
+   {
+    "t": "Fermentation",
+    "u": "https://www.youtube.com/watch?v=YbdkbCU20_M",
+    "by": "Amoeba Sisters",
+    "len": "8:34"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1907/summary/"
+ },
+ {
+  "year": 1908,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Watch Elements Transmute",
+  "why": "Radioactivity is one element turning into another, each kind of atom with its own half-life.",
+  "laureates": [
+   {
+    "name": "Ernest Rutherford",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1908/rutherford/lecture/"
+   }
+  ],
+  "what": "The disintegration of the elements and the chemistry of radioactive substances: radioactivity is the transformation of one element into another.",
+  "started": "The concept of half-life, radiometric dating, nuclear chemistry.",
+  "videos": [
+   {
+    "t": "Nuclear Half Life: Intro and Explanation",
+    "u": "https://www.youtube.com/watch?v=opjJ-3Tkfyg",
+    "by": "Tyler DeWitt",
+    "len": "5:53"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1908/summary/"
+ },
+ {
+  "year": 1909,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Speed Up a Reaction",
+  "why": "A catalyst lowers the hill a reaction must climb: it changes the rate, not where the equilibrium lies.",
+  "laureates": [
+   {
+    "name": "Wilhelm Ostwald",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1909/ostwald/lecture/"
+   }
+  ],
+  "what": "Catalysis, chemical equilibria and reaction rates: a catalyst changes the rate but not the position of equilibrium.",
+  "started": "Industrial catalysis; the view of an enzyme as a catalyst.",
+  "videos": [
+   {
+    "t": "Catalysts",
+    "u": "https://www.youtube.com/watch?v=8TuPmpNfoX8",
+    "by": "Khan Academy",
+    "len": "5:03"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1909/summary/"
+ },
+ {
+  "year": 1910,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Decode Plant Scents",
+  "why": "The fragrant oils of pine and lemon turned out to be one family of molecules, the terpenes, built from repeating five-carbon units.",
+  "laureates": [
+   {
+    "name": "Otto Wallach",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1910/wallach/lecture/"
+   }
+  ],
+  "what": "Alicyclic compounds: order was brought to the chemistry of the terpenes of essential oils.",
+  "started": "The chemistry of fragrances; the road to isoprenoids and steroids (1939).",
+  "videos": [
+   {
+    "t": "Lipids Part 1: TAGs, Fatty Acids, and Terpenes",
+    "u": "https://www.youtube.com/watch?v=kNDh1Ba0U9k",
+    "by": "Professor Dave Explains",
+    "len": "6:15"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1910/summary/"
+ },
+ {
+  "year": 1911,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Find Radium and Polonium",
+  "why": "Two new elements were tracked down by their radiation alone, and radium was then isolated as a pure metal.",
+  "laureates": [
+   {
+    "name": "Marie Curie",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1911/marie-curie/lecture/"
+   }
+  ],
+  "what": "Discovery of radium and polonium, isolation of radium and study of its compounds.",
+  "started": "Radiochemistry and radiation therapy. Among the chemistry laureates only Curie also holds a prize in physics (1903).",
+  "videos": [
+   {
+    "t": "The genius of Marie Curie",
+    "u": "https://www.youtube.com/watch?v=w6JFRi0Qm_s",
+    "by": "TED-Ed",
+    "len": "5:04"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1911/summary/"
+ },
+ {
+  "year": 1912,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Join Carbon, Add Hydrogen",
+  "why": "Two tools of every synthesis lab: Grignard's reagent builds carbon–carbon bonds, Sabatier's metal catalysts add hydrogen, a reduction.",
+  "laureates": [
+   {
+    "name": "Victor Grignard",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1912/grignard/lecture/"
+   },
+   {
+    "name": "Paul Sabatier",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1912/sabatier/lecture/"
+   }
+  ],
+  "what": "The Grignard reagent (Grignard) and the hydrogenation of organic compounds over finely divided metals (Sabatier).",
+  "started": "Two working tools of synthesis: building a carbon–carbon bond and catalytic hydrogenation (hardening of fats, petrochemistry).",
+  "videos": [
+   {
+    "t": "Grignard Reaction",
+    "u": "https://www.youtube.com/watch?v=ZeHD7GcPNck",
+    "by": "Professor Dave Explains",
+    "len": "8:11"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1912/summary/"
+ },
+ {
+  "year": 1913,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Bond Atoms Around a Metal",
+  "why": "A metal ion holds its neighbours in a fixed 3D pattern: the kind of bonding found in haem and chlorophyll.",
+  "laureates": [
+   {
+    "name": "Alfred Werner",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1913/werner/lecture/"
+   }
+  ],
+  "what": "The linkage of atoms in molecules: the coordination theory of the structure of complex compounds.",
+  "started": "Coordination chemistry: its language describes haem, chlorophyll and metalloenzymes; catalysts based on metal complexes.",
+  "videos": [
+   {
+    "t": "Coordination Compounds: Geometry and Nomenclature",
+    "u": "https://www.youtube.com/watch?v=Hs5JBjX51dc",
+    "by": "Professor Dave Explains",
+    "len": "9:15"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1913/summary/"
+ },
+ {
+  "year": 1914,
+  "unit": 8,
+  "goal": "U8.A1",
+  "name": "Weigh Atoms Precisely",
+  "why": "Atomic weights measured so exactly that the numbers behind every mole calculation could be trusted.",
+  "laureates": [
+   {
+    "name": "Theodore W. Richards",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1914/richards/lecture/"
+   }
+  ],
+  "what": "Accurate determination of the atomic weights of a large number of elements.",
+  "started": "A reliable scale of atomic weights; the different weight of lead from different minerals became experimental confirmation of isotopes.",
+  "videos": [
+   {
+    "t": "Average atomic mass",
+    "u": "https://www.youtube.com/watch?v=YsqoF3hqdkg",
+    "by": "Khan Academy",
+    "len": "8:38"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1914/summary/"
+ },
+ {
+  "year": 1915,
+  "unit": 5,
+  "goal": "U5.K2",
+  "name": "Take Chlorophyll Apart",
+  "why": "The green pigment that catches light turned out to be built around an atom of magnesium.",
+  "laureates": [
+   {
+    "name": "Richard Willstätter",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1915/willstatter/lecture/"
+   }
+  ],
+  "what": "Plant pigments, above all chlorophyll: it contains magnesium.",
+  "started": "The chemistry of photosynthesis: the structure of chlorophyll (1930), the path of carbon (1961), the reaction centre (1988).",
+  "videos": [
+   {
+    "t": "Why Are Plants Green Instead of Black?",
+    "u": "https://www.youtube.com/watch?v=X96d1YEN_fQ",
+    "by": "SciShow",
+    "len": "4:34"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1915/summary/"
+ },
+ {
+  "year": 1918,
+  "unit": 9,
+  "goal": "U9.K3",
+  "name": "Make Fertiliser from Air",
+  "why": "Nitrogen and hydrogen give ammonia in the classic equilibrium: pressure, temperature and a catalyst push it towards the product.",
+  "laureates": [
+   {
+    "name": "Fritz Haber",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1918/haber/lecture/"
+   }
+  ],
+  "what": "Synthesis of ammonia from nitrogen and hydrogen.",
+  "started": "Nitrogen fertilisers, on which modern agriculture rests, and the manufacture of explosives. Blind spot: in the First World War Haber organised gas attacks.",
+  "videos": [
+   {
+    "t": "The chemical reaction that feeds the world",
+    "u": "https://www.youtube.com/watch?v=o1_D4FscMnU",
+    "by": "TED-Ed",
+    "len": "5:19"
+   }
+  ],
+  "sources": [
+   {
+    "t": "Fritz Haber: biography on nobelprize.org",
+    "u": "https://www.nobelprize.org/prizes/chemistry/1918/haber/biographical/"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1918/summary/"
+ },
+ {
+  "year": 1920,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Predict Reactions by Heat",
+  "why": "Nernst's heat theorem lets a chemist calculate from heat measurements alone how far a reaction can go.",
+  "laureates": [
+   {
+    "name": "Walther Nernst",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1920/nernst/lecture/"
+   }
+  ],
+  "what": "Work in thermochemistry: the heat theorem (the third law of thermodynamics) lets equilibrium be calculated from thermal data.",
+  "started": "Chemical thermodynamics at low temperatures (1949); the Nernst equation underlies electrochemistry and the calculation of the membrane potential.",
+  "videos": [
+   {
+    "t": "What is the Third Law of Thermodynamics?",
+    "u": "https://www.youtube.com/watch?v=kswiDQ2aAKA",
+    "by": "The Royal Institution",
+    "len": "3:17"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1920/summary/"
+ },
+ {
+  "year": 1921,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Discover Isotopes",
+  "why": "Atoms of one element can differ in mass: the same place in the periodic table, a different number of neutrons.",
+  "laureates": [
+   {
+    "name": "Frederick Soddy",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1921/soddy/lecture/"
+   }
+  ],
+  "what": "The chemistry of radioactive substances, the origin and nature of isotopes: atoms of one element can differ in mass.",
+  "started": "Isotopes as a tool: tracers, dating, nuclear power (1934, 1943, 1960).",
+  "videos": [
+   {
+    "t": "What are Isotopes?",
+    "u": "https://www.youtube.com/watch?v=xjY5p-1CDr8",
+    "by": "FuseSchool",
+    "len": "2:51"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1921/summary/"
+ },
+ {
+  "year": 1922,
+  "unit": 8,
+  "goal": "U8.A1",
+  "name": "Weigh Atoms with a Magnet",
+  "why": "The mass spectrograph sorts atoms by mass and showed that most elements are mixtures of isotopes: that is why relative atomic masses are not whole numbers.",
+  "laureates": [
+   {
+    "name": "Francis W. Aston",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1922/aston/lecture/"
+   }
+  ],
+  "what": "The mass spectrograph: isotopes were found in a large number of non-radioactive elements; the whole-number rule.",
+  "started": "Mass spectrometry, today one of the main methods for studying proteins and metabolites (2002).",
+  "videos": [
+   {
+    "t": "Mass spectrometry",
+    "u": "https://www.youtube.com/watch?v=myolF-h1kKI",
+    "by": "Khan Academy",
+    "len": "4:18"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1922/summary/"
+ },
+ {
+  "year": 1923,
+  "unit": 8,
+  "goal": "U8.A1",
+  "name": "Analyse a Tiny Sample",
+  "why": "Burn a few milligrams, weigh the carbon dioxide and water, and work out the formula: mole arithmetic on a speck of substance.",
+  "laureates": [
+   {
+    "name": "Fritz Pregl",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1923/pregl/lecture/"
+   }
+  ],
+  "what": "The method of microanalysis of organic substances: composition is determined from milligrams instead of grams.",
+  "started": "It became possible to study hormones and vitamins, which are present in tissues in very small amounts (the prizes of 1927–1939).",
+  "videos": [
+   {
+    "t": "Elemental Analysis: Empirical and Molecular Formulas",
+    "u": "https://www.youtube.com/watch?v=rZ3kdOIDsQU",
+    "by": "Professor Dave Explains",
+    "len": "3:57"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1923/summary/"
+ },
+ {
+  "year": 1925,
+  "unit": 8,
+  "goal": "U8.A2",
+  "name": "See Invisible Particles",
+  "why": "Some mixtures only look dissolved: the ultramicroscope showed the tiny particles afloat in a colloid.",
+  "laureates": [
+   {
+    "name": "Richard Zsigmondy",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1925/zsigmondy/lecture/"
+   }
+  ],
+  "what": "The heterogeneous nature of colloid solutions and the methods for studying them; the ultramicroscope made colloidal particles visible.",
+  "started": "Colloid chemistry, the forerunner of the science of nanoparticles.",
+  "videos": [
+   {
+    "t": "Colloids",
+    "u": "https://www.youtube.com/watch?v=meZqm7HznZg",
+    "by": "Tyler DeWitt",
+    "len": "12:44"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1925/summary/"
+ },
+ {
+  "year": 1926,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Weigh Proteins in a Spin",
+  "why": "In the ultracentrifuge a protein settles as particles of one size: it is a single giant molecule with a definite mass.",
+  "laureates": [
+   {
+    "name": "The Svedberg",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1926/svedberg/lecture/"
+   }
+  ],
+  "what": "Work on disperse systems; the ultracentrifuge showed that a protein has a definite molecular weight.",
+  "started": "Proteins were accepted as true molecules; cell fractionation; the Svedberg unit in the names of the 70S and 80S ribosomes.",
+  "videos": [
+   {
+    "t": "Cell Fractionation & Ultracentrifugation",
+    "u": "https://www.youtube.com/watch?v=F-DjWHM2IFQ",
+    "by": "Cognito",
+    "len": "4:40"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1926/summary/"
+ },
+ {
+  "year": 1927,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Decode Bile Acids",
+  "why": "Bile acids, which break the fat in food into droplets, turned out to be steroids, close relatives of cholesterol.",
+  "laureates": [
+   {
+    "name": "Heinrich Wieland",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1927/wieland/lecture/"
+   }
+  ],
+  "what": "The constitution of the bile acids and related substances.",
+  "started": "Steroid chemistry. Blind spot: the formula of the steroid skeleton accepted in 1928 was soon disproved by crystallographers and was replaced in 1932.",
+  "videos": [
+   {
+    "t": "Bile and Emulsification",
+    "u": "https://www.youtube.com/watch?v=TNG-RRzwBVU",
+    "by": "FuseSchool",
+    "len": "3:36"
+   }
+  ],
+  "sources": [
+   {
+    "t": "X-ray crystallography and the steroid formula (IUCr teaching pamphlet)",
+    "u": "https://www.iucr.org/iucr-top/comm/cteach/pamphlets/15/node18.html"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1927/summary/"
+ },
+ {
+  "year": 1928,
+  "unit": 7,
+  "goal": "U7.K3",
+  "name": "Make Vitamin D with Light",
+  "why": "Ultraviolet light turns a sterol into vitamin D, the hormone-like signal that keeps the calcium in your blood steady.",
+  "laureates": [
+   {
+    "name": "Adolf Windaus",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1928/windaus/lecture/"
+   }
+  ],
+  "what": "The constitution of the sterols and their connection with the vitamins: ergosterol turns into vitamin D under ultraviolet light.",
+  "started": "The chemistry of vitamin D and the prevention of rickets.",
+  "videos": [
+   {
+    "t": "How Does Our Skin Turn Sunlight Into Vitamin D?",
+    "u": "https://www.youtube.com/watch?v=4VlXGA1FnSk",
+    "by": "Seeker",
+    "len": "4:16"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1928/summary/"
+ },
+ {
+  "year": 1929,
+  "unit": 5,
+  "goal": "U5.K3",
+  "name": "Find an Enzyme's Helper",
+  "why": "Fermentation needs a small helper molecule that passes from enzyme to enzyme: the coenzyme now called NAD, which also carries hydrogen in respiration.",
+  "laureates": [
+   {
+    "name": "Arthur Harden",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1929/harden/lecture/"
+   },
+   {
+    "name": "Hans von Euler-Chelpin",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1929/euler-chelpin/lecture/"
+   }
+  ],
+  "what": "Fermentation of sugar and the enzymes of fermentation: a coenzyme and the role of phosphate were discovered.",
+  "started": "The concept of a coenzyme (the future NAD); the step-by-step unravelling of glycolysis.",
+  "videos": [
+   {
+    "t": "Anaerobic Respiration and Fermentation",
+    "u": "https://www.youtube.com/watch?v=bdzkbzscQm8",
+    "by": "Professor Dave Explains",
+    "len": "7:36"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1929/summary/"
+ },
+ {
+  "year": 1930,
+  "unit": 7,
+  "goal": "U7.K4",
+  "name": "Build the Red of Blood",
+  "why": "Haem, the iron-holding ring that carries oxygen in your red cells, was taken apart and built again in the lab.",
+  "laureates": [
+   {
+    "name": "Hans Fischer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1930/fischer/lecture/"
+   }
+  ],
+  "what": "The constitution of haemin and chlorophyll, and the synthesis of haemin: the blood pigment and the leaf pigment share a porphyrin core.",
+  "started": "Porphyrin chemistry: haemoglobin, cytochromes, bilirubin.",
+  "videos": [
+   {
+    "t": "Hemoglobin",
+    "u": "https://www.youtube.com/watch?v=LWtXthfG9_M",
+    "by": "Khan Academy",
+    "len": "14:34"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1930/summary/"
+ },
+ {
+  "year": 1931,
+  "unit": 9,
+  "goal": "U9.K3",
+  "name": "React Under High Pressure",
+  "why": "Squeezing gases to hundreds of atmospheres pushes an equilibrium towards fewer molecules: that made ammonia an industrial product.",
+  "laureates": [
+   {
+    "name": "Carl Bosch",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1931/bosch/lecture/"
+   },
+   {
+    "name": "Friedrich Bergius",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1931/bergius/lecture/"
+   }
+  ],
+  "what": "Chemical high-pressure methods: industrial synthesis of ammonia and production of liquid fuel from coal.",
+  "started": "The first prize for chemical technology; high-pressure engineering (methanol, polyethylene).",
+  "videos": [
+   {
+    "t": "The Haber-Bosch Process: Industrial Ammonia Synthesis",
+    "u": "https://www.youtube.com/watch?v=5mXS-MTjSiw",
+    "by": "Professor Dave Explains",
+    "len": "10:53"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1931/summary/"
+ },
+ {
+  "year": 1932,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Study One-Molecule Layers",
+  "why": "Molecules settle on a solid in a layer one molecule thick, and it is there, on the surface, that a solid catalyst does its work.",
+  "laureates": [
+   {
+    "name": "Irving Langmuir",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1932/langmuir/lecture/"
+   }
+  ],
+  "what": "Surface chemistry: monomolecular layers and the theory of adsorption.",
+  "started": "Heterogeneous catalysis (2007); the idea of the lipid layer of a membrane.",
+  "videos": [
+   {
+    "t": "Principles of Heterogeneous Catalysis",
+    "u": "https://www.youtube.com/watch?v=evBiIO6fuHI",
+    "by": "Professor Dave Explains",
+    "len": "8:48"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1932/summary/"
+ },
+ {
+  "year": 1934,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Find Heavy Hydrogen",
+  "why": "Deuterium is hydrogen with a neutron added: the same element with twice the mass.",
+  "laureates": [
+   {
+    "name": "Harold C. Urey",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1934/urey/lecture/"
+   }
+  ],
+  "what": "Discovery of heavy hydrogen (deuterium).",
+  "started": "Heavy water; stable isotope labels in the study of metabolism.",
+  "videos": [
+   {
+    "t": "Can you drink Heavy Water?",
+    "u": "https://www.youtube.com/watch?v=fyK6kPi8k78",
+    "by": "Periodic Videos",
+    "len": "6:47"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1934/summary/"
+ },
+ {
+  "year": 1935,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Make Atoms Radioactive",
+  "why": "Bombarding stable elements produced radioactive isotopes that nature does not supply.",
+  "laureates": [
+   {
+    "name": "Frédéric Joliot",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1935/joliot-fred/lecture/"
+   },
+   {
+    "name": "Irène Joliot-Curie",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1935/joliot-curie/lecture/"
+   }
+  ],
+  "what": "Synthesis of new radioactive elements: radioactivity can be induced artificially.",
+  "started": "Radioisotopes for research and medicine (1943); the road to the discovery of fission (1944).",
+  "videos": [
+   {
+    "t": "Radioactive Romance",
+    "u": "https://www.youtube.com/watch?v=xii_qBN0lcU",
+    "by": "AtomicHeritage",
+    "len": "2:39"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1935/summary/"
+ },
+ {
+  "year": 1936,
+  "unit": 8,
+  "goal": "U8.K3",
+  "name": "Measure Polar Molecules",
+  "why": "A dipole moment puts a number on how unevenly a molecule shares its charge: the root of polarity and of the forces between molecules.",
+  "laureates": [
+   {
+    "name": "Peter Debye",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1936/debye/lecture/"
+   }
+  ],
+  "what": "Dipole moments and the diffraction of X-rays and electrons in gases: a molecule has a measurable polarity and geometry.",
+  "started": "Structural chemistry; the Debye–Hückel theory of electrolyte solutions.",
+  "videos": [
+   {
+    "t": "Polar & Non-Polar Molecules: Crash Course Chemistry #23",
+    "u": "https://www.youtube.com/watch?v=PVL24HAesnc",
+    "by": "CrashCourse",
+    "len": "10:46"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1936/summary/"
+ },
+ {
+  "year": 1937,
+  "unit": 1,
+  "goal": "U1.A2",
+  "name": "Give Vitamins a Formula",
+  "why": "Vitamins C, A and B2 got exact formulas, and sugars their ring shapes: what is in food became chemistry you can test for and make.",
+  "laureates": [
+   {
+    "name": "Norman Haworth",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1937/haworth/lecture/"
+   },
+   {
+    "name": "Paul Karrer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1937/karrer/lecture/"
+   }
+  ],
+  "what": "Carbohydrates and vitamin C (Haworth); carotenoids, flavins, vitamins A and B2 (Karrer).",
+  "started": "Ring formulas of sugars; vitamins became substances with a known formula that can be synthesised.",
+  "videos": [
+   {
+    "t": "How do vitamins work?",
+    "u": "https://www.youtube.com/watch?v=ISZLTJH5lYg",
+    "by": "TED-Ed",
+    "len": "4:44"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1937/summary/"
+ },
+ {
+  "year": 1938,
+  "unit": 5,
+  "goal": "U5.K2",
+  "name": "Decode Carrot Pigments",
+  "why": "Carotenoids, the yellow and orange pigments that catch light beside chlorophyll, were separated and their structures worked out; Kuhn went on to vitamins B2 and B6.",
+  "laureates": [
+   {
+    "name": "Richard Kuhn",
+    "note": "gave no Nobel lecture"
+   }
+  ],
+  "what": "Work on carotenoids and vitamins. The German authorities forced Kuhn to decline the prize; he received the diploma and the medal later.",
+  "started": "The chemistry of the B vitamins.",
+  "videos": [
+   {
+    "t": "Plant Pigments",
+    "u": "https://www.youtube.com/watch?v=3VxeqgXa02c",
+    "by": "Professor Dave Explains",
+    "len": "4:51"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1938/summary/"
+ },
+ {
+  "year": 1939,
+  "unit": 7,
+  "goal": "U7.K3",
+  "name": "Isolate Sex Hormones",
+  "why": "Oestrone, androsterone and progesterone were obtained pure: a hormone is a molecule with a formula, at work in tiny amounts.",
+  "laureates": [
+   {
+    "name": "Adolf Butenandt",
+    "note": "gave no Nobel lecture"
+   },
+   {
+    "name": "Leopold Ruzicka",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1939/ruzicka/lecture/"
+   }
+  ],
+  "what": "Sex hormones (Butenandt); polymethylenes and higher terpenes (Ruzicka). Butenandt was also forced to decline the prize.",
+  "started": "Steroid hormones as drugs: contraception, replacement therapy; the isoprene rule for the structure of terpenes.",
+  "videos": [
+   {
+    "t": "Lipids Part 2: Steroids",
+    "u": "https://www.youtube.com/watch?v=3z4XNWCnY-I",
+    "by": "Professor Dave Explains",
+    "len": "4:45"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1939/summary/"
+ },
+ {
+  "year": 1943,
+  "unit": 5,
+  "goal": "U5.C1",
+  "name": "Trace Atoms Through Life",
+  "why": "Label an atom with a radioactive isotope and you can follow it through a plant or an animal: the way metabolic cycles were mapped.",
+  "laureates": [
+   {
+    "name": "George de Hevesy",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1943/hevesy/lecture/"
+   }
+  ],
+  "what": "Isotopes as tracers in the study of chemical processes.",
+  "started": "The tracer method: research on metabolism, radioisotope diagnostics, PET.",
+  "videos": [
+   {
+    "t": "Using radioactive drugs to see inside your body",
+    "u": "https://www.youtube.com/watch?v=KXzONBPcPIk",
+    "by": "TED-Ed",
+    "len": "4:47"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1943/summary/"
+ },
+ {
+  "year": 1944,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Split the Atom",
+  "why": "A uranium nucleus struck by a neutron breaks into lighter elements such as barium: the nucleus is not indivisible.",
+  "laureates": [
+   {
+    "name": "Otto Hahn",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1944/hahn/lecture/"
+   }
+  ],
+  "what": "Discovery of the fission of heavy nuclei.",
+  "started": "Nuclear power and nuclear weapons. Blind spot: the theoretical explanation of the experiment came from Lise Meitner and Otto Frisch, but Hahn alone received the prize.",
+  "videos": [
+   {
+    "t": "What Really Happened the First Time We Split a Heavy Atom in Half",
+    "u": "https://www.youtube.com/watch?v=O2pyRDQgVjk",
+    "by": "SciShow",
+    "len": "6:41"
+   }
+  ],
+  "sources": [
+   {
+    "t": "Otto Hahn: facts on nobelprize.org",
+    "u": "https://www.nobelprize.org/prizes/chemistry/1944/hahn/facts/"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1944/summary/"
+ },
+ {
+  "year": 1945,
+  "unit": 5,
+  "goal": "U5.K3",
+  "name": "Keep Fodder Fresh",
+  "why": "Acid added to freshly cut fodder stops the harmful kinds of fermentation, so the feed keeps its nutritional value through the winter.",
+  "laureates": [
+   {
+    "name": "Artturi Virtanen",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1945/virtanen/lecture/"
+   }
+  ],
+  "what": "Agricultural and nutrition chemistry, above all a method of preserving fodder.",
+  "started": "Modern silage making: acidifying the green mass keeps its nutritional value through the winter.",
+  "videos": [
+   {
+    "t": "Making Corn Silage for Dairy Cows",
+    "u": "https://www.youtube.com/watch?v=GxFuEv32J9E",
+    "by": "Maryland Farm & Harvest",
+    "len": "5:15"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1945/summary/"
+ },
+ {
+  "year": 1946,
+  "unit": 1,
+  "goal": "U1.A1",
+  "name": "Crystallise an Enzyme",
+  "why": "Enzymes such as the catalase in your practical are proteins that can be purified and even crystallised: Sumner showed it first, with urease.",
+  "laureates": [
+   {
+    "name": "James B. Sumner",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1946/sumner/lecture/"
+   },
+   {
+    "name": "John H. Northrop",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1946/northrop/lecture/"
+   },
+   {
+    "name": "Wendell M. Stanley",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1946/stanley/lecture/"
+   }
+  ],
+  "what": "Enzymes can be crystallised (Sumner); enzymes and virus proteins were prepared in pure form (Northrop, Stanley).",
+  "started": "Proof that enzymes are proteins; a virus became an object of chemistry. Blind spot: Stanley described tobacco mosaic virus as a protein, and the RNA in it was shown by Bawden and Pirie.",
+  "videos": [
+   {
+    "t": "How Enzymes Work (from PDB-101)",
+    "u": "https://www.youtube.com/watch?v=yk14dOOvwMk",
+    "by": "RCSB Protein Data Bank",
+    "len": "4:52"
+   }
+  ],
+  "sources": [
+   {
+    "t": "Wendell M. Stanley: biography in the NLM archive",
+    "u": "https://digirepo.nlm.nih.gov/pdf/nlm:nlmuid-101584906X4288-doc"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1946/summary/"
+ },
+ {
+  "year": 1947,
+  "unit": 7,
+  "goal": "U7.K3",
+  "name": "Map Plant Alkaloids",
+  "why": "Morphine and strychnine act on the signalling between nerve cells; Robinson worked out how such plant molecules are built.",
+  "laureates": [
+   {
+    "name": "Sir Robert Robinson",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1947/robinson/lecture/"
+   }
+  ],
+  "what": "Plant products of biological importance, especially the alkaloids.",
+  "started": "The chemistry of drugs of natural origin (morphine, strychnine); \"curly arrows\" for writing reaction mechanisms.",
+  "videos": [
+   {
+    "t": "The Isolation of Natural Products: Morphine and Other Alkaloids",
+    "u": "https://www.youtube.com/watch?v=xnM2hTXd1vE",
+    "by": "Professor Dave Explains",
+    "len": "12:41"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1947/summary/"
+ },
+ {
+  "year": 1948,
+  "unit": 3,
+  "goal": "U3.A2",
+  "name": "Sort Molecules by Charge",
+  "why": "Tiselius separated the proteins of blood in an electric field: the principle behind every gel you run.",
+  "laureates": [
+   {
+    "name": "Arne Tiselius",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1948/tiselius/lecture/"
+   }
+  ],
+  "what": "Electrophoresis and adsorption analysis; the proteins of blood serum proved to be a complex mixture.",
+  "started": "Gel electrophoresis of proteins and DNA; albumin and globulins in clinical tests.",
+  "videos": [
+   {
+    "t": "Gel Electrophoresis",
+    "u": "https://www.youtube.com/watch?v=ZDZUAleWX78",
+    "by": "Amoeba Sisters",
+    "len": "7:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1948/summary/"
+ },
+ {
+  "year": 1949,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Reach Near Absolute Zero",
+  "why": "Cooling matter to within a degree of absolute zero tested the third law and supplied the entropy values used to predict reactions.",
+  "laureates": [
+   {
+    "name": "William F. Giauque",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1949/giauque/lecture/"
+   }
+  ],
+  "what": "Chemical thermodynamics, the behaviour of substances at extremely low temperatures.",
+  "started": "An experimental test of the third law; calculation of entropies and equilibria; reaching temperatures below 1 K.",
+  "videos": [
+   {
+    "t": "Absolute Zero: Absolute Awesome",
+    "u": "https://www.youtube.com/watch?v=TNUDBdv3jWI",
+    "by": "SciShow",
+    "len": "3:16"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1949/summary/"
+ },
+ {
+  "year": 1950,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Snap a Ring Together",
+  "why": "In the Diels–Alder reaction two molecules join into a six-membered ring in a single step: a reaction type of its own.",
+  "laureates": [
+   {
+    "name": "Otto Diels",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1950/diels/lecture/"
+   },
+   {
+    "name": "Kurt Alder",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1950/alder/lecture/"
+   }
+  ],
+  "what": "Discovery and development of the diene synthesis: a six-membered ring is assembled in one step.",
+  "started": "Synthesis of steroids, alkaloids and polymers; explaining this reaction led to the theory of orbital symmetry (1981).",
+  "videos": [
+   {
+    "t": "Diels-Alder Cycloaddition",
+    "u": "https://www.youtube.com/watch?v=ak-6eMoxRSg",
+    "by": "Professor Dave Explains",
+    "len": "9:33"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1950/summary/"
+ },
+ {
+  "year": 1951,
+  "unit": 8,
+  "goal": "U8.K1",
+  "name": "Make New Elements",
+  "why": "Neptunium, plutonium and the elements after them extended the periodic table beyond uranium.",
+  "laureates": [
+   {
+    "name": "Edwin M. McMillan",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1951/mcmillan/lecture/"
+   },
+   {
+    "name": "Glenn T. Seaborg",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1951/seaborg/lecture/"
+   }
+  ],
+  "what": "The chemistry of the transuranium elements: neptunium, plutonium and those that follow.",
+  "started": "The actinides as a separate row of the periodic table; synthesis of superheavy elements.",
+  "videos": [
+   {
+    "t": "Glenn Seaborg: Shaking Up the Periodic Table",
+    "u": "https://www.youtube.com/watch?v=3iJAet5p450",
+    "by": "SciShow",
+    "len": "5:06"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1951/summary/"
+ },
+ {
+  "year": 1952,
+  "unit": 1,
+  "goal": "U1.A2",
+  "name": "Split a Mixture on Paper",
+  "why": "A drop of a mixture on paper spreads into spots, one for each substance: the way the amino acids in a sample are told apart.",
+  "laureates": [
+   {
+    "name": "Archer J.P. Martin",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1952/martin/lecture/"
+   },
+   {
+    "name": "Richard L.M. Synge",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1952/synge/lecture/"
+   }
+  ],
+  "what": "Invention of partition chromatography: substances with similar properties are separated on paper and in a column.",
+  "started": "This method was used to read insulin (1958) and the path of carbon in photosynthesis (1961); gas and liquid chromatography.",
+  "videos": [
+   {
+    "t": "Paper Chromatography",
+    "u": "https://www.youtube.com/watch?v=TdJ57SQ6GAQ",
+    "by": "Cognito",
+    "len": "6:33"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1952/summary/"
+ },
+ {
+  "year": 1953,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "See Polymers as Chains",
+  "why": "Starch, cellulose, proteins and rubber are giant molecules: long chains of small units joined by ordinary covalent bonds.",
+  "laureates": [
+   {
+    "name": "Hermann Staudinger",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1953/staudinger/lecture/"
+   }
+  ],
+  "what": "Discoveries in macromolecular chemistry: polymers are long chains of covalently linked units.",
+  "started": "The science of plastics; the view of proteins, DNA and cellulose as macromolecules.",
+  "videos": [
+   {
+    "t": "From DNA to Silly Putty: The diverse world of polymers",
+    "u": "https://www.youtube.com/watch?v=UwRVj9rz2QQ",
+    "by": "TED-Ed",
+    "len": "5:00"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1953/summary/"
+ },
+ {
+  "year": 1954,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Explain the Chemical Bond",
+  "why": "Pauling tied bonding to quantum mechanics: electronegativity, hybrid orbitals and resonance explain why substances behave as they do.",
+  "laureates": [
+   {
+    "name": "Linus Pauling",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1954/pauling/lecture/"
+   }
+  ],
+  "what": "The nature of the chemical bond and its application to the structure of complex substances.",
+  "started": "Hybridisation, resonance, electronegativity; the α-helix and β-sheet of proteins; the idea of a \"molecular disease\".",
+  "videos": [
+   {
+    "t": "How atoms bond",
+    "u": "https://www.youtube.com/watch?v=NgD9yHSJ29I",
+    "by": "TED-Ed",
+    "len": "3:34"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1954/summary/"
+ },
+ {
+  "year": 1955,
+  "unit": 7,
+  "goal": "U7.K3",
+  "name": "Build a Hormone",
+  "why": "Oxytocin, a hormone of nine amino acids, was the first peptide hormone made in the lab.",
+  "laureates": [
+   {
+    "name": "Vincent du Vigneaud",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1955/vigneaud/lecture/"
+   }
+  ],
+  "what": "Biochemically important sulphur compounds; the first synthesis of a polypeptide hormone (oxytocin).",
+  "started": "Peptide hormones as synthetic drugs; the road to automated peptide synthesis (1984).",
+  "videos": [
+   {
+    "t": "2-Minute Neuroscience: Oxytocin",
+    "u": "https://www.youtube.com/watch?v=tLc9fQd58bg",
+    "by": "Neuroscientifically Challenged",
+    "len": "2:00"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1955/summary/"
+ },
+ {
+  "year": 1956,
+  "unit": 9,
+  "goal": "U9.A1",
+  "name": "Explain Chain Reactions",
+  "why": "Some reactions speed themselves up: each step releases reactive fragments that start the next, all the way to an explosion.",
+  "laureates": [
+   {
+    "name": "Sir Cyril Hinshelwood",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1956/hinshelwood/lecture/"
+   },
+   {
+    "name": "Nikolay Semenov",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1956/semenov/lecture/"
+   }
+  ],
+  "what": "Research into the mechanism of chemical reactions: the theory of chain reactions.",
+  "started": "The kinetics of combustion, explosion and polymerisation; radical processes in the atmosphere (1995). Semenov is the only chemistry laureate who worked in the USSR.",
+  "videos": [
+   {
+    "t": "Free Radical Halogenation",
+    "u": "https://www.youtube.com/watch?v=LCSOhClZNyI",
+    "by": "Professor Dave Explains",
+    "len": "8:03"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1956/summary/"
+ },
+ {
+  "year": 1957,
+  "unit": 3,
+  "goal": "U3.K1",
+  "name": "Link the Units of DNA",
+  "why": "Todd showed how nucleotides are joined, sugar to phosphate to sugar: the backbone that carries the letters of DNA and RNA.",
+  "laureates": [
+   {
+    "name": "Lord Todd",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1957/todd/lecture/"
+   }
+  ],
+  "what": "Nucleotides and nucleotide coenzymes: it was established how the units of nucleic acids are linked to one another.",
+  "started": "The chemical basis for the double-helix model; synthesis of ATP and other nucleotides.",
+  "videos": [
+   {
+    "t": "DNA vs RNA (Updated)",
+    "u": "https://www.youtube.com/watch?v=JQByjprj_mA",
+    "by": "Amoeba Sisters",
+    "len": "6:31"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1957/summary/"
+ },
+ {
+  "year": 1958,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Read a Protein's Sequence",
+  "why": "Insulin was the first protein whose amino acids were read in order: every protein has its own exact sequence.",
+  "laureates": [
+   {
+    "name": "Frederick Sanger",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1958/sanger/lecture/"
+   }
+  ],
+  "what": "The structure of proteins, especially insulin: the first complete amino acid sequence.",
+  "started": "Every protein has its own exact sequence; protein sequencing; recombinant insulin.",
+  "videos": [
+   {
+    "t": "Fred Sanger 1918-2013",
+    "u": "https://www.youtube.com/watch?v=DY1Na7hKYYs",
+    "by": "Department of Biochemistry, University of Cambridge",
+    "len": "7:52"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1958/summary/"
+ },
+ {
+  "year": 1959,
+  "unit": 9,
+  "goal": "U9.A2",
+  "name": "Measure Ions by Current",
+  "why": "A titration answers 'how much?' with a burette; polarography answers it with the current that flows as ions are reduced at a drop of mercury.",
+  "laureates": [
+   {
+    "name": "Jaroslav Heyrovsky",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1959/heyrovsky/lecture/"
+   }
+  ],
+  "what": "Discovery and development of the polarographic methods of analysis.",
+  "started": "Voltammetry and electrochemical sensors.",
+  "videos": [
+   {
+    "t": "Polarography - Determination of Unknown Concentration of Cadmium",
+    "u": "https://www.youtube.com/watch?v=C8CM7d5e5Vg",
+    "by": "Amrita Vlab",
+    "len": "3:08",
+    "note": "lab demonstration"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1959/summary/"
+ },
+ {
+  "year": 1960,
+  "unit": 6,
+  "goal": "U6.A2",
+  "name": "Date the Past with Carbon",
+  "why": "Carbon-14 decays at a steady rate, so what is left in a bone or a seed gives its age, back to about 50,000 years: dates for the youngest branches of the tree.",
+  "laureates": [
+   {
+    "name": "Willard F. Libby",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1960/libby/lecture/"
+   }
+  ],
+  "what": "A method of dating by carbon-14 for archaeology, geology, geophysics and other sciences.",
+  "started": "The \"radiocarbon clock\": absolute dates for the last tens of thousands of years.",
+  "videos": [
+   {
+    "t": "How Does Radiocarbon Dating Work? - Instant Egghead #28",
+    "u": "https://www.youtube.com/watch?v=phZeE7Att_s",
+    "by": "Scientific American",
+    "len": "2:11"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1960/summary/"
+ },
+ {
+  "year": 1961,
+  "unit": 5,
+  "goal": "U5.K2",
+  "name": "Follow Carbon into Sugar",
+  "why": "With radioactive carbon-14 Calvin's group traced, step by step, how a green cell turns carbon dioxide into sugar: the Calvin cycle.",
+  "laureates": [
+   {
+    "name": "Melvin Calvin",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1961/calvin/lecture/"
+   }
+  ],
+  "what": "Assimilation of carbon dioxide by plants: the path of carbon in photosynthesis.",
+  "started": "The Calvin cycle; the biochemistry of carbon fixation.",
+  "videos": [
+   {
+    "t": "Nature's smallest factory: The Calvin cycle",
+    "u": "https://www.youtube.com/watch?v=0UzMaoaXKaM",
+    "by": "TED-Ed",
+    "len": "5:38"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1961/summary/"
+ },
+ {
+  "year": 1962,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "See a Protein in 3D",
+  "why": "X-rays gave the first three-dimensional pictures of proteins, myoglobin and haemoglobin: chains folded into a precise shape.",
+  "laureates": [
+   {
+    "name": "Max F. Perutz",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1962/perutz/lecture/"
+   },
+   {
+    "name": "John C. Kendrew",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1962/kendrew/lecture/"
+   }
+  ],
+  "what": "The structure of globular proteins: the first three-dimensional structures, myoglobin and haemoglobin.",
+  "started": "Structural biology and the Protein Data Bank. In the same year the prize in medicine went to the DNA double helix.",
+  "videos": [
+   {
+    "t": "Understanding Crystallography - Part 1: From Proteins to Crystals",
+    "u": "https://www.youtube.com/watch?v=gLsC4wlrR2A",
+    "by": "The Royal Institution",
+    "len": "7:48"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1962/summary/"
+ },
+ {
+  "year": 1963,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Make Orderly Plastics",
+  "why": "Catalysts that add every unit of a polymer chain in the same orientation turn a soft material into a tough one: structure decides properties.",
+  "laureates": [
+   {
+    "name": "Karl Ziegler",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1963/ziegler/lecture/"
+   },
+   {
+    "name": "Giulio Natta",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1963/natta/lecture/"
+   }
+  ],
+  "what": "The chemistry and technology of high polymers: catalysts for polymerisation at low pressure.",
+  "started": "Mass-produced plastics: high-density polyethylene and polypropylene.",
+  "videos": [
+   {
+    "t": "Ziegler-Natta Polymerization",
+    "u": "https://www.youtube.com/watch?v=COKDW1aceZQ",
+    "by": "Professor Dave Explains",
+    "len": "9:32"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1963/summary/"
+ },
+ {
+  "year": 1964,
+  "unit": 7,
+  "goal": "U7.K2",
+  "name": "See Penicillin by X-Ray",
+  "why": "Hodgkin's X-ray maps revealed the four-atom ring that makes penicillin deadly to bacteria, the same ring that resistance enzymes cut open.",
+  "laureates": [
+   {
+    "name": "Dorothy Crowfoot Hodgkin",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1964/hodgkin/lecture/"
+   }
+  ],
+  "what": "X-ray determination of the structures of important biochemical substances: penicillin, vitamin B12.",
+  "started": "Crystallography as the main way to learn the structure of a complex molecule; the structure of insulin was later determined the same way.",
+  "videos": [
+   {
+    "t": "The exceptional life of Dorothy Crowfoot Hodgkin",
+    "u": "https://www.youtube.com/watch?v=PraybTdD_9I",
+    "by": "The Royal Society",
+    "len": "5:49"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1964/summary/"
+ },
+ {
+  "year": 1965,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "Build Nature's Molecules",
+  "why": "Woodward built cholesterol, strychnine and chlorophyll in the flask, every atom in its right place in 3D.",
+  "laureates": [
+   {
+    "name": "Robert B. Woodward",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1965/woodward/lecture/"
+   }
+  ],
+  "what": "Outstanding achievements in the art of organic synthesis: cholesterol, strychnine, chlorophyll.",
+  "started": "Multistep synthesis of complex natural molecules as a task that can be planned (1990).",
+  "videos": [
+   {
+    "t": "R. B. Woodward, chemistry legend",
+    "u": "https://www.youtube.com/watch?v=YewUnM0hXs4",
+    "by": "Chemical & Engineering News",
+    "len": "5:57"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1965/summary/"
+ },
+ {
+  "year": 1966,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Map Electrons in Molecules",
+  "why": "In molecular orbital theory the bonding electrons belong to the whole molecule, not to one pair of atoms.",
+  "laureates": [
+   {
+    "name": "Robert S. Mulliken",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1966/mulliken/lecture/"
+   }
+  ],
+  "what": "Chemical bonds and the electronic structure of molecules: the molecular orbital method.",
+  "started": "Quantum chemistry and the computer calculation of molecules (1981, 1998).",
+  "videos": [
+   {
+    "t": "Valence Bond Theory, Hybrid Orbitals, and Molecular Orbital Theory",
+    "u": "https://www.youtube.com/watch?v=nTujP4jCbsg",
+    "by": "Professor Dave Explains",
+    "len": "7:54"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1966/summary/"
+ },
+ {
+  "year": 1967,
+  "unit": 9,
+  "goal": "U9.A1",
+  "name": "Time Ultrafast Reactions",
+  "why": "A flash of light or a sudden jolt starts a reaction, and its course is followed in millionths of a second: rates far too fast for a stopwatch.",
+  "laureates": [
+   {
+    "name": "Manfred Eigen",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1967/eigen/lecture/"
+   },
+   {
+    "name": "Ronald G.W. Norrish",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1967/norrish/lecture/"
+   },
+   {
+    "name": "George Porter",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1967/porter/lecture/"
+   }
+  ],
+  "what": "Extremely fast reactions: the equilibrium is disturbed by a very short pulse of energy and the system is followed as it returns.",
+  "started": "The kinetics of processes lasting micro- and nanoseconds; the direct ancestor of femtochemistry (1999).",
+  "videos": [
+   {
+    "t": "Using flash photolysis to find the rate constant",
+    "u": "https://www.youtube.com/watch?v=ftf9yUxtIWM",
+    "by": "Oxford Academic",
+    "len": "4:52"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1967/summary/"
+ },
+ {
+  "year": 1968,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Describe Coupled Flows",
+  "why": "Heat, matter and charge flow together when a system is out of balance; Onsager found the rule that ties these flows to one another.",
+  "laureates": [
+   {
+    "name": "Lars Onsager",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1968/onsager/lecture/"
+   }
+  ],
+  "what": "The reciprocal relations, the basis of the thermodynamics of irreversible processes.",
+  "started": "Non-equilibrium thermodynamics (1977): diffusion, heat conduction, transport across membranes.",
+  "videos": [
+   {
+    "t": "What is entropy?",
+    "u": "https://www.youtube.com/watch?v=YM-uykVfq_E",
+    "by": "TED-Ed",
+    "len": "5:20",
+    "note": "closest match on the topic"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1968/summary/"
+ },
+ {
+  "year": 1969,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "See Molecules Flex",
+  "why": "A ring of six carbons is not flat: it folds into a 'chair', and the shape a molecule takes decides how it reacts.",
+  "laureates": [
+   {
+    "name": "Derek Barton",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1969/barton/lecture/"
+   },
+   {
+    "name": "Odd Hassel",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1969/hassel/lecture/"
+   }
+  ],
+  "what": "The concept of conformation and its application in chemistry.",
+  "started": "Conformational analysis: the shape of a molecule determines its reactions; the basis of the stereochemistry of steroids and sugars.",
+  "videos": [
+   {
+    "t": "Cyclohexanes: Crash Course Organic Chemistry #7",
+    "u": "https://www.youtube.com/watch?v=GRVxDqhgOYo",
+    "by": "CrashCourse",
+    "len": "14:09"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1969/summary/"
+ },
+ {
+  "year": 1970,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Activate Sugars to Build",
+  "why": "Before a sugar joins a growing chain of glycogen or starch it is 'charged' by being attached to a nucleotide.",
+  "laureates": [
+   {
+    "name": "Luis Leloir",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1970/leloir/lecture/"
+   }
+  ],
+  "what": "Sugar nucleotides and their role in the biosynthesis of carbohydrates.",
+  "started": "Activated sugars (UDP-glucose), glycogen synthesis, glycobiology.",
+  "videos": [
+   {
+    "t": "Glycogen metabolism",
+    "u": "https://www.youtube.com/watch?v=2XBVUKn_I5w",
+    "by": "Osmosis from Elsevier",
+    "len": "9:19"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1970/summary/"
+ },
+ {
+  "year": 1971,
+  "unit": 8,
+  "goal": "U8.K3",
+  "name": "Read Shape from Spectra",
+  "why": "The light a molecule absorbs gives its bond lengths and angles, even for free radicals that last a fraction of a second.",
+  "laureates": [
+   {
+    "name": "Gerhard Herzberg",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1971/herzberg/lecture/"
+   }
+  ],
+  "what": "The electronic structure and geometry of molecules, especially free radicals.",
+  "started": "Molecular spectroscopy as a source of precise structural data; astrochemistry.",
+  "videos": [
+   {
+    "t": "Introduction to spectroscopy",
+    "u": "https://www.youtube.com/watch?v=LYseY0y2tgg",
+    "by": "Khan Academy",
+    "len": "4:54"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1971/summary/"
+ },
+ {
+  "year": 1972,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Let a Protein Fold Itself",
+  "why": "An unfolded enzyme folds back into its working shape unaided: the amino acid sequence holds all the information for the 3D form.",
+  "laureates": [
+   {
+    "name": "Christian Anfinsen",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1972/anfinsen/lecture/"
+   },
+   {
+    "name": "Stanford Moore",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1972/moore/lecture/"
+   },
+   {
+    "name": "William H. Stein",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1972/stein/lecture/"
+   }
+  ],
+  "what": "Ribonuclease: the amino acid sequence determines the active form of the protein (Anfinsen); the link between chemical structure and the catalytic activity of the active centre (Moore, Stein).",
+  "started": "The protein folding problem, whose solution earned the 2024 prize; automated amino acid analysis.",
+  "videos": [
+   {
+    "t": "Protein Structure and Folding",
+    "u": "https://www.youtube.com/watch?v=hok2hyED9go",
+    "by": "Amoeba Sisters",
+    "len": "7:46"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1972/summary/"
+ },
+ {
+  "year": 1973,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Sandwich a Metal Atom",
+  "why": "In ferrocene an iron atom sits between two flat rings of carbon: a new kind of bond between a metal and carbon.",
+  "laureates": [
+   {
+    "name": "Ernst Otto Fischer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1973/fischer/lecture/"
+   },
+   {
+    "name": "Geoffrey Wilkinson",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1973/wilkinson/lecture/"
+   }
+  ],
+  "what": "Organometallic \"sandwich\" compounds: a new type of bond between a metal and carbon (ferrocene).",
+  "started": "Organometallic chemistry and homogeneous catalysis (2001, 2005, 2010).",
+  "videos": [
+   {
+    "t": "Ferrocene - Periodic Table of Videos",
+    "u": "https://www.youtube.com/watch?v=H6_E6C_e_fg",
+    "by": "Periodic Videos",
+    "len": "7:39"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1973/summary/"
+ },
+ {
+  "year": 1974,
+  "unit": 8,
+  "goal": "U8.K3",
+  "name": "Predict How Polymers Coil",
+  "why": "Whether a long chain stretches out or curls into a ball depends on the attractions between its units and the liquid around it.",
+  "laureates": [
+   {
+    "name": "Paul J. Flory",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1974/flory/lecture/"
+   }
+  ],
+  "what": "Theoretical and experimental achievements in the physical chemistry of macromolecules.",
+  "started": "A quantitative theory of polymer chains, solutions and gels.",
+  "videos": [
+   {
+    "t": "Polymers: Crash Course Chemistry #45",
+    "u": "https://www.youtube.com/watch?v=rHxxLYzJ8Sw",
+    "by": "CrashCourse",
+    "len": "10:15"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1974/summary/"
+ },
+ {
+  "year": 1975,
+  "unit": 1,
+  "goal": "U1.K3",
+  "name": "Name Mirror Molecules",
+  "why": "Two molecules can be mirror images, like hands. Prelog gave them names, R and S; Cornforth showed how exactly an enzyme tells the two apart.",
+  "laureates": [
+   {
+    "name": "John Cornforth",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1975/cornforth/lecture/"
+   },
+   {
+    "name": "Vladimir Prelog",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1975/prelog/lecture/"
+   }
+  ],
+  "what": "The stereochemistry of enzyme-catalysed reactions (Cornforth); the stereochemistry of organic molecules and reactions (Prelog).",
+  "started": "The language of chirality (the R and S labels); an understanding of how an enzyme tells mirror-image forms apart.",
+  "videos": [
+   {
+    "t": "What is chirality and how did it get in my molecules?",
+    "u": "https://www.youtube.com/watch?v=71GjsRnsoL8",
+    "by": "TED-Ed",
+    "len": "5:05"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1975/summary/"
+ },
+ {
+  "year": 1976,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Share Electrons Three Ways",
+  "why": "In the boron hydrides two electrons hold three atoms together: a bond the simple dot-and-cross picture cannot draw.",
+  "laureates": [
+   {
+    "name": "William Lipscomb",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1976/lipscomb/lecture/"
+   }
+  ],
+  "what": "The structure of boranes and problems of chemical bonding.",
+  "started": "Multicenter bonds; the chemistry of clusters and electron-deficient compounds.",
+  "videos": [
+   {
+    "t": "B2H6 bonding",
+    "u": "https://www.youtube.com/watch?v=GD5CrjyAKx4",
+    "by": "Oxford Academic",
+    "len": "2:27"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1976/summary/"
+ },
+ {
+  "year": 1977,
+  "unit": 9,
+  "goal": "U9.K3",
+  "name": "Get Order from Energy Flow",
+  "why": "At equilibrium nothing changes; far from it, a steady flow of energy can build and maintain patterns and rhythms, as living things do.",
+  "laureates": [
+   {
+    "name": "Ilya Prigogine",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1977/prigogine/lecture/"
+   }
+  ],
+  "what": "Non-equilibrium thermodynamics, the theory of dissipative structures.",
+  "started": "Order far from equilibrium: oscillating reactions, self-organisation, models of biological rhythms.",
+  "videos": [
+   {
+    "t": "The Belousov-Zhabotinsky Reaction - Christmas Lectures with Ian Stewart",
+    "u": "https://www.youtube.com/watch?v=o72GGxQqWt8",
+    "by": "The Royal Institution",
+    "len": "2:58"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1977/summary/"
+ },
+ {
+  "year": 1978,
+  "unit": 5,
+  "goal": "U5.K1",
+  "name": "Power Cells with Protons",
+  "why": "Respiration pumps protons across a membrane, and their flow back through ATP synthase makes ATP: the chemiosmotic theory.",
+  "laureates": [
+   {
+    "name": "Peter Mitchell",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1978/mitchell/lecture/"
+   }
+  ],
+  "what": "The chemiosmotic theory of energy transfer in living systems.",
+  "started": "Bioenergetics: the energy of respiration and photosynthesis is stored as a proton gradient across a membrane; the mechanism of ATP synthase (1997).",
+  "videos": [
+   {
+    "t": "Electron transport chain",
+    "u": "https://www.youtube.com/watch?v=LQmTKxI4Wn4",
+    "by": "Harvard Online",
+    "len": "7:45"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1978/summary/"
+ },
+ {
+  "year": 1979,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Forge Carbon Double Bonds",
+  "why": "Wittig's phosphorus reagents turn C=O into C=C exactly where it is wanted, as in the industrial synthesis of vitamin A; Brown's boron reagents add to such double bonds.",
+  "laureates": [
+   {
+    "name": "Herbert C. Brown",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1979/brown/lecture/"
+   },
+   {
+    "name": "Georg Wittig",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1979/wittig/lecture/"
+   }
+  ],
+  "what": "Compounds of boron (Brown) and phosphorus (Wittig) as reagents in organic synthesis.",
+  "started": "Hydroboration and the Wittig reaction; industrial synthesis of vitamin A; organoboron compounds for cross-coupling (2010).",
+  "videos": [
+   {
+    "t": "Wittig Reaction",
+    "u": "https://www.youtube.com/watch?v=5TTqyVExV9Y",
+    "by": "Professor Dave Explains",
+    "len": "6:46"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1979/summary/"
+ },
+ {
+  "year": 1980,
+  "unit": 3,
+  "goal": "U3.K3",
+  "name": "Read DNA Letter by Letter",
+  "why": "Sanger and Gilbert found ways to read the order of bases in DNA, and Berg joined DNA from two species: reading and rewriting genes began here.",
+  "laureates": [
+   {
+    "name": "Paul Berg",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1980/berg/lecture/"
+   },
+   {
+    "name": "Walter Gilbert",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1980/gilbert/lecture/"
+   },
+   {
+    "name": "Frederick Sanger",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1980/sanger/lecture/"
+   }
+  ],
+  "what": "The biochemistry of nucleic acids and recombinant DNA (Berg); determination of base sequences in nucleic acids (Gilbert, Sanger).",
+  "started": "Genetic engineering and genomics. For Sanger this was a second chemistry prize.",
+  "videos": [
+   {
+    "t": "DNA Sequencing - 3D",
+    "u": "https://www.youtube.com/watch?v=ONGdehkB8jU",
+    "by": "yourgenome",
+    "len": "4:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1980/summary/"
+ },
+ {
+  "year": 1981,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Foresee a Reaction's Path",
+  "why": "Whether and how two molecules react can be read from the shape of their outermost electron orbitals.",
+  "laureates": [
+   {
+    "name": "Kenichi Fukui",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1981/fukui/lecture/"
+   },
+   {
+    "name": "Roald Hoffmann",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1981/hoffmann/lecture/"
+   }
+  ],
+  "what": "Theories of the course of chemical reactions: frontier orbitals and the conservation of orbital symmetry.",
+  "started": "Reactivity can be predicted from the shape of orbitals; the Woodward–Hoffmann rules.",
+  "videos": [
+   {
+    "t": "Pericyclic Reactions Part 1: Revisiting the Diels-Alder Reaction",
+    "u": "https://www.youtube.com/watch?v=kZ1km9xLfaU",
+    "by": "Professor Dave Explains",
+    "len": "10:14"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1981/summary/"
+ },
+ {
+  "year": 1982,
+  "unit": 3,
+  "goal": "U3.K2",
+  "name": "See DNA Wound on Spools",
+  "why": "Electron microscopy joined with crystallography showed DNA wound around protein spools, the nucleosomes of chromatin.",
+  "laureates": [
+   {
+    "name": "Aaron Klug",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1982/klug/lecture/"
+   }
+  ],
+  "what": "Crystallographic electron microscopy; the structure of nucleic acid–protein complexes.",
+  "started": "Three-dimensional reconstruction from electron micrographs, the ancestor of cryo-EM (2017); the structure of chromatin and viruses.",
+  "videos": [
+   {
+    "t": "How DNA is Packaged (Advanced)",
+    "u": "https://www.youtube.com/watch?v=gbSIBhFwQ4s",
+    "by": "DNA Learning Center",
+    "len": "1:43"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1982/summary/"
+ },
+ {
+  "year": 1983,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Follow a Jumping Electron",
+  "why": "In a redox reaction an electron passes from one metal ion to another; Taube showed the routes it takes, sometimes across a bridging atom.",
+  "laureates": [
+   {
+    "name": "Henry Taube",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1983/taube/lecture/"
+   }
+  ],
+  "what": "The mechanisms of electron transfer reactions, especially in metal complexes.",
+  "started": "The redox chemistry of metalloenzymes; a foundation for Marcus theory (1992).",
+  "videos": [
+   {
+    "t": "Oxidation-Reduction Reactions",
+    "u": "https://www.youtube.com/watch?v=VXvtkwubQQg",
+    "by": "Professor Dave Explains",
+    "len": "3:52"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1983/summary/"
+ },
+ {
+  "year": 1984,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Build Proteins on a Bead",
+  "why": "Anchor the first amino acid to a plastic bead and add the next ones one condensation at a time: peptides made by a machine.",
+  "laureates": [
+   {
+    "name": "Bruce Merrifield",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1984/merrifield/lecture/"
+   }
+  ],
+  "what": "A methodology for chemical synthesis on a solid support.",
+  "started": "Automated synthesisers of peptides and later of oligonucleotides; peptide drugs.",
+  "videos": [
+   {
+    "t": "Solid Phase Peptide Synthesis (SPPS) Explained",
+    "u": "https://www.youtube.com/watch?v=VmEU_fJWhdc",
+    "by": "CEM Corporation",
+    "len": "11:06",
+    "note": "an equipment maker's channel"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1984/summary/"
+ },
+ {
+  "year": 1985,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "Solve Crystals with Maths",
+  "why": "A mathematical shortcut turns the pattern of X-ray spots from a crystal straight into the 3D positions of its atoms.",
+  "laureates": [
+   {
+    "name": "Herbert A. Hauptman",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1985/hauptman/lecture/"
+   },
+   {
+    "name": "Jerome Karle",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1985/karle/lecture/"
+   }
+  ],
+  "what": "Direct methods for determining crystal structures.",
+  "started": "A mathematical solution of the \"phase problem\": solving the structures of small molecules, drugs included, became routine.",
+  "videos": [
+   {
+    "t": "What is X-Ray Crystallography?",
+    "u": "https://www.youtube.com/watch?v=M4Wf_JT60rI",
+    "by": "Science Museum",
+    "len": "3:48"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1985/summary/"
+ },
+ {
+  "year": 1986,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Watch Molecules Collide",
+  "why": "Beams of molecules crossed in a vacuum show what a single collision does: which bonds break and where the energy goes.",
+  "laureates": [
+   {
+    "name": "Dudley R. Herschbach",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1986/herschbach/lecture/"
+   },
+   {
+    "name": "Yuan T. Lee",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1986/lee/lecture/"
+   },
+   {
+    "name": "John C. Polanyi",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1986/polanyi/lecture/"
+   }
+  ],
+  "what": "The dynamics of chemical elementary processes.",
+  "started": "One can see how a single pair of molecules collides and where the energy goes; chemical lasers.",
+  "videos": [
+   {
+    "t": "Collision theory",
+    "u": "https://www.youtube.com/watch?v=1iAxhc6EflI",
+    "by": "Khan Academy",
+    "len": "8:48"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1986/summary/"
+ },
+ {
+  "year": 1987,
+  "unit": 8,
+  "goal": "U8.K3",
+  "name": "Make Molecules That Grab",
+  "why": "A ring-shaped 'host' holds one kind of ion or molecule as its 'guest', by weak attractions and a perfect fit.",
+  "laureates": [
+   {
+    "name": "Donald J. Cram",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1987/cram/lecture/"
+   },
+   {
+    "name": "Jean-Marie Lehn",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1987/lehn/lecture/"
+   },
+   {
+    "name": "Charles J. Pedersen",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1987/pedersen/lecture/"
+   }
+  ],
+  "what": "Molecules with highly selective, structure-specific interactions: crown ethers, cryptands.",
+  "started": "Supramolecular \"host–guest\" chemistry; molecular recognition; molecular machines (2016).",
+  "videos": [
+   {
+    "t": "Properties of ethers and crown ethers",
+    "u": "https://www.youtube.com/watch?v=UlJmX9SLGRw",
+    "by": "Khan Academy",
+    "len": "10:11"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1987/summary/"
+ },
+ {
+  "year": 1988,
+  "unit": 5,
+  "goal": "U5.K2",
+  "name": "See the Light Catcher",
+  "why": "The first atomic picture of the membrane protein complex in which the energy of light is turned into moving electrons.",
+  "laureates": [
+   {
+    "name": "Johann Deisenhofer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1988/deisenhofer/lecture/"
+   },
+   {
+    "name": "Robert Huber",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1988/huber/lecture/"
+   },
+   {
+    "name": "Hartmut Michel",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1988/michel/lecture/"
+   }
+  ],
+  "what": "The three-dimensional structure of a photosynthetic reaction centre.",
+  "started": "The first atomic structure of a membrane protein; the road to the structures of channels and receptors (2003, 2012).",
+  "videos": [
+   {
+    "t": "Photosynthesis: Part 5: Light Reactions",
+    "u": "https://www.youtube.com/watch?v=4xHPDxVrJqc",
+    "by": "HHMI BioInteractive",
+    "len": "3:24"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1988/summary/"
+ },
+ {
+  "year": 1989,
+  "unit": 3,
+  "goal": "U3.K1",
+  "name": "Find Enzymes Made of RNA",
+  "why": "RNA is not only a message: some RNA molecules cut and join like enzymes, as the ribosome's own RNA does when it builds a protein.",
+  "laureates": [
+   {
+    "name": "Sidney Altman",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1989/altman/lecture/"
+   },
+   {
+    "name": "Thomas R. Cech",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1989/cech/lecture/"
+   }
+  ],
+  "what": "Discovery of the catalytic properties of RNA.",
+  "started": "Ribozymes; the RNA world hypothesis; the ribosome turned out to be a ribozyme (2009).",
+  "videos": [
+   {
+    "t": "What Is the RNA World Hypothesis?",
+    "u": "https://www.youtube.com/watch?v=K1xnYFCZ9Yg",
+    "by": "Stated Clearly",
+    "len": "7:09"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1989/summary/"
+ },
+ {
+  "year": 1990,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Plan a Synthesis Backwards",
+  "why": "Start from the molecule you want and cut it on paper into simpler pieces until you reach chemicals you can buy; each cut is a known reaction type.",
+  "laureates": [
+   {
+    "name": "Elias James Corey",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1990/corey/lecture/"
+   }
+  ],
+  "what": "The theory and methodology of organic synthesis: retrosynthetic analysis.",
+  "started": "A synthesis is planned backward from the target; computer-aided synthesis planning.",
+  "videos": [
+   {
+    "t": "Retrosynthetic Analysis",
+    "u": "https://www.youtube.com/watch?v=uqF5JoU-YRQ",
+    "by": "Professor Dave Explains",
+    "len": "8:36"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1990/summary/"
+ },
+ {
+  "year": 1991,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "Read Atoms with Magnets",
+  "why": "In a strong magnet atomic nuclei answer radio waves, each according to its neighbours: the signals add up to the structure of a molecule in solution.",
+  "laureates": [
+   {
+    "name": "Richard R. Ernst",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1991/ernst/lecture/"
+   }
+  ],
+  "what": "The methodology of high-resolution NMR spectroscopy.",
+  "started": "NMR as the main method for establishing the structure of molecules in solution; protein structures (2002); MRI.",
+  "videos": [
+   {
+    "t": "NMR Spectroscopy",
+    "u": "https://www.youtube.com/watch?v=SBir5wUS3Bo",
+    "by": "Professor Dave Explains",
+    "len": "14:36"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1991/summary/"
+ },
+ {
+  "year": 1992,
+  "unit": 5,
+  "goal": "U5.K1",
+  "name": "Predict Electron Jumps",
+  "why": "In the electron transport chain electrons hop from carrier to carrier; Marcus's theory says how fast each hop can be.",
+  "laureates": [
+   {
+    "name": "Rudolph A. Marcus",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1992/marcus/lecture/"
+   }
+  ],
+  "what": "The theory of electron transfer reactions in chemical systems.",
+  "started": "A quantitative description of photosynthesis, respiration, corrosion and how batteries work.",
+  "videos": [
+   {
+    "t": "5.6 Marcus Theory I",
+    "u": "https://www.youtube.com/watch?v=h_o3O01gVyA",
+    "by": "Michael Evans",
+    "len": "8:32",
+    "note": "university level"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1992/summary/"
+ },
+ {
+  "year": 1993,
+  "unit": 3,
+  "goal": "U3.K3",
+  "name": "Copy DNA in a Test Tube",
+  "why": "PCR is the photocopier: cycles of heating and cooling double a chosen stretch of DNA again and again. The same prize honoured changing one chosen letter of a gene.",
+  "laureates": [
+   {
+    "name": "Kary B. Mullis",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1993/mullis/lecture/"
+   },
+   {
+    "name": "Michael Smith",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1993/smith/lecture/"
+   }
+  ],
+  "what": "The polymerase chain reaction (Mullis); site-directed mutagenesis using oligonucleotides (Smith).",
+  "started": "PCR diagnostics, forensics, palaeogenetics; protein engineering (2018).",
+  "videos": [
+   {
+    "t": "PCR (Polymerase Chain Reaction)",
+    "u": "https://www.youtube.com/watch?v=a5jmdh9AnS4",
+    "by": "Amoeba Sisters",
+    "len": "7:54"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1993/summary/"
+ },
+ {
+  "year": 1994,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Catch Reactions Midway",
+  "why": "Positively charged carbon fragments exist for an instant halfway through many reactions; in superacids Olah kept them alive long enough to study.",
+  "laureates": [
+   {
+    "name": "George A. Olah",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1994/olah/lecture/"
+   }
+  ],
+  "what": "A contribution to carbocation chemistry.",
+  "started": "The mechanisms of hydrocarbon reactions: oil refining, high-octane fuel.",
+  "videos": [
+   {
+    "t": "Carbocation Stability - Hyperconjugation, Inductive Effect & Resonance Structures",
+    "u": "https://www.youtube.com/watch?v=5BSQG2sbrQw",
+    "by": "The Organic Chemistry Tutor",
+    "len": "11:33"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1994/summary/"
+ },
+ {
+  "year": 1995,
+  "unit": 6,
+  "goal": "U6.K4",
+  "name": "Find What Eats Ozone",
+  "why": "Nitrogen oxides and the chlorine from spray-can and fridge gases destroy ozone high in the atmosphere: the chemistry that led to a worldwide ban, the Montreal Protocol.",
+  "laureates": [
+   {
+    "name": "Paul J. Crutzen",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1995/crutzen/lecture/"
+   },
+   {
+    "name": "Mario J. Molina",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1995/molina/lecture/"
+   },
+   {
+    "name": "F. Sherwood Rowland",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1995/rowland/lecture/"
+   }
+  ],
+  "what": "Atmospheric chemistry: the formation and decomposition of ozone.",
+  "started": "The Montreal Protocol and the recovery of the ozone layer; atmospheric chemistry as a basis for environmental policy.",
+  "videos": [
+   {
+    "t": "Whatever happened to the hole in the ozone layer?",
+    "u": "https://www.youtube.com/watch?v=5wVJeq4mLL0",
+    "by": "TED-Ed",
+    "len": "5:13"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1995/summary/"
+ },
+ {
+  "year": 1996,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Find Carbon Footballs",
+  "why": "Sixty carbon atoms close into a hollow ball: a third form of pure carbon after diamond and graphite, with properties of its own.",
+  "laureates": [
+   {
+    "name": "Robert F. Curl Jr.",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1996/curl/lecture/"
+   },
+   {
+    "name": "Sir Harold Kroto",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1996/kroto/lecture/"
+   },
+   {
+    "name": "Richard E. Smalley",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1996/smalley/lecture/"
+   }
+  ],
+  "what": "Discovery of fullerenes.",
+  "started": "Carbon nanostructures: nanotubes, graphene.",
+  "videos": [
+   {
+    "t": "Buckyballs (C60) - Periodic Table of Videos",
+    "u": "https://www.youtube.com/watch?v=ljF5QhD5hnI",
+    "by": "Periodic Videos",
+    "len": "9:30"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1996/summary/"
+ },
+ {
+  "year": 1997,
+  "unit": 5,
+  "goal": "U5.K1",
+  "name": "Make ATP with a Rotor",
+  "why": "ATP synthase is a rotating machine: protons turn its rotor and the turning makes ATP. The same prize honoured the sodium–potassium pump, which spends ATP.",
+  "laureates": [
+   {
+    "name": "Paul D. Boyer",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1997/boyer/lecture/"
+   },
+   {
+    "name": "John E. Walker",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1997/walker/lecture/"
+   },
+   {
+    "name": "Jens C. Skou",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1997/skou/lecture/"
+   }
+  ],
+  "what": "The enzymatic mechanism of ATP synthesis (Boyer, Walker); the first ion-transporting enzyme, Na+,K+-ATPase (Skou).",
+  "started": "ATP synthase as a rotating molecular motor; ion pumps as drug targets.",
+  "videos": [
+   {
+    "t": "ATP synthase in action",
+    "u": "https://www.youtube.com/watch?v=kXpzp4RDGJI",
+    "by": "Harvard Online",
+    "len": "4:59"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1997/summary/"
+ },
+ {
+  "year": 1998,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Compute a Molecule",
+  "why": "From the equations for its electrons a computer can now calculate a molecule's shape, bond strengths and energy.",
+  "laureates": [
+   {
+    "name": "Walter Kohn",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1998/kohn/lecture/"
+   },
+   {
+    "name": "John Pople",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1998/pople/lecture/"
+   }
+  ],
+  "what": "Density-functional theory (Kohn); computational methods in quantum chemistry (Pople).",
+  "started": "Computation became a third method of chemistry alongside experiment and theory; design of materials and drugs (2013).",
+  "videos": [
+   {
+    "t": "What is Density Functional Theory (DFT)",
+    "u": "https://www.youtube.com/watch?v=wtB50-si1hI",
+    "by": "Microsoft Research",
+    "len": "4:41"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1998/summary/"
+ },
+ {
+  "year": 1999,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Film a Bond Breaking",
+  "why": "Laser flashes a few femtoseconds long caught molecules at the very top of the energy hill, in the transition state.",
+  "laureates": [
+   {
+    "name": "Ahmed Zewail",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/1999/zewail/lecture/"
+   }
+  ],
+  "what": "The transition states of chemical reactions studied by femtosecond spectroscopy.",
+  "started": "Femtochemistry: the breaking and forming of a bond is observed in real time.",
+  "videos": [
+   {
+    "t": "pump-probe technique",
+    "u": "https://www.youtube.com/watch?v=Vy71bJJ9EnU",
+    "by": "La Physique Autrement",
+    "len": "2:57"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/1999/summary/"
+ },
+ {
+  "year": 2000,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Make Plastic Conduct",
+  "why": "A plastic with alternating single and double bonds, once 'doped', lets electrons run along its chain as in a metal.",
+  "laureates": [
+   {
+    "name": "Alan Heeger",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2000/heeger/lecture/"
+   },
+   {
+    "name": "Alan MacDiarmid",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2000/macdiarmid/lecture/"
+   },
+   {
+    "name": "Hideki Shirakawa",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2000/shirakawa/lecture/"
+   }
+  ],
+  "what": "Discovery and development of conductive polymers.",
+  "started": "Organic electronics: OLED displays, flexible solar cells.",
+  "videos": [
+   {
+    "t": "A Plastic That Conducts Electricity?",
+    "u": "https://www.youtube.com/watch?v=DlLZVxNK3Jg",
+    "by": "SciShow",
+    "len": "4:40"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2000/summary/"
+ },
+ {
+  "year": 2001,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "Make One Mirror Form",
+  "why": "Catalysts that are themselves 'handed' produce only one of two mirror-image molecules: vital when one form is a medicine and the other is not.",
+  "laureates": [
+   {
+    "name": "William Knowles",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2001/knowles/lecture/"
+   },
+   {
+    "name": "Ryoji Noyori",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2001/noyori/lecture/"
+   },
+   {
+    "name": "K. Barry Sharpless",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2001/sharpless/lecture/"
+   }
+  ],
+  "what": "Chirally catalysed hydrogenation reactions (Knowles, Noyori) and oxidation reactions (Sharpless).",
+  "started": "Industrial synthesis of a single mirror-image isomer of a drug; continued in 2021 and 2026.",
+  "videos": [
+   {
+    "t": "Thalidomide: The Chemistry Mistake That Killed Thousands of Babies",
+    "u": "https://www.youtube.com/watch?v=mrTHfBCduRA",
+    "by": "SciShow",
+    "len": "4:28"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2001/summary/"
+ },
+ {
+  "year": 2002,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Weigh and Map Proteins",
+  "why": "Gentle ways to make whole proteins fly through a mass spectrometer, and NMR to find their 3D shape in solution.",
+  "laureates": [
+   {
+    "name": "John B. Fenn",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2002/fenn/lecture/"
+   },
+   {
+    "name": "Koichi Tanaka",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2002/tanaka/lecture/"
+   },
+   {
+    "name": "Kurt Wüthrich",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2002/wuthrich/lecture/"
+   }
+  ],
+  "what": "Soft ionisation for mass spectrometry of biological macromolecules (Fenn, Tanaka); NMR for the three-dimensional structure of macromolecules in solution (Wüthrich).",
+  "started": "Proteomics; mass spectrometry in the clinical laboratory; protein structures without a crystal.",
+  "videos": [
+   {
+    "t": "Mass Spectrometry explained – how it works",
+    "u": "https://www.youtube.com/watch?v=6O_85tKfZHc",
+    "by": "Henrik's Lab",
+    "len": "5:06"
+   },
+   {
+    "t": "Methods for Determining Atomic Structures: NMR Spectroscopy",
+    "u": "https://www.youtube.com/watch?v=t8JIBwLsCGA",
+    "by": "RCSB Protein Data Bank",
+    "len": "0:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2002/summary/"
+ },
+ {
+  "year": 2003,
+  "unit": 2,
+  "goal": "U2.K2",
+  "name": "Find Water and Ion Gates",
+  "why": "Aquaporins let water through the membrane and ion channels tell potassium from sodium: the customs gates, seen atom by atom.",
+  "laureates": [
+   {
+    "name": "Peter Agre",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2003/agre/lecture/"
+   },
+   {
+    "name": "Roderick MacKinnon",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2003/mackinnon/lecture/"
+   }
+  ],
+  "what": "Discovery of water channels (Agre); the structure and mechanism of ion channels (MacKinnon).",
+  "started": "How water and ions pass selectively through a membrane; the molecular physiology of the kidney, nerve and heart.",
+  "videos": [
+   {
+    "t": "Cell Transport",
+    "u": "https://www.youtube.com/watch?v=Ptmlvtei8hw",
+    "by": "Amoeba Sisters",
+    "len": "7:50"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2003/summary/"
+ },
+ {
+  "year": 2004,
+  "unit": 4,
+  "goal": "U4.K2",
+  "name": "Tag Proteins for Removal",
+  "why": "A small tag, ubiquitin, marks a protein for destruction; destroying the right proteins at the right moment is part of what steers cell division.",
+  "laureates": [
+   {
+    "name": "Aaron Ciechanover",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2004/ciechanover/lecture/"
+   },
+   {
+    "name": "Avram Hershko",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2004/hershko/lecture/"
+   },
+   {
+    "name": "Irwin Rose",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2004/rose/lecture/"
+   }
+  ],
+  "what": "Discovery of ubiquitin-mediated protein degradation.",
+  "started": "The cell itself tags proteins for destruction; proteasome inhibitors and targeted protein degradation in oncology.",
+  "videos": [
+   {
+    "t": "Ubiquitin",
+    "u": "https://www.youtube.com/watch?v=eZVDmyCbq8s",
+    "by": "Oxford Academic",
+    "len": "5:32"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2004/summary/"
+ },
+ {
+  "year": 2005,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Make Molecules Swap Parts",
+  "why": "In metathesis two molecules with double bonds exchange halves, like dancers changing partners: a clean new reaction type.",
+  "laureates": [
+   {
+    "name": "Yves Chauvin",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2005/chauvin/lecture/"
+   },
+   {
+    "name": "Robert H. Grubbs",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2005/grubbs/lecture/"
+   },
+   {
+    "name": "Richard R. Schrock",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2005/schrock/lecture/"
+   }
+  ],
+  "what": "Development of the metathesis method in organic synthesis.",
+  "started": "Shorter and cleaner synthesis of drugs and polymers (\"green chemistry\").",
+  "videos": [
+   {
+    "t": "Organometallic Reactions Part 6: Metathesis Reactions",
+    "u": "https://www.youtube.com/watch?v=c9tAuBLA2mI",
+    "by": "Professor Dave Explains",
+    "len": "7:50"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2005/summary/"
+ },
+ {
+  "year": 2006,
+  "unit": 3,
+  "goal": "U3.K1",
+  "name": "Watch a Gene Being Copied",
+  "why": "Atomic snapshots caught RNA polymerase in the act of copying DNA into RNA.",
+  "laureates": [
+   {
+    "name": "Roger D. Kornberg",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2006/kornberg/lecture/"
+   }
+  ],
+  "what": "The molecular basis of eukaryotic transcription.",
+  "started": "An atomic picture of RNA polymerase at work; a structural understanding of gene regulation.",
+  "videos": [
+   {
+    "t": "DNA Transcription (Advanced)",
+    "u": "https://www.youtube.com/watch?v=SMtWvDbfHLo",
+    "by": "DNA Learning Center",
+    "len": "1:54"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2006/summary/"
+ },
+ {
+  "year": 2007,
+  "unit": 9,
+  "goal": "U9.K2",
+  "name": "Watch Reactions on Metal",
+  "why": "Ertl followed, step by step, what molecules do on the surface of a catalyst: how iron makes ammonia and platinum cleans car exhaust.",
+  "laureates": [
+   {
+    "name": "Gerhard Ertl",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2007/ertl/lecture/"
+   }
+  ],
+  "what": "Chemical processes on solid surfaces.",
+  "started": "Ammonia synthesis on iron and the oxidation of carbon monoxide on platinum were followed step by step; exhaust catalysts, fuel cells.",
+  "videos": [
+   {
+    "t": "What Are Catalytic Converters",
+    "u": "https://www.youtube.com/watch?v=DAd_IrXiYCU",
+    "by": "FuseSchool",
+    "len": "2:46"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2007/summary/"
+ },
+ {
+  "year": 2008,
+  "unit": 4,
+  "goal": "U4.A1",
+  "name": "Make Living Cells Glow",
+  "why": "Join the gene for a jellyfish's green glowing protein to any other gene and you can watch that protein in a living, dividing cell.",
+  "laureates": [
+   {
+    "name": "Osamu Shimomura",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2008/shimomura/lecture/"
+   },
+   {
+    "name": "Martin Chalfie",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2008/chalfie/lecture/"
+   },
+   {
+    "name": "Roger Y. Tsien",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2008/tsien/lecture/"
+   }
+  ],
+  "what": "Discovery and development of the green fluorescent protein, GFP.",
+  "started": "A protein tag that glows inside a living cell; a palette of fluorescent proteins; nanoscopy (2014).",
+  "videos": [
+   {
+    "t": "The 2008 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=xdDhVgdjqlg",
+    "by": "Periodic Videos",
+    "len": "6:10"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2008/summary/"
+ },
+ {
+  "year": 2009,
+  "unit": 3,
+  "goal": "U3.K1",
+  "name": "Map the Protein Factory",
+  "why": "The ribosome, where the genetic code is read and proteins are built, mapped atom by atom; many antibiotics work by jamming it.",
+  "laureates": [
+   {
+    "name": "Venkatraman Ramakrishnan",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2009/ramakrishnan/lecture/"
+   },
+   {
+    "name": "Thomas A. Steitz",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2009/steitz/lecture/"
+   },
+   {
+    "name": "Ada E. Yonath",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2009/yonath/lecture/"
+   }
+  ],
+  "what": "The structure and function of the ribosome.",
+  "started": "Atomic structures of the ribosome; it is clear how antibiotics act on it and how to look for new ones.",
+  "videos": [
+   {
+    "t": "The 2009 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=nfZ0hX1VdQ4",
+    "by": "Periodic Videos",
+    "len": "8:09"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2009/summary/"
+ },
+ {
+  "year": 2010,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Join Carbons by Palladium",
+  "why": "A palladium atom brings two carbon fragments together and joins them: the cross-coupling reactions behind many medicines and screens.",
+  "laureates": [
+   {
+    "name": "Richard F. Heck",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2010/heck/lecture/",
+    "note": "slides and video only"
+   },
+   {
+    "name": "Ei-ichi Negishi",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2010/negishi/lecture/"
+   },
+   {
+    "name": "Akira Suzuki",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2010/suzuki/lecture/"
+   }
+  ],
+  "what": "Palladium-catalysed cross-coupling reactions in organic synthesis.",
+  "started": "A mild way to join carbon atoms; synthesis of drugs, agrochemicals and materials for displays.",
+  "videos": [
+   {
+    "t": "The 2010 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=2rQ1Fapkia8",
+    "by": "Periodic Videos",
+    "len": "8:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2010/summary/"
+ },
+ {
+  "year": 2011,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Find Never-Repeating Order",
+  "why": "Atoms packed in a pattern that is ordered yet never repeats: a kind of solid the textbooks said could not exist.",
+  "laureates": [
+   {
+    "name": "Dan Shechtman",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2011/shechtman/lecture/"
+   }
+  ],
+  "what": "Discovery of quasicrystals: an ordered but non-periodic packing of atoms.",
+  "started": "In 1992 the International Union of Crystallography changed the very definition of a crystal. Blind spot: the 1982 discovery was long rejected as impossible.",
+  "videos": [
+   {
+    "t": "The 2011 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=QiT00AUwQl8",
+    "by": "Periodic Videos",
+    "len": "9:46"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2011/summary/"
+ },
+ {
+  "year": 2012,
+  "unit": 7,
+  "goal": "U7.K3",
+  "name": "Find the Cell's Antennas",
+  "why": "Receptors that span the cell membrane catch adrenaline and other signals outside and pass the message inside: how a cell hears a hormone.",
+  "laureates": [
+   {
+    "name": "Robert J. Lefkowitz",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2012/lefkowitz/lecture/"
+   },
+   {
+    "name": "Brian Kobilka",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2012/kobilka/lecture/"
+   }
+  ],
+  "what": "Studies of G-protein-coupled receptors.",
+  "started": "How a cell senses hormones, odours and light; a considerable share of drugs act through these receptors.",
+  "videos": [
+   {
+    "t": "The 2012 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=vN1NisVvEvg",
+    "by": "Periodic Videos",
+    "len": "8:43"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2012/summary/"
+ },
+ {
+  "year": 2013,
+  "unit": 1,
+  "goal": "U1.K3",
+  "name": "Simulate an Enzyme",
+  "why": "Quantum calculation for the active site, classical physics for the rest of the protein: an enzyme at work can be followed on a computer.",
+  "laureates": [
+   {
+    "name": "Martin Karplus",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2013/karplus/lecture/"
+   },
+   {
+    "name": "Michael Levitt",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2013/levitt/lecture/"
+   },
+   {
+    "name": "Arieh Warshel",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2013/warshel/lecture/"
+   }
+  ],
+  "what": "Multiscale models for complex chemical systems.",
+  "started": "A quantum calculation for the active site and a classical one for the rest of the protein; molecular dynamics and computer-aided drug design.",
+  "videos": [
+   {
+    "t": "The 2013 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=xXRmQUWkesE",
+    "by": "Periodic Videos",
+    "len": "5:57"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2013/summary/"
+ },
+ {
+  "year": 2014,
+  "unit": 2,
+  "goal": "U2.K1",
+  "name": "See Past Light's Limit",
+  "why": "Fluorescence tricks let a light microscope show detail far finer than its old limit of about 0.2 micrometres: single molecules inside a living cell.",
+  "laureates": [
+   {
+    "name": "Eric Betzig",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2014/betzig/lecture/"
+   },
+   {
+    "name": "Stefan W. Hell",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2014/hell/lecture/"
+   },
+   {
+    "name": "William E. Moerner",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2014/moerner/lecture/"
+   }
+  ],
+  "what": "Super-resolved fluorescence microscopy.",
+  "started": "The diffraction limit of the light microscope was circumvented: single molecules can be seen in a living cell.",
+  "videos": [
+   {
+    "t": "The 2014 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=Z859PMPLgNs",
+    "by": "Periodic Videos",
+    "len": "7:21"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2014/summary/"
+ },
+ {
+  "year": 2015,
+  "unit": 3,
+  "goal": "U3.K2",
+  "name": "Catch DNA Repair at Work",
+  "why": "DNA is damaged thousands of times a day in every cell; three repair systems that find and fix the damage were worked out in molecular detail.",
+  "laureates": [
+   {
+    "name": "Tomas Lindahl",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2015/lindahl/lecture/"
+   },
+   {
+    "name": "Paul Modrich",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2015/modrich/lecture/"
+   },
+   {
+    "name": "Aziz Sancar",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2015/sancar/lecture/"
+   }
+  ],
+  "what": "Mechanisms of DNA repair.",
+  "started": "DNA is constantly damaged and repaired; an understanding of hereditary forms of cancer and new anticancer drugs.",
+  "videos": [
+   {
+    "t": "What happens when your DNA is damaged?",
+    "u": "https://www.youtube.com/watch?v=vP8-5Bhd2ag",
+    "by": "TED-Ed",
+    "len": "4:59"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2015/summary/"
+ },
+ {
+  "year": 2016,
+  "unit": 8,
+  "goal": "U8.K3",
+  "name": "Build Molecular Machines",
+  "why": "Rings threaded on axles, a molecular lift and a light-driven motor: parts held together mechanically and moved on command.",
+  "laureates": [
+   {
+    "name": "Jean-Pierre Sauvage",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2016/sauvage/lecture/"
+   },
+   {
+    "name": "Sir J. Fraser Stoddart",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2016/stoddart/lecture/"
+   },
+   {
+    "name": "Bernard L. Feringa",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2016/feringa/lecture/"
+   }
+  ],
+  "what": "Design and synthesis of molecular machines.",
+  "started": "Controlled motion at the level of a single molecule: catenanes, rotaxanes, a molecular motor.",
+  "videos": [
+   {
+    "t": "The Nobel Prize in Chemistry: Molecular Machines, Explained",
+    "u": "https://www.youtube.com/watch?v=vELfuiUpKM0",
+    "by": "Reactions",
+    "len": "3:38"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2016/summary/"
+ },
+ {
+  "year": 2017,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Freeze and Image Proteins",
+  "why": "Flash-frozen in a thin film of ice, biomolecules are photographed with electrons and their 3D shape is calculated, no crystal needed.",
+  "laureates": [
+   {
+    "name": "Jacques Dubochet",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2017/dubochet/lecture/"
+   },
+   {
+    "name": "Joachim Frank",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2017/frank/lecture/"
+   },
+   {
+    "name": "Richard Henderson",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2017/henderson/lecture/"
+   }
+  ],
+  "what": "Cryo-electron microscopy for determining the structure of biomolecules in solution at high resolution.",
+  "started": "Structures of membrane proteins, ribosomes and viruses without crystals.",
+  "videos": [
+   {
+    "t": "The 2017 Nobel Prize in Chemistry: Cryo-electron microscopy explained",
+    "u": "https://www.youtube.com/watch?v=026rzTXb1zw",
+    "by": "Chemical & Engineering News",
+    "len": "5:00"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2017/summary/"
+ },
+ {
+  "year": 2018,
+  "unit": 6,
+  "goal": "U6.K1",
+  "name": "Evolve Enzymes on Demand",
+  "why": "Mutate a gene, select the best variant, repeat: artificial selection run in a test tube to make new enzymes and antibodies.",
+  "laureates": [
+   {
+    "name": "Frances H. Arnold",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2018/arnold/lecture/"
+   },
+   {
+    "name": "George P. Smith",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2018/smith/lecture/"
+   },
+   {
+    "name": "Sir Gregory P. Winter",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2018/winter/lecture/"
+   }
+  ],
+  "what": "Directed evolution of enzymes (Arnold); phage display of peptides and antibodies (Smith, Winter).",
+  "started": "Evolution as an engineering method: industrial biocatalysts, therapeutic antibodies.",
+  "videos": [
+   {
+    "t": "The 2018 Nobel Prize in Chemistry: Directed evolution & phage display",
+    "u": "https://www.youtube.com/watch?v=ZKfRWqGtBDY",
+    "by": "Chemical & Engineering News",
+    "len": "4:04"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2018/summary/"
+ },
+ {
+  "year": 2019,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Build a Lithium Battery",
+  "why": "Lithium ions shuttle between two electrodes while electrons go round the circuit: a redox reaction that can be run backwards hundreds of times.",
+  "laureates": [
+   {
+    "name": "John B. Goodenough",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2019/goodenough/lecture/"
+   },
+   {
+    "name": "M. Stanley Whittingham",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2019/whittingham/lecture/"
+   },
+   {
+    "name": "Akira Yoshino",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2019/yoshino/lecture/"
+   }
+  ],
+  "what": "Development of lithium-ion batteries.",
+  "started": "Portable electronics, electric cars, storage of solar and wind energy.",
+  "videos": [
+   {
+    "t": "The 2019 Nobel Prize in Chemistry - Lithium Ion Batteries",
+    "u": "https://www.youtube.com/watch?v=zy1BhVhpGN0",
+    "by": "Periodic Videos",
+    "len": "6:38"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2019/summary/"
+ },
+ {
+  "year": 2020,
+  "unit": 3,
+  "goal": "U3.K3",
+  "name": "Edit Genes with Scissors",
+  "why": "CRISPR-Cas9 is a pair of molecular scissors that a short guide RNA sends to one chosen place in the genome.",
+  "laureates": [
+   {
+    "name": "Emmanuelle Charpentier",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2020/charpentier/lecture/"
+   },
+   {
+    "name": "Jennifer A. Doudna",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2020/doudna/lecture/"
+   }
+  ],
+  "what": "Development of a method for genome editing (CRISPR-Cas9).",
+  "started": "Programmable \"genetic scissors\": gene therapy for blood diseases, editing of plants, ethical debates about the limits of the method.",
+  "videos": [
+   {
+    "t": "How CRISPR lets you edit DNA",
+    "u": "https://www.youtube.com/watch?v=6tw_JVz_IEc",
+    "by": "TED-Ed",
+    "len": "5:29"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2020/summary/"
+ },
+ {
+  "year": 2021,
+  "unit": 1,
+  "goal": "U1.K3",
+  "name": "Use a Tiny Catalyst",
+  "why": "A small organic molecule such as the amino acid proline can do in a flask what a whole enzyme does: speed up a reaction and pick one mirror form.",
+  "laureates": [
+   {
+    "name": "Benjamin List",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2021/list/lecture/"
+   },
+   {
+    "name": "David W.C. MacMillan",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2021/macmillan/lecture/"
+   }
+  ],
+  "what": "Development of asymmetric organocatalysis.",
+  "started": "A third type of catalyst alongside metals and enzymes: small organic molecules.",
+  "videos": [
+   {
+    "t": "The 2021 Nobel Prize in Chemistry",
+    "u": "https://www.youtube.com/watch?v=MYOsCjbNOkI",
+    "by": "Periodic Videos",
+    "len": "8:03"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2021/summary/"
+ },
+ {
+  "year": 2022,
+  "unit": 9,
+  "goal": "U9.K1",
+  "name": "Click Molecules Together",
+  "why": "Reactions that snap two building blocks together fast and cleanly, even inside a living cell without disturbing it.",
+  "laureates": [
+   {
+    "name": "Carolyn Bertozzi",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2022/bertozzi/lecture/"
+   },
+   {
+    "name": "Morten Meldal",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2022/meldal/lecture/"
+   },
+   {
+    "name": "K. Barry Sharpless",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2022/sharpless/lecture/"
+   }
+  ],
+  "what": "Development of click chemistry and bioorthogonal chemistry.",
+  "started": "Reactions that \"click\" together quickly and cleanly, including inside a living cell; labelling of biomolecules. For Sharpless this was a second prize.",
+  "videos": [
+   {
+    "t": "Click Chemistry (Nobel Prize 2022)",
+    "u": "https://www.youtube.com/watch?v=k0Hh48wyuW0",
+    "by": "Periodic Videos",
+    "len": "13:31"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2022/summary/"
+ },
+ {
+  "year": 2023,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Tune Colour by Size",
+  "why": "In a crystal a few nanometres across, size alone sets the colour: the same substance glows blue when small and red when larger.",
+  "laureates": [
+   {
+    "name": "Moungi Bawendi",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2023/bawendi/lecture/"
+   },
+   {
+    "name": "Louis Brus",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2023/brus/lecture/"
+   },
+   {
+    "name": "Aleksey Yekimov",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2023/yekimov/lecture/"
+   }
+  ],
+  "what": "Discovery and synthesis of quantum dots.",
+  "started": "The size of a particle sets its properties; displays and LEDs, labels for bioimaging.",
+  "videos": [
+   {
+    "t": "Quantum Dots (Nobel Prize 2023)",
+    "u": "https://www.youtube.com/watch?v=A7fDBnjyEgk",
+    "by": "Periodic Videos",
+    "len": "9:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2023/summary/"
+ },
+ {
+  "year": 2024,
+  "unit": 1,
+  "goal": "U1.K2",
+  "name": "Predict Protein Shapes",
+  "why": "AI now predicts a protein's 3D shape from its amino acid sequence, and proteins that never existed in nature can be designed on a computer.",
+  "laureates": [
+   {
+    "name": "David Baker",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2024/baker/lecture/"
+   },
+   {
+    "name": "Demis Hassabis",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2024/hassabis/lecture/"
+   },
+   {
+    "name": "John Jumper",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2024/jumper/lecture/"
+   }
+  ],
+  "what": "Computational protein design (Baker); protein structure prediction (Hassabis, Jumper).",
+  "started": "AI predicts structure from sequence, and predictions exist for almost all 200 million known proteins; proteins that do not exist in nature are being created.",
+  "videos": [
+   {
+    "t": "Protein Folding and AI (Nobel Prize 2024)",
+    "u": "https://www.youtube.com/watch?v=KMfgV2QSlns",
+    "by": "Periodic Videos",
+    "len": "10:37"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2024/summary/"
+ },
+ {
+  "year": 2025,
+  "unit": 8,
+  "goal": "U8.K2",
+  "name": "Build Crystal Sponges",
+  "why": "Metal ions linked by organic struts form crystals full of large cavities that can hold gases or pull water out of desert air.",
+  "laureates": [
+   {
+    "name": "Susumu Kitagawa",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2025/kitagawa/lecture/"
+   },
+   {
+    "name": "Richard Robson",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2025/robson/lecture/"
+   },
+   {
+    "name": "Omar M. Yaghi",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2025/yaghi/lecture/"
+   }
+  ],
+  "what": "Development of metal–organic frameworks: crystals with large cavities through which molecules can pass.",
+  "started": "Harvesting water from desert air, capturing carbon dioxide, purifying water, storing hydrogen.",
+  "videos": [
+   {
+    "t": "Nobel Prize in Chemistry 2025",
+    "u": "https://www.youtube.com/watch?v=OacixA-gs6o",
+    "by": "Periodic Videos",
+    "len": "13:34"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2025/summary/"
+ },
+ {
+  "year": 2026,
+  "unit": 8,
+  "goal": "U8.C1",
+  "name": "Amplify One Mirror Form",
+  "why": "A reaction whose product speeds up its own making can turn a small excess of one mirror form into a large one: a chemical model for the single handedness of life's molecules.",
+  "laureates": [
+   {
+    "name": "Henri B. Kagan",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2026/kagan/lecture/"
+   },
+   {
+    "name": "Kenso Soai",
+    "lecture": "https://www.nobelprize.org/prizes/chemistry/2026/soai/lecture/"
+   }
+  ],
+  "what": "Non-linear effects and autocatalysis in asymmetric organic synthesis: the excess of one mirror-image isomer in the product can be greater than in the catalyst (Kagan, 1986); a reaction whose product catalyses its own formation and amplifies a small excess (Soai, 1995).",
+  "started": "A tool for studying and tuning chiral reactions; a chemical model of how the single \"handedness\" of the molecules of life could have arisen.",
+  "videos": [
+   {
+    "t": "Nobel Prize in Chemistry 2026",
+    "u": "https://www.youtube.com/watch?v=3zmkq2uSFi4",
+    "by": "Periodic Videos",
+    "len": "9:55"
+   }
+  ],
+  "page": "https://www.nobelprize.org/prizes/chemistry/2026/summary/"
+ }
+]

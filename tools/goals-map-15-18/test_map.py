@@ -5,7 +5,8 @@
 
 Part A opens the built page as any visitor does, first with the progress script as it
 is in the sheet today (version 1, which has no class view), then with a class view to
-draw. Part B gives the page a personal link and lets it talk to the real progress
+draw. It also walks the layer of Nobel Prizes in Chemistry: 118 marks in one colour
+of their own, on shelves beside the units, each with its video and lectures. Part B gives the page a personal link and lets it talk to the real progress
 script, Code.gs, run locally by Node behind a stand-in for Google's services
 (tools/progress/mock_server.js): nothing leaves this machine and no Google account is
 involved.
@@ -31,6 +32,11 @@ PAGE = 'file://' + str(REPO / 'goals-map-15-18.html')
 SHOTS = pathlib.Path(tempfile.gettempdir()) / 'goals-map-15-18-shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 LAYOUT = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
+PRIZES = json.loads((HERE / 'nobel-prizes.json').read_text(encoding='utf-8'))
+PRIZE_ID = {p['year']: f"U{p['unit']}.N{p['year']}" for p in PRIZES}
+PREFIX = 'Nobel Prize for the Idea How To'
+N_ALL = 68 + 5 + len(PRIZES)                    # goals, student stations, Nobel Prizes
+IN_UNIT = lambda u: sum(1 for p in PRIZES if p['unit'] == u)
 PORT = 8791
 fails = []
 
@@ -109,8 +115,10 @@ with sync_playwright() as p:
     # =========================== A. the map for any visitor ===========================
     pg = open_page(br)
     n_nodes = pg.evaluate('DATA.nodes.length')
-    check(n_nodes == 73 and pg.locator('.node').count() == 73, f'73 marks on the map: 68 goals and 5 student stations ({n_nodes})')
-    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 5 student stations', 'the count line keeps the curriculum numbers')
+    check(len(PRIZES) == 118 and n_nodes == N_ALL == 191 and pg.locator('.node').count() == 191,
+          f'191 marks on the map: 68 goals, 5 student stations and 118 Nobel Prizes ({n_nodes})')
+    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 5 student stations · 118 Nobel Prizes',
+          'the count line keeps the curriculum numbers and counts the prizes apart from the goals')
 
     # nothing moves: every node sits where layout.json says, at once and two seconds later
     pos = "() => Object.fromEntries([...document.querySelectorAll('.node')].map(g => [g.__data__.id, g.getAttribute('transform')]))"
@@ -120,7 +128,17 @@ with sync_playwright() as p:
           'every mark sits exactly where layout.json puts it')
     pg.wait_for_timeout(2000)
     check(pg.evaluate(pos) == first, 'and nothing has moved two seconds later')
-    check(set(first) == set(LAYOUT), 'layout.json has a place for every mark and nothing else')
+    check(set(first) == set(LAYOUT) | set(PRIZE_ID.values()) and not set(LAYOUT) & set(PRIZE_ID.values()),
+          'layout.json has a place for every goal and station and nothing else; the prizes are not in it')
+    # the prizes stand on shelves: a grid beside each unit, filled in order of years, left to right and top to bottom
+    shelf = pg.evaluate("DATA.nodes.filter(n => n.strand === 'N').map(n => [n.unit, n.year, n.x, n.y])")
+    grid_ok = len(shelf) == 118 and all(first[PRIZE_ID[y]] == f'translate({x},{yy})' for u, y, x, yy in shelf)
+    for u in {r[0] for r in shelf}:
+        mine = sorted(r for r in shelf if r[0] == u)
+        xs, ys = sorted({r[2] for r in mine}), sorted({r[3] for r in mine})
+        grid_ok = grid_ok and all(b - a == 150 for a, b in zip(xs, xs[1:])) and all(b - a == 54 for a, b in zip(ys, ys[1:])) \
+            and [(r[3], r[2]) for r in mine] == sorted((r[3], r[2]) for r in mine) and len({(r[2], r[3]) for r in mine}) == len(mine)
+    check(grid_ok, 'every prize sits in its own cell of its unit’s shelf, columns 150 apart and rows 54 apart, in order of years')
 
     # no two names sit on each other at their normal size
     clash = pg.evaluate('__map.clashes()')
@@ -134,6 +152,7 @@ with sync_playwright() as p:
     check(pg.locator('#popHelp').is_hidden() and 'Every learning goal' in pg.locator('#popHelp').text_content(), 'the explanation is behind the "?" button, not on the page')
     pg.click('#btnHelp')
     check(pg.locator('#popHelp').is_visible() and pg.locator('#stuKey').is_visible() and pg.locator('#meKey').is_hidden(), '"?" opens it; the student-station key is there, the personal key is not')
+    check(pg.locator('#nobKey').is_visible() and 'Nobel Prize in Chemistry' in pg.locator('#nobKey').inner_text(), 'and it explains the pill of a Nobel Prize')
     pg.keyboard.press('Escape')
     check(pg.locator('#popHelp').is_hidden(), 'Escape closes it')
     check('Resource slot' not in pg.content(), 'no "Resource slot" text anywhere on the page')
@@ -142,6 +161,9 @@ with sync_playwright() as p:
     # names appear when you zoom in
     far = pg.evaluate("({far: __map.far(), shown: [...document.querySelectorAll('.node text.lbl')].filter(t => getComputedStyle(t).display !== 'none').length})")
     check(far['far'] and far['shown'] == 0, 'at the overview no goal name is drawn')
+    check(pg.evaluate("[...document.querySelectorAll('.node text.pre')].filter(t => getComputedStyle(t).display !== 'none').length") == 0
+          and pg.evaluate("[...document.querySelectorAll('.node text.yr')].filter(t => getComputedStyle(t).display !== 'none').length") == 118,
+          'nor the name of any prize: a prize shows as a pill with its year')
 
     # units: territories and chips
     terr = pg.evaluate("[...document.querySelectorAll('.terr-blob')].map(p => (p.getAttribute('d') || '').length)")
@@ -154,7 +176,12 @@ with sync_playwright() as p:
     pg.click('.uchip[data-u="3"]')
     pg.wait_for_timeout(800)
     st = pg.evaluate("({far: __map.far(), on: [...document.querySelectorAll('.uchip.on')].map(b => b.dataset.u), dim: document.querySelectorAll('.node.dim').length, hash: location.hash, px: +(10.5 * __map.scale()).toFixed(1)})")
-    check(st['on'] == ['3'] and st['hash'] == '#unit=3' and st['dim'] == 73 - 10, 'a chip flies to its unit and dims the rest (U3: 8 goals and 2 stations)')
+    check(st['on'] == ['3'] and st['hash'] == '#unit=3' and st['dim'] == N_ALL - 10 - IN_UNIT(3) and IN_UNIT(3) == 10,
+          'a chip flies to its unit and dims the rest (U3: 8 goals, 2 stations and its 10 Nobel Prizes stay lit)')
+    seen = pg.evaluate("""(() => { const s = document.getElementById('stage').getBoundingClientRect();
+      return [...document.querySelectorAll('.node.lit')].filter(g => { const r = g.querySelector('.shape').getBoundingClientRect();
+        return r.left > s.left && r.right < s.right && r.top > s.top && r.bottom < s.bottom; }).length; })()""")
+    check(seen == 20, f'on a laptop the unit and its shelf of prizes are in view together ({seen} of 20 marks)')
     check(not st['far'] and st['px'] >= 11, f"there the names are drawn, at {st['px']} px")
     pg.screenshot(path=str(SHOTS / 'a2-unit.png'))
     pg.click('.uchip[data-u="3"]')
@@ -163,11 +190,13 @@ with sync_playwright() as p:
 
     # bridges: off when the page opens, shown for the goal you select, all of them on demand
     check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'unit') == 60, 'no bridge is drawn when the map opens; all 60 in-unit links are')
+    check(pg.evaluate(VIS, 'nobel') == 0 and pg.evaluate("document.querySelectorAll('g.edge.nobel').length") == 118,
+          'the 118 links between a goal and its prize are not drawn until one of the two is picked')
     check(pg.locator('#btnCross').get_attribute('aria-pressed') == 'false', 'the Bridges button starts unpressed')
     pg.click('#btnCross')
     check(pg.evaluate(VIS, 'cross') == 28 and pg.locator('#btnCross').inner_text() == 'Bridges: on', 'the button shows all 28')
     pg.click('#btnCross')
-    check(pg.evaluate(VIS, 'cross') == 0, 'and hides them again')
+    check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'nobel') == 0, 'and hides them again; the Bridges button never draws a link to a prize')
 
     pg.evaluate("[...document.querySelectorAll('.node')].find(g => g.__data__.id === 'U3.A1').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
     pg.wait_for_timeout(800)
@@ -197,7 +226,7 @@ with sync_playwright() as p:
         if text not in b or evidence not in b:
             bad.append(code)
     check(len(GOALS) == 68 and not bad, f'all 68 goals show their text and their Evidence line word for word ({bad[:5]})')
-    one_way = pg.evaluate("DATA.nodes.filter(n => n.strand !== 'S').every(n => n.ways.length >= 1 && n.ways[0].id === 'e' && n.ways[0].title === n.evidence)")
+    one_way = pg.evaluate("DATA.nodes.filter(n => 'KAC'.includes(n.strand)).every(n => n.ways.length >= 1 && n.ways[0].id === 'e' && n.ways[0].title === n.evidence)")
     check(one_way, 'the first way of every goal is its Evidence line')
     check(pg.evaluate("document.querySelectorAll('#panelBody .wact').length") == 0, 'a visitor without a personal link gets no hand-in controls')
 
@@ -212,12 +241,162 @@ with sync_playwright() as p:
         check(ok, f'{sid}: the station panel carries the trail, the station row, the trainer link and the goal it hangs from')
     pg.evaluate("__map.select(null)")
 
+    # ---- the Nobel Prizes in Chemistry: one colour of their own, a shelf beside each unit
+    rgb = lambda h: 'rgb(%d, %d, %d)' % tuple(int(h.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
+    nob = pg.evaluate("""(() => { const N = DATA.nodes.filter(n => n.strand === 'N'), chip = document.getElementById('nchip');
+      return { ids: N.map(n => n.id), labels: N.map(n => n.label), shorts: N.map(n => n.short),
+        fills: [...new Set([...document.querySelectorAll('.node.nobel .shape')].map(e => getComputedStyle(e).fill))],
+        strokes: [...new Set([...document.querySelectorAll('.node.nobel .shape')].map(e => getComputedStyle(e).stroke))],
+        years: [...document.querySelectorAll('.node.nobel text.yr')].map(t => +t.textContent),
+        others: [...new Set([...document.querySelectorAll('.node:not(.nobel) .shape')].flatMap(e => [getComputedStyle(e).fill, getComputedStyle(e).stroke]))],
+        units: Object.entries(DATA.units).map(([u, v]) => [u, v.deep, v.soft]),
+        plates: [...document.querySelectorAll('.terr-plate')].map(e => [String(e.__data__.u), getComputedStyle(e).fill]),
+        chip: [chip.textContent, chip.getAttribute('aria-pressed'), getComputedStyle(chip).backgroundColor, chip.previousElementSibling.dataset.u] }; })()""")
+    check(sorted(nob['ids']) == sorted(PRIZE_ID.values()) and sorted(nob['years']) == sorted(PRIZE_ID) and min(PRIZE_ID) == 1901,
+          'every Nobel Prize in Chemistry of the data file, from 1901 on, is one mark with its year written on it')
+    check(all(l == f'{PREFIX} {x}' and 0 < len(x) <= 26 for l, x in zip(nob['labels'], nob['shorts'])) and len(set(nob['labels'])) == 118,
+          'every prize is named "Nobel Prize for the Idea How To" plus its own short name, and no two names are alike')
+    taken = {rgb(c) for u in nob['units'] for c in u[1:]} | set(nob['others'])
+    check(len(nob['fills']) == 1 and nob['strokes'] == nob['fills'] and nob['fills'][0] not in taken and nob['chip'][2] == nob['fills'][0],
+          f"all 118 are drawn in one colour, {nob['fills'][0]}, which no unit, goal or student station uses, and their chip has it too")
+    check(nob['chip'][0] == '🏅 Nobel Prizes · 118' and nob['chip'][1] == 'true' and nob['chip'][3] == '10', 'after the ten unit chips stands the chip of the prizes, pressed')
+    soft = {u[0]: rgb(u[2]) for u in nob['units']}
+    check(sorted(nob['plates']) == sorted([str(u), soft[str(u)]] for u in {p['unit'] for p in PRIZES}) and len(nob['plates']) == 9,
+          'behind each shelf lies a plate in its unit’s colour: nine units have prizes, "Thinking like a scientist" has none')
+    check(all(p['goal'].startswith(f"U{p['unit']}.") for p in PRIZES) and
+          pg.evaluate("DATA.edges.filter(e => e.type === 'nobel').every(e => e.a.unit === e.b.unit && 'KAC'.includes(e.a.strand) && e.b.strand === 'N' && e.reason.length > 20)"),
+          'every prize hangs from one goal of its own unit, with a sentence that says why')
+    check(all(re.fullmatch(r'https://www\.youtube\.com/watch\?v=[\w-]{11}', v['u']) for p in PRIZES for v in p['videos'])
+          and all(re.fullmatch(rf"https://www\.nobelprize\.org/prizes/chemistry/{p['year']}/[a-z-]+/lecture/", w['lecture']) for p in PRIZES for w in p['laureates'] if w.get('lecture'))
+          and all(p['page'] == f"https://www.nobelprize.org/prizes/chemistry/{p['year']}/summary/" for p in PRIZES)
+          and sum(len(p['videos']) for p in PRIZES) == 119 and sum(1 for p in PRIZES for w in p['laureates'] if w.get('lecture')) == 198
+          and sum(len(p['laureates']) for p in PRIZES) == 202,
+          'the data file carries 119 videos on YouTube, 198 lecture pages and 118 prize pages on nobelprize.org for 202 laureates')
+
+    # a shelf, far away: its plate names the unit, and a click comes close enough to read
+    pg.click('#zFit')
+    pg.wait_for_timeout(600)
+    plate = pg.evaluate("(() => { const r = [...document.querySelectorAll('.terr-plate')].find(e => e.__data__.u === 9).getBoundingClientRect(); return [r.left + 14, r.top + r.height / 2]; })()")
+    pg.mouse.move(*plate)
+    pg.wait_for_timeout(200)
+    check(pg.locator('#tip').is_visible() and pg.locator('#tip').inner_text() == 'U9 · Reactions & energy · its Nobel Prizes' and pg.evaluate("document.querySelectorAll('.terr-blob.hl').length") == 1,
+          'a mouse over a shelf says whose it is and lights that unit')
+    pg.mouse.click(*plate)
+    pg.wait_for_timeout(800)
+    near = pg.evaluate("(() => { const g = [...document.querySelectorAll('.node')].find(g => g.__data__.id === 'U9.N1967'), t = g.querySelector('text.lbl'); return [getComputedStyle(t).display, t.getBoundingClientRect().height]; })()")
+    check(not pg.evaluate('__map.far()') and near[0] != 'none' and near[1] >= 11 and pg.evaluate('__map.S.sel') is None and pg.evaluate('__map.S.unit') is None,
+          f'a click on a shelf seen from afar comes close enough to read it ({near[1]:.0f} px), and selects nothing')
+    pg.mouse.move(5, 5)
+    pg.click('#zFit')
+    pg.wait_for_timeout(600)
+
+    # a prize: its panel, its link to a goal, its name on the map
+    pg.evaluate("[...document.querySelectorAll('.node')].find(g => g.__data__.id === 'U3.N1993').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+    pg.wait_for_timeout(800)
+    body = pg.evaluate(PANEL)
+    links = pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].map(a => [a.getAttribute('href'), a.className, a.innerText, a.target, a.rel])")
+    check(pg.locator('#panel').is_visible() and f'{PREFIX} Copy DNA in a Test Tube' in body and 'NOBEL PRIZE IN CHEMISTRY 1993' in body and 'Kary B. Mullis · Michael Smith' in body,
+          'a click on a prize opens its panel: the name, the year, the laureates')
+    check('WATCH AND READ' in body and re.fullmatch(r'https://www\.youtube\.com/watch\?v=[\w-]{11}', links[0][0]) is not None and 'vid' in links[0][1] and 'PCR' in links[0][2] and 'AMOEBA SISTERS' in links[0][2],
+          'first comes the short video, with its channel and length')
+    check([l[0] for l in links[1:]] == ['https://www.nobelprize.org/prizes/chemistry/1993/mullis/lecture/', 'https://www.nobelprize.org/prizes/chemistry/1993/smith/lecture/',
+                                       'https://www.nobelprize.org/prizes/chemistry/1993/summary/'] and all(l[3] == '_blank' and l[4] == 'noopener' for l in links),
+          'then the Nobel lecture of each laureate and the page of the prize; every link opens in a new tab')
+    check('THE GOAL IT STANDS BY' in body and 'Switches, scissors, photocopiers' in body and 'PCR is the photocopier' in body and 'HOW TO SHOW IT' not in body,
+          'and the goal it stands by, with the reason; a prize is no goal, so there is nothing to show or hand in')
+    check(pg.evaluate(VIS, 'nobel') == 1 and pg.evaluate('location.hash') == '#nobel-prize-for-the-idea-how-to-copy-dna-in-a-test-tube' and not pg.evaluate('__map.far()'),
+          'its link to that goal is drawn, the address carries the name of the prize, and the map has flown in')
+    two = pg.evaluate("""(() => { const g = document.querySelector('.node.sel'), a = g.querySelector('text.pre'), b = g.querySelector('text.lbl');
+      return [a.textContent, b.textContent, getComputedStyle(a).display, a.getBoundingClientRect().top < b.getBoundingClientRect().top, b.getBoundingClientRect().height, a.getBoundingClientRect().height]; })()""")
+    check(two[0] == PREFIX and two[1] == 'Copy DNA in a Test Tube' and two[2] != 'none' and two[3] and two[4] >= 11 and two[5] >= 9,
+          f'on the map the name stands on two lines under the pill, first the part all prizes share, then its own ({two[5]:.0f} and {two[4]:.0f} px)')
+    pg.screenshot(path=str(SHOTS / 'a9-prize.png'))
+    spot = pg.evaluate("(() => { const r = [...document.querySelectorAll('.node')].find(g => g.__data__.id === 'U3.N1957').querySelector('.shape').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    pg.mouse.move(*spot)
+    pg.wait_for_timeout(200)
+    check(pg.locator('#tip').is_visible() and pg.locator('#tip').inner_text() == f'{PREFIX} Link the Units of DNA · 1957', 'a mouse over a pill shows the whole name of that prize and its year')
+    pg.mouse.move(5, 5)
+    pg.wait_for_timeout(150)
+    check(pg.locator('#tip').is_hidden(), 'and takes it away again')
+
+    # from the prize to its goal, and from the goal to its prizes
+    pg.click('#panelBody .conn[data-go="U3.K3"]')
+    pg.wait_for_timeout(700)
+    body = pg.evaluate(PANEL)
+    rows = pg.evaluate("[...document.querySelectorAll('#panelBody .conn')].map(b => b.dataset.go).filter(id => id.includes('.N'))")
+    lit = pg.evaluate(HAS, 'lit')
+    check(pg.evaluate('__map.S.sel.id') == 'U3.K3' and 'NOBEL PRIZES BEHIND THIS GOAL' in body and rows == ['U3.N1980', 'U3.N1993', 'U3.N2020'],
+          f'the goal lists the prizes behind it, in order of years ({rows})')
+    check(pg.evaluate(VIS, 'nobel') == 3 and all(r in lit for r in rows) and 'LEADS TO' in body and body.index('LEADS TO') < body.index('NOBEL PRIZES BEHIND'),
+          'on the map its three prizes are lit, each with its link; in the panel they come after what the goal leads to')
+    pg.click('#panelBody .conn[data-go="U3.N2020"]')
+    pg.wait_for_timeout(700)
+    check(pg.evaluate('__map.S.sel.id') == 'U3.N2020' and f'{PREFIX} Edit Genes with Scissors' in pg.evaluate(PANEL), 'a row there jumps to that prize')
+
+    # every prize: what its panel shows is what the data file says
+    bad = []
+    for pz in PRIZES:
+        pg.evaluate("id => __map.select('node', id)", PRIZE_ID[pz['year']])
+        b = pg.evaluate(PANEL)
+        got = pg.evaluate("[[...document.querySelectorAll('#panelBody a.lnk')].map(a => a.getAttribute('href')), [...document.querySelectorAll('#panelBody .conn')].map(b => b.dataset.go)]")
+        want = [v['u'] for v in pz['videos']] + [w['lecture'] for w in pz['laureates'] if w.get('lecture')] + [pz['page']] + [x['u'] for x in pz.get('sources', [])]
+        if not (f"{PREFIX} {pz['name']}" in b and all(w['name'] in b for w in pz['laureates']) and pz['what'] in b and pz['started'] in b
+                and pz['why'] in b and got == [want, [pz['goal']]]):
+            bad.append(pz['year'])
+    check(not bad, f'all 118 prizes show their name, laureates, both texts, video, lectures, prize page and the goal they stand by, as the data file has them ({bad[:6]})')
+    pg.evaluate("__map.select('node', 'U9.N1905')")
+    check('Adolf von Baeyer gave no Nobel lecture.' in pg.evaluate(PANEL) and pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => a.href.includes('/lecture/')).length") == 0,
+          'where a laureate gave no lecture the panel says so and links none')
+    pg.evaluate("__map.select(null)")
+
+    # a unit with its shelf: both lines of every name can be read
+    pg.click('.uchip[data-u="8"]')
+    pg.wait_for_timeout(800)
+    r = pg.evaluate("""(() => { const s = document.getElementById('stage').getBoundingClientRect(), t = [];
+      document.querySelectorAll('.node.nobel.lit').forEach((g, i) => ['text.pre', 'text.lbl'].forEach(q => { const e = g.querySelector(q);
+        if (getComputedStyle(e).display !== 'none') t.push([i, e.getBoundingClientRect()]); }));
+      let over = 0;
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const a = t[i][1], b = t[j][1];
+        if (t[i][0] !== t[j][0] && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) over++; }
+      return [t.length, over, Math.min(...t.map(q => q[1].height)), t.filter(q => q[1].left > s.left && q[1].right < s.right && q[1].top > s.top && q[1].bottom < s.bottom).length]; })()""")
+    check(r[0] == 72 and r[1] == 0 and r[2] >= 9 and r[3] == 72 and pg.evaluate("document.querySelectorAll('.node.dim').length") == N_ALL - 8 - 36,
+          f'the chip of unit 8 shows its 36 prizes beside its goals: both lines of every name drawn, inside the canvas and clear of each other ({r})')
+    pg.screenshot(path=str(SHOTS / 'a10-shelf.png'))
+    pg.click('.uchip[data-u="8"]')
+    pg.wait_for_timeout(700)
+
+    # the chip hides the prizes and brings them back
+    wide = pg.evaluate('__map.scale()')
+    pg.click('#nchip')
+    pg.wait_for_timeout(700)
+    off = pg.evaluate("""({ pressed: document.getElementById('nchip').getAttribute('aria-pressed'),
+      marks: [...document.querySelectorAll('.node')].filter(g => getComputedStyle(g).display !== 'none').length,
+      plates: [...document.querySelectorAll('.terr-plate')].filter(g => getComputedStyle(g).display !== 'none').length, scale: __map.scale() })""")
+    check(off['pressed'] == 'false' and off['marks'] == 73 and off['plates'] == 0 and off['scale'] > wide * 1.2,
+          f"the chip hides the prizes and their shelves: 73 marks stay, and the map of goals fills the canvas as it did before ({wide:.2f} → {off['scale']:.2f})")
+    pg.click('.uchip[data-u="8"]')
+    pg.wait_for_timeout(700)
+    check(pg.evaluate("document.querySelectorAll('.node.lit').length") == 8 + 36 and not pg.evaluate('__map.far()'), 'a unit chip then flies to the goals alone')
+    pg.click('.uchip[data-u="8"]')
+    pg.wait_for_timeout(700)
+    pg.evaluate("__map.select('node', 'U3.K3')")
+    check('NOBEL PRIZES BEHIND THIS GOAL' in pg.evaluate(PANEL) and pg.evaluate(VIS, 'nobel') == 0, 'a goal still lists its prizes, but no link is drawn to a hidden shelf')
+    pg.click('#panelBody .conn[data-go="U3.N1980"]')
+    pg.wait_for_timeout(700)
+    check(pg.locator('#nchip').get_attribute('aria-pressed') == 'true' and pg.evaluate('__map.S.sel.id') == 'U3.N1980'
+          and pg.evaluate("[...document.querySelectorAll('.node.nobel')].every(g => getComputedStyle(g).display !== 'none')"), 'opening a prize from that list brings the prizes back')
+    pg.evaluate("__map.select(null)")
+    pg.click('#zFit')
+    pg.wait_for_timeout(600)
+    check(abs(pg.evaluate('__map.scale()') - wide) < .01, 'and Fit shows the whole map with its shelves again')
+
     # search
     pg.fill('#q', 'osmo')
     pg.wait_for_timeout(250)
     res = pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")
-    check(res == ['U2.A2', 'U2.K2'], f'"osmo" finds the two osmosis goals by formal name and goal text ({res})')
-    check(pg.evaluate("document.querySelectorAll('.node.lit').length") == 2 and pg.evaluate("document.querySelectorAll('.node.dim').length") == 71, 'and lights them on the map')
+    check(res == ['U2.A2', 'U2.N1901', 'U2.K2', 'U5.N1978'],
+          f'"osmo" finds the two osmosis goals by formal name and goal text, and with them the prizes for osmotic pressure and for chemiosmosis ({res})')
+    check(pg.evaluate("document.querySelectorAll('.node.lit').length") == 4 and pg.evaluate("document.querySelectorAll('.node.dim').length") == N_ALL - 4, 'and lights them on the map')
     pg.keyboard.press('Enter')
     pg.wait_for_timeout(700)
     check(pg.evaluate('__map.S.sel.id') == 'U2.A2' and pg.input_value('#q') == '', 'Enter opens the first one and clears the field')
@@ -227,6 +406,16 @@ with sync_playwright() as p:
     pg.fill('#q', 'crispr')
     pg.wait_for_timeout(200)
     check(len(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")) >= 5, 'student stations are found too')
+    pg.fill('#q', 'pcr')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U3.K3', 'U3.N1993'], 'a word of a discovery finds the goal and the prize for it')
+    pg.fill('#q', 'curie')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U8.N1911', 'U8.N1935'], 'the name of a laureate finds the prizes: Marie Curie in 1911, Irène Joliot-Curie in 1935')
+    pg.fill('#q', 'nobel')
+    pg.wait_for_timeout(200)
+    check(pg.locator('#qres .qr').count() == 8 and '110 more are lit on the map' in pg.locator('#qres').inner_text() and pg.locator('.node.nobel.lit').count() == 118,
+          '"nobel" lights all 118 prizes and lists the first eight')
     pg.fill('#q', 'zzzz')
     pg.wait_for_timeout(200)
     check('No goal matches' in pg.locator('#qres').inner_text(), 'nothing found is said in words')
@@ -241,7 +430,7 @@ with sync_playwright() as p:
     tb = pg.locator('#trailbar')
     check(tb.is_visible() and 'The Sickle Trail' in tb.inner_text() and 'One letter, one parasite, one equation' in tb.inner_text() and '5 stops' in tb.inner_text(),
           'choosing a trail shows its name and story on the page')
-    check(pg.locator('path.trailpath').count() == 1 and pg.locator('.trailnum').count() == 5 and pg.evaluate("document.querySelectorAll('.node.dim').length") == 68, 'its five stops are numbered and the rest is dimmed')
+    check(pg.locator('path.trailpath').count() == 1 and pg.locator('.trailnum').count() == 5 and pg.evaluate("document.querySelectorAll('.node.dim').length") == N_ALL - 5, 'its five stops are numbered and the rest is dimmed')
     check(pg.evaluate('location.hash') == '#trail=sickle', 'the address carries the trail')
     over = pg.evaluate("""() => { const r = [...document.querySelectorAll('.node.lit text.lbl')].map(t => t.getBoundingClientRect()); let n = 0;
       for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++)
@@ -278,13 +467,13 @@ with sync_playwright() as p:
 
     # ---- the class layer: covered / now / ahead, the same for every visitor
     CLS = {'ok': True, 'v': 2, 'map': '15-18',
-           'covered': ['U1.K1', 'U1.K2', 'U1.K3', 'U1.A1', 'U2.K1', 'U2.K2', 'U3.K1', 'U10.K1', 'U99.K9', 'U6.S1'],
-           'now': ['U3.A1', 'U3.K3', 'U2.C1', 'U1.K1', 'nonsense']}
+           'covered': ['U1.K1', 'U1.K2', 'U1.K3', 'U1.A1', 'U2.K1', 'U2.K2', 'U3.K1', 'U10.K1', 'U99.K9', 'U6.S1', 'U3.N1993'],
+           'now': ['U3.A1', 'U3.K3', 'U2.C1', 'U1.K1', 'nonsense', 'U8.N1944']}
     pg = open_page(br, backend=CLS)
     pg.wait_for_function("document.querySelector('.node.cl-now') !== null")
     cov, cur = pg.evaluate(HAS, 'cl-covered'), pg.evaluate(HAS, 'cl-now')
     check(cov == sorted(['U1.K1', 'U1.K2', 'U1.K3', 'U1.A1', 'U2.K1', 'U2.K2', 'U3.K1', 'U10.K1']) and cur == ['U2.C1', 'U3.A1', 'U3.K3'],
-          'the page takes the class view: eight goals covered, three in class now; a code that is no goal of this map is ignored, and a goal named twice counts as covered')
+          'the page takes the class view: eight goals covered, three in class now; a code that is no goal of this map is ignored (a station, a Nobel Prize, nonsense), and a goal named twice counts as covered')
     drawn = pg.evaluate("""(() => { const cov = new Set(__map.CLASS.covered());
       return { discs: document.querySelectorAll('.cl-ground circle').length, paths: document.querySelectorAll('.cl-ground path').length,
         want: DATA.edges.filter(e => e.type === 'unit' && cov.has(e.s) && cov.has(e.t)).length,
@@ -294,7 +483,7 @@ with sync_playwright() as p:
     check(drawn['discs'] == 8 and drawn['beacons'] == 3 and drawn['paths'] == drawn['want'] and drawn['paths'] >= 3 and drawn['units'] == ['1', '10', '2', '3'],
           f"covered goals stand on tinted ground, with the skill path between two covered goals tinted too; goals in class now carry a beacon ({drawn['discs']} discs, {drawn['paths']} paths, {drawn['beacons']} beacons)")
     check(drawn['text'] == 0 and drawn['events'] == 'none' and drawn['tint'], 'the layer is colour only, in each unit’s own colour: it adds no text to the map and takes no clicks')
-    check(pg.evaluate("document.querySelectorAll('.node').length") == 73 and pg.evaluate(pos) == first, 'no mark has moved and none was added')
+    check(pg.evaluate("document.querySelectorAll('.node').length") == N_ALL and pg.evaluate(pos) == first, 'no mark has moved and none was added')
     al = pg.evaluate("Object.fromEntries(['U1.K1', 'U3.A1', 'U5.K1'].map(id => [id, [...document.querySelectorAll('.node')].find(g => g.__data__.id === id).getAttribute('aria-label')]))")
     check(al['U1.K1'].endswith(', covered in class') and al['U3.A1'].endswith(', in class now') and 'class' not in al['U5.K1'], 'a screen reader hears the same: "covered in class", "in class now", and nothing for a goal still ahead')
     pg.click('#btnHelp')
@@ -324,7 +513,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     lit = pg.evaluate(HAS, 'lit')
     nm = pg.evaluate(NAMES)
-    check(lit == ['U2.C1', 'U3.A1', 'U3.K3'] and pg.evaluate("document.querySelectorAll('.node.dim').length") == 70 and pg.locator('#zNow').get_attribute('aria-pressed') == 'true',
+    check(lit == ['U2.C1', 'U3.A1', 'U3.K3'] and pg.evaluate("document.querySelectorAll('.node.dim').length") == N_ALL - 3 and pg.locator('#zNow').get_attribute('aria-pressed') == 'true',
           'Now lights the three current goals and dims everything else')
     check(nm[0] == 3 and nm[1] == 0 and nm[2] == 0 and nm[3] >= 11, f'their names are drawn at a readable size, inside the canvas and clear of each other ({nm})')
     check(pg.evaluate("document.querySelectorAll('.cl-beacon').length") == 3 and pg.evaluate("document.querySelectorAll('.cl-unit.dim').length") == 0, 'the beacons stay bright in the spotlight')
@@ -427,6 +616,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700)
     check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U1.K1', 'a link to another goal clicked on the page is followed')
     pg.close()
+    pg = open_page(br, PAGE + '#U8.N1944')
+    check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U8.N1944' and f'{PREFIX} Split the Atom' in pg.evaluate(PANEL) and not pg.evaluate('__map.far()') and not pg.errors,
+          '…#U8.N1944 opens that prize, close enough to read')
+    pg.close()
+    for addr in ('#nobel-prize-for-the-idea-how-to-split-the-atom', '#nobel-prize-in-chemistry-1944'):
+        pg = open_page(br, PAGE + addr)
+        check(pg.evaluate('__map.S.sel && __map.S.sel.id') == 'U8.N1944' and not pg.errors, f'…{addr} opens it too: a prize answers to its name and to "Nobel Prize in Chemistry" with its year')
+        pg.close()
     pg = open_page(br, PAGE + '#U99.K9')
     check(pg.evaluate('__map.S.sel') is None and not pg.errors, 'an unknown code in the address does nothing')
     pg.close()
@@ -442,8 +639,9 @@ with sync_playwright() as p:
     check(box[2] <= 0, 'no sideways scroll on a phone')
     ph.tap('.uchip[data-u="6"]')
     ph.wait_for_timeout(800)
-    names = ph.evaluate("[...document.querySelectorAll('.node.lit text.lbl')].map(t => [getComputedStyle(t).display, t.getBoundingClientRect().height])")
-    check(len(names) == 9 and all(d != 'none' and h >= 11 for d, h in names), 'a chip tap flies to the unit and draws its names at a readable size')
+    names = ph.evaluate("[...document.querySelectorAll('.node.lit:not(.nobel) text.lbl')].map(t => [getComputedStyle(t).display, t.getBoundingClientRect().height])")
+    check(len(names) == 9 and all(d != 'none' and h >= 11 for d, h in names), 'a chip tap flies to the unit and draws the names of its goals and station at a readable size')
+    check(ph.locator('.node.nobel.lit').count() == IN_UNIT(6) == 3, 'the three prizes of the unit are lit with it')
     ph.evaluate("__map.select('node', 'U6.K2', true)")
     ph.wait_for_timeout(800)
     sheet = ph.evaluate("""(() => { const p = document.getElementById('panel').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(),

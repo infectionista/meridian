@@ -420,11 +420,80 @@ for tr in STUDENT_TRAILS:
                                f"{len(steps)} borrowed pieces it stands on, one per module",
                        'steps': steps})
 
+# ---- Nobel Prizes in Chemistry ---------------------------------------------------
+# One node per prize (nobel-prizes.json), in the unit where the discovery changed the
+# most, hung from one goal of that unit with a sentence that says why. A prize is not
+# a goal: nothing is checked or handed in on it, it is not counted with the goals and
+# it is not in the catalogue of checks. All prizes share one colour of their own
+# (--nobel in template.html), whatever the unit. Their names follow one pattern:
+# "Nobel Prize for the Idea How To" + a simplified name of the discovery.
+#
+# They stand on a shelf beside their unit, in order of years. A shelf is a grid:
+# columns at xs, rows SHELF_DY apart starting at y0; each prize takes the next cell,
+# left to right, top to bottom. So a new prize goes to the end of its shelf and no
+# other node moves. These positions are worked out here, not in layout.json.
+NOBEL_FILE = HERE / 'nobel-prizes.json'
+NOBEL = sorted(json.loads(NOBEL_FILE.read_text(encoding='utf-8')), key=lambda p: p['year']) if NOBEL_FILE.exists() else []
+NOBEL_PREFIX = 'Nobel Prize for the Idea How To'
+NOBEL_NAME_MAX = 26            # letters in the simplified name: a longer one would touch its neighbour on the shelf
+SHELF_DX, SHELF_DY = 150, 54
+SHELVES = {
+    1: {'xs': [-450, -300, -150, 0], 'y0': -104},
+    9: {'xs': [-450, -300, -150, 0], 'y0': 220},
+    8: {'xs': [-450, -300, -150, 0], 'y0': 652},
+    2: {'xs': [540, 690], 'y0': -104},
+    3: {'xs': [870, 1020, 1170, 1320, 1470], 'y0': -104},
+    4: {'xs': [1530, 1680], 'y0': 250},
+    5: {'xs': [1530, 1680], 'y0': 500},
+    6: {'xs': [1080, 1230, 1380], 'y0': 1030},
+    7: {'xs': [430, 580, 730, 880], 'y0': 1030},
+}
+goal_by_id = {n['id']: n for n in nodes if n['strand'] in 'KAC'}
+shelf_fill = {}
+plates = []
+for p in NOBEL:
+    unit, hub = p['unit'], p['goal']
+    assert hub in goal_by_id and goal_by_id[hub]['unit'] == unit, f"{p['year']}: {hub} is not a goal of unit {unit}"
+    assert unit in SHELVES, f"{p['year']}: unit {unit} has no shelf yet (SHELVES)"
+    assert 0 < len(p['name']) <= NOBEL_NAME_MAX, f"{p['year']}: the name must be 1-{NOBEL_NAME_MAX} letters long: {p['name']!r}"
+    assert p['why'].strip() and p['what'].strip() and p['started'].strip() and p['laureates'] and p['videos'], f"{p['year']}: a field is empty"
+    res = [{'t': v['t'], 'u': v['u'], 'k': 'video',
+            'm': ' · '.join(x for x in (v['by'], v['len'], v.get('note')) if x)} for v in p['videos']]
+    res += [{'t': 'Nobel lecture: ' + w['name'], 'u': w['lecture'], 'k': 'Nobel lecture', **({'m': w['note']} if w.get('note') else {})}
+            for w in p['laureates'] if w.get('lecture')]
+    res.append({'t': f"The {p['year']} prize on nobelprize.org", 'u': p['page'], 'k': 'prize page'})
+    res += [{'t': s_['t'], 'u': s_['u'], 'k': 'source'} for s_ in p.get('sources', [])]
+    assert all(re.match(r'^https://', r['u']) for r in res), f"{p['year']}: a link is not https"
+    sh = SHELVES[unit]
+    i = shelf_fill.get(unit, 0)
+    shelf_fill[unit] = i + 1
+    nid = f"U{unit}.N{p['year']}"
+    nodes.append({
+        'id': nid, 'unit': unit, 'strand': 'N', 'year': p['year'], 'emoji': '🏅',
+        'label': f"{NOBEL_PREFIX} {p['name']}", 'short': p['name'], 'formal': f"Nobel Prize in Chemistry {p['year']}",
+        'who': [w['name'] for w in p['laureates']],
+        'notes': [f"{w['name']} {w['note']}." for w in p['laureates'] if not w.get('lecture')],
+        'text': p['what'], 'started': p['started'], 'evidence': '',
+        'res': res, 'links': [],
+        'x': sh['xs'][i % len(sh['xs'])], 'y': sh['y0'] + (i // len(sh['xs'])) * SHELF_DY,
+    })
+    edges.append(E(hub, nid, 'nobel', p['why']))
+for unit, sh in SHELVES.items():
+    assert all(b - a == SHELF_DX for a, b in zip(sh['xs'], sh['xs'][1:])), f'shelf {unit}: columns are {SHELF_DX} apart'
+    n = shelf_fill.get(unit, 0)
+    if n:                         # the plate behind the shelf, in the unit's colour: whole rows, so the next prize has its place
+        rows_ = -(-n // len(sh['xs']))
+        plates.append({'u': unit, 'x': sh['xs'][0] - SHELF_DX / 2, 'y': sh['y0'] - 26,
+                       'w': SHELF_DX * len(sh['xs']), 'h': (rows_ - 1) * SHELF_DY + 72})
+
 # validation
 ids = {n['id'] for n in nodes}
 assert GOAL_COUNT == 68, f'expected 68 goals, got {GOAL_COUNT}'
 student_ids = {n['id'] for n in nodes if n['strand'] == 'S'}
-assert len(nodes) == 68 + len(student_ids), f'expected {68 + len(student_ids)} nodes, got {len(nodes)}'
+nobel_ids = {n['id'] for n in nodes if n['strand'] == 'N'}
+assert len(nobel_ids) == len(NOBEL) == len({p['year'] for p in NOBEL}), 'two prizes of one year'
+assert len({n['short'] for n in nodes if n['strand'] == 'N'}) == len(nobel_ids), 'two prizes with one name'
+assert len(nodes) == 68 + len(student_ids) + len(nobel_ids), f'expected {68 + len(student_ids) + len(nobel_ids)} nodes, got {len(nodes)}'
 assert len(ids) == len(nodes)
 # a station never invents a bridge between units: the trail is the path across the map
 assert not any(e['type'] == 'cross' and (e['s'] in student_ids or e['t'] in student_ids) for e in edges), \
@@ -432,6 +501,10 @@ assert not any(e['type'] == 'cross' and (e['s'] in student_ids or e['t'] in stud
 for n in nodes:
     if n['strand'] == 'S':
         assert sum(1 for e in edges if n['id'] in (e['s'], e['t'])) == 1, f"{n['id']}: a station has exactly one link"
+    if n['strand'] == 'N':
+        mine = [e for e in edges if n['id'] in (e['s'], e['t'])]
+        assert len(mine) == 1 and mine[0]['type'] == 'nobel' and mine[0]['t'] == n['id'], f"{n['id']}: a prize hangs from exactly one goal"
+assert all((e['type'] == 'nobel') == (e['t'] in nobel_ids) and e['s'] not in nobel_ids for e in edges), 'a Nobel link runs from a goal to a prize, and nothing else touches a prize'
 pairs = set()
 for e in edges:
     assert e['s'] in ids, 'unknown source ' + e['s']
@@ -445,11 +518,11 @@ for e in edges:
     deg[e['s']] += 1; deg[e['t']] += 1
 isolated = [i for i, d in deg.items() if d == 0]
 print('nodes:', len(nodes), 'edges:', len(edges),
-      f"(unit {sum(1 for e in edges if e['type']=='unit')}, cross {sum(1 for e in edges if e['type']=='cross')})")
+      f"(unit {sum(1 for e in edges if e['type']=='unit')}, cross {sum(1 for e in edges if e['type']=='cross')}, nobel {sum(1 for e in edges if e['type']=='nobel')})")
 print('isolated nodes:', isolated or 'none')
 assert not isolated, 'isolated: ' + str(isolated)
 
-goal_ids = ids - student_ids
+goal_ids = ids - student_ids - nobel_ids
 assert set(KID) == goal_ids, 'KID mismatch: ' + str(set(KID) ^ goal_ids)
 assert set(EMOJI) == goal_ids, 'EMOJI mismatch: ' + str(set(EMOJI) ^ goal_ids)
 assert set(FORMAL) == goal_ids, 'FORMAL mismatch: ' + str(set(FORMAL) ^ goal_ids)
@@ -472,7 +545,7 @@ cat_goals = [{
     'label': n['label'], 'formal': n['formal'], 'row': MASTERY_ROW.get(n['id'], ''),
     'tasks': [{'id': w['id'], 'way': w['way'], 'who': w['who'], 'title': w['title'], **({'url': w['u']} if 'u' in w else {})}
               for w in n['ways']],
-} for n in nodes if n['strand'] != 'S']
+} for n in nodes if n['strand'] not in ('S', 'N')]
 cat_v = hashlib.sha1(json.dumps(cat_goals, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:10]
 catalogue = {'map': MAP_ID, 'page': 'goals-map-15-18.html', 'v': cat_v, 'ways': list(WAYS), 'goals': cat_goals}
 (ROOT / 'tasks-15-18.json').write_text(json.dumps(catalogue, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
@@ -480,7 +553,8 @@ print('catalogue:', sum(len(g['tasks']) for g in cat_goals), 'tasks on', len(cat
 
 # ---- where every node sits -------------------------------------------------------
 layout = json.loads(LAYOUT.read_text(encoding='utf-8')) if LAYOUT.exists() else {}
-unplaced = [n['id'] for n in nodes if n['id'] not in layout]
+assert not (set(layout) & nobel_ids), 'a Nobel Prize has no line in layout.json: its place is its cell on the shelf (SHELVES)'
+unplaced = [n['id'] for n in nodes if n['id'] not in layout and n['strand'] != 'N']
 if unplaced and not os.environ.get('MAP_LAYOUT_PENDING'):
     raise SystemExit('no position yet for: ' + ', '.join(unplaced) +
                      '\nrun  python3 tools/goals-map-15-18/layout.py  (it places new nodes and leaves the old ones where they are)')
@@ -492,15 +566,16 @@ def js(obj):
     # JSON that is safe inside a <script> block: student text could contain "</script>"
     return json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
 
-data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
+data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS, 'plates': plates}
 cfg = {
     'map': MAP_ID, 'ages': '15–18', 'bridgesOn': BRIDGES_ON_AT_START, 'progressUrl': PROGRESS_URL,
     # Until 21 Dec 2026 this map kept a student's personal link under this name; since then every
     # map keeps its own (meridian-me-<map>). A device that still has the old record is moved over.
     'legacyMe': 'meridian-me',
     'sibling': {'href': 'goals-map-11-14.html', 'long': '🧭 Need the basics? Science Map 11–14', 'short': '🧭 Map 11–14'},
-    'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids),
-               'links': sum(1 for e in edges if e['s'] not in student_ids and e['t'] not in student_ids)},
+    'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids), 'nobel': len(nobel_ids),
+               'links': sum(1 for e in edges if e['type'] != 'nobel' and e['s'] not in student_ids and e['t'] not in student_ids)},
+    'nobel': {'prefix': NOBEL_PREFIX} if nobel_ids else None,
 }
 tpl = TEMPLATE.read_text(encoding='utf-8')
 app = APP.read_text(encoding='utf-8')
