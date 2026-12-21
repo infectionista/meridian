@@ -12,7 +12,11 @@ APP = HERE / 'app.js'
 # same on every device and old nodes never move when a new one is added.
 LAYOUT = HERE / 'layout.json'
 # The progress backend (Google Apps Script web app); the script is tools/progress/Code.gs.
-PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec'
+# Since 21 Dec 2026 this is the script behind the 15-18 group's own sheet. The 11-14 maps and the
+# address built into the trainers still belong to the 11-14 group's sheet; a student who signs in
+# on this map carries this address in their identity (meridian-kid.api), and the trainers send
+# that student's results here (tools/progress/test_pages.py).
+PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbyNF2zJYg-aFS1cEbyBkyEXUt2LFf1eVMiswr0-u39vRB_5CRWRy-I86r7eDD_HlIXj/exec'
 MAP_ID = '15-18'
 
 # Invention Trail sheets handed in by students (add_trail.py puts them here).

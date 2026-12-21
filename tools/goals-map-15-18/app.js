@@ -766,7 +766,7 @@ const ME = (() => {
     call({ key, map: CFG.map }, d => {
       if (d.ok && d.checks) {
         state = 'on';
-        try { if (d.name && d.code) localStorage.setItem('meridian-kid', JSON.stringify({ name: d.name, code: d.code })); } catch (e) {}
+        try { if (d.name && d.code) localStorage.setItem('meridian-kid', JSON.stringify({ name: d.name, code: d.code, api: CFG.progressUrl })); } catch (e) {}
         take(d);
         if (first) toast('Signed in as ' + d.name + '. Your checks are on the map.');
       } else if (!d.ok && d.error === 'auth' && d.v >= 2) {

@@ -472,8 +472,11 @@ with sync_playwright() as p:
         check(pg.locator('#btnMe').is_visible() and pg.locator('#btnMe').inner_text() == '👤 Ada', 'a personal link signs the student in: the button shows her name')
         check('ADAKEY' not in pg.evaluate('location.href').upper(), 'the key is taken out of the address at once')
         ls = pg.evaluate("[localStorage.getItem('meridian-me'), localStorage.getItem('meridian-kid')]")
-        check(json.loads(ls[0]) == {'key': 'ADAKEYADAKEY'} and json.loads(ls[1]) == {'name': 'Ada', 'code': 7342} or json.loads(ls[1]) == {'name': 'Ada', 'code': '7342'},
+        kid, api = json.loads(ls[1]), pg.evaluate('CFG.progressUrl')
+        check(json.loads(ls[0]) == {'key': 'ADAKEYADAKEY'} and set(kid) == {'name', 'code', 'api'} and kid['name'] == 'Ada' and str(kid['code']) == '7342',
               'the key is kept on this device, and name + code are set for the trainers')
+        check(kid['api'] == api and re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', api) is not None,
+              'with them goes the address of the script behind this map’s sheet: the trainers will send her results there')
         check('Signed in as Ada' in pg.locator('#toast').inner_text(), 'she is told she is signed in')
         rings = pg.evaluate("[...document.querySelectorAll('.node.st-done')].map(g => g.__data__.id).sort()")
         check(rings == ['U3.A1', 'U3.K1'], f'the trainer she passed shows as a done ring on both of its goals ({rings})')
@@ -623,6 +626,36 @@ with sync_playwright() as p:
         got = json.loads(server('/?action=class&map=15-18'))
         check(sorted(got) == ['covered', 'map', 'now', 'ok', 'v'] and 'Ada' not in json.dumps(got) and 'Boris' not in json.dumps(got), 'what the server sends for that is goal codes only')
         pg.close()
+
+        # a trainer opened on the same device reports to the address the map left there, and the result lands on its goal in her sheet
+        ctx = br.new_context(viewport={'width': 1280, 'height': 800})
+        sent = []
+
+        def to_sheet(r):
+            q = r.request.url.split('?', 1)[1]
+            if 'type=trainer' in q:
+                sent.append(r.request.url)
+            with urllib.request.urlopen(f'http://127.0.0.1:{PORT}/?{q}') as resp:
+                r.fulfill(status=200, content_type='application/json', body=resp.read().decode('utf-8'))
+        ctx.route('https://script.google.com/**', to_sheet)
+        mp = ctx.new_page()
+        mp.goto(PAGE + '#me=adak-eyad-akey')
+        mp.wait_for_function('window.__map !== undefined')
+        mp.wait_for_function("__map.ME.state() === 'on'")
+        api = mp.evaluate('CFG.progressUrl')
+        tp = ctx.new_page()
+        tp.goto('file://' + str(REPO / 'readthemirror.html'))
+        tp.wait_for_load_state('load')
+        there = json.loads(tp.evaluate("localStorage.getItem('meridian-kid')") or '{}')
+        tp.evaluate('awardTrainer()')
+        tp.wait_for_timeout(700)
+        rows = json.loads(server('/__rows?name=Checks'))
+        head = rows[0]
+        mine = [r for r in rows[1:] if r[head.index('Student')] == 'Ada' and r[head.index('Goal')] == 'U3.A2']
+        check(there.get('api') == api and len(sent) == 1 and sent[0].split('?')[0] == api and len(mine) == 1
+              and mine[0][head.index('By')] == 'trainer' and mine[0][head.index('Status')] == 'done',
+              f'a trainer passed on the same device is written to her sheet, on its goal U3.A2, with no sign-in of its own ({len(sent)} call, {len(mine)} row)')
+        ctx.close()
 
         # a wrong key
         pg = open_page(br, PAGE + '#me=WRONGWRONGWRONG', backend='mock')

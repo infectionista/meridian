@@ -904,14 +904,22 @@ $('#btnReset').addEventListener('click', () => {
    is fetch WITHOUT cookies (dodges Google multi-account redirects);
    script-tag JSONP is the fallback. */
 const PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec';
+/* A student who signed in on a map whose records are kept in another sheet carries the address of
+   that sheet's script in their identity, and their results go there. Everyone else's go to
+   PROGRESS_URL. Only the address of a Google Apps Script web app is accepted. */
+function __pUrl() {
+  const k = __kid(), a = k && typeof k.api === 'string' ? k.api : '';
+  return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(a) ? a : PROGRESS_URL;
+}
 function __pSend(params) {
+  const url = __pUrl();
   const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') + '&t=' + Date.now();
-  fetch(PROGRESS_URL + '?' + q, { credentials: 'omit', redirect: 'follow' }).catch(() => {
+  fetch(url + '?' + q, { credentials: 'omit', redirect: 'follow' }).catch(() => {
     const fn = '__ps' + Math.random().toString(36).slice(2);
     const s = document.createElement('script');
     window[fn] = () => { delete window[fn]; s.remove(); };
     s.onerror = () => { delete window[fn]; s.remove(); };
-    s.src = PROGRESS_URL + '?' + q + '&callback=' + fn;
+    s.src = url + '?' + q + '&callback=' + fn;
     document.head.appendChild(s);
     setTimeout(() => { if (window[fn]) { delete window[fn]; s.remove(); } }, 15000);
   });
