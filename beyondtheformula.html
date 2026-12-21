@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beyond the Formula</title>
+<meta name="description" content="The step after Meet the Molecule: balance a reaction, share and pull electrons, read skeleton drawings from tryptophan to serotonin, and build polymers two ways.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a lab bench. Six stations share one engine: unzip, pair, bond,
+   proofread, clock, quiz. Scene on the left, the chemistry card on the
+   right, a reaction log that fills up along the bottom. Stacks to one
+   column on a phone. Light white-and-lilac theme after the Meridian
+   Learning calendar poster — same family as Build a Tree. */
+:root {
+  color-scheme: light;
+
+  --paper:     #F7F5FC;
+  --panel:     #FFFFFF;
+  --panel-2:   #F3EFFB;
+  --line:      #E7E3F2;
+  --fg:        #161925;
+  --fg-dim:    #767191;
+
+  --violet:      #7733FF;
+  --violet-soft: #F1EAFF;
+  --pink:        #D499B9;
+  --pink-soft:   #FBEFF5;
+  --pink-deep:   #B05684;
+  --mint:        #CBF7ED;
+  --mint-deep:   #0B8A75;
+  --orange:      #FF9C61;
+  --orange-soft: #FFEFE3;
+  --orange-deep: #D95B12;
+  --gray-letter: #C2C6D1;
+
+  --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(26px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- header ---------- */
+
+.eyebrow {
+  font-size: 12px; font-weight: 700; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--violet);
+}
+h1 {
+  font-size: clamp(27px, 5.4vw, 42px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.1; margin: 8px 0 0;
+  text-wrap: balance; color: var(--fg);
+}
+h1 .hi { color: var(--violet); }
+.lede { margin: 9px 0 0; color: var(--fg-dim); max-width: 66ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 0; padding: 10px 14px; cursor: pointer;
+  border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--violet); color: #fff; }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel-2); color: var(--fg); }
+.seg .tick { color: var(--mint-deep); font-weight: 700; }
+.seg button[aria-pressed="true"] .tick { color: #fff; }
+
+.ghost {
+  font: 600 13px/1 var(--ui); color: var(--fg-dim);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 9px; padding: 10px 14px; cursor: pointer;
+}
+.ghost:hover { color: var(--violet); border-color: var(--violet); }
+
+:is(button, [tabindex], input, summary, a):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+.stagenote {
+  margin: 16px 0 0; padding: 12px 16px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel); border-radius: 0 10px 10px 0;
+  border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  color: var(--fg-dim); font-size: 14px; max-width: 78ch;
+}
+.stagenote b { color: var(--fg); font-weight: 600; }
+
+/* ---------- panels ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.card > h2 {
+  font-size: 12px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--violet);
+  margin: 0 0 12px;
+}
+.card > h2 .count { color: var(--fg-dim); letter-spacing: .04em; font-weight: 500; }
+
+.stagegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .stagegrid { grid-template-columns: 1fr; }
+}
+
+.scene svg { width: 100%; height: auto; display: block; }
+
+.scenebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+
+.act {
+  font: 600 14px/1.2 var(--ui); color: #fff;
+  background: var(--violet); border: 0; border-radius: 9px;
+  padding: 11px 16px; cursor: pointer;
+}
+.act:hover { background: #6526e8; }
+.act:disabled { background: var(--gray-letter); cursor: default; }
+.act.alt { background: var(--panel); color: var(--violet); border: 1px solid var(--violet); }
+.act.alt:hover { background: var(--violet-soft); }
+
+.meter {
+  font: 500 13px/1.3 var(--ui); color: var(--fg-dim);
+  background: var(--panel-2); border-radius: 8px; padding: 9px 12px;
+}
+.meter b { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.toast { margin-top: 12px; font-size: 13.5px; color: var(--pink-deep); min-height: 1.3em; }
+
+.donebar {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--mint); color: var(--mint-deep);
+  font-size: 14px; font-weight: 500;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.donebar .act { background: var(--mint-deep); }
+.donebar .act:hover { background: #097a68; }
+
+/* ---------- reaction card ---------- */
+
+.rx h3 {
+  margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.rx .eq {
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.6;
+  background: var(--panel-2); border-radius: 8px; padding: 10px 12px;
+  margin: 10px 0; overflow-x: auto; white-space: nowrap;
+}
+.rx p { margin: 8px 0; font-size: 14px; }
+.rx .sub { color: var(--fg-dim); font-size: 13.5px; }
+.rx hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+}
+.chip.hyd { background: var(--mint); color: var(--mint-deep); }
+.chip.con { background: var(--violet-soft); color: var(--violet); }
+.chip.non { background: var(--pink-soft); color: var(--pink-deep); }
+.chip.en  { background: var(--orange-soft); color: var(--orange-deep); }
+.chip.plain { background: var(--panel-2); color: var(--fg-dim); }
+
+details.fine {
+  margin-top: 12px; font-size: 13.5px; color: var(--fg-dim);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px;
+}
+details.fine summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+details.fine p { margin: 8px 0 2px; }
+
+/* ---------- reaction log ---------- */
+
+.logtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.logtable td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.logtable tr:first-child td { border-top: 0; }
+.logtable .nm { font-weight: 600; white-space: nowrap; }
+.logtable .eqc { font-family: var(--mono); font-size: 12.5px; color: var(--fg-dim); }
+.logtable tr.off { opacity: .38; }
+.logtable tr.fresh .nm { color: var(--violet); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gray-letter); margin-right: 8px; }
+tr.on .dot { background: var(--mint-deep); }
+.logdone { margin: 12px 0 0; font-weight: 600; color: var(--violet); }
+@media (max-width: 820px) {
+  .logtable .eqc { display: none; }
+  .logtable .nm { white-space: normal; }
+  .logtable .chip { font-size: 10px; padding: 3px 7px; }
+}
+
+/* ---------- quiz ---------- */
+
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q:first-of-type { border-top: 0; }
+.q .qt { font-weight: 600; margin: 0 0 8px; }
+.q label { display: flex; gap: 9px; align-items: baseline; padding: 5px 0; cursor: pointer; font-size: 14px; }
+.q input[type="radio"] { accent-color: var(--violet); }
+.q .why { font-size: 13.5px; margin: 6px 0 0 24px; }
+.q.right .why { color: var(--mint-deep); }
+.q.wrong .why { color: var(--pink-deep); }
+.scoreband {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: var(--violet-soft); color: var(--violet); font-weight: 700;
+}
+
+/* ---------- error ladder ---------- */
+
+.ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.ladder .rung { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.ladder .bar { height: 14px; border-radius: 7px; background: var(--violet); opacity: .85; }
+.ladder .lb b { display: block; font-variant-numeric: tabular-nums; }
+.ladder .lb { color: var(--fg-dim); }
+
+/* ---------- stage 5 ---------- */
+
+.seqrows { font-family: var(--mono); font-size: 13px; line-height: 2; overflow-x: auto; white-space: nowrap; }
+.seqrows .tag { display: inline-block; width: 86px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--fg-dim); }
+.seqrows .mut { color: var(--violet); background: var(--violet-soft); border-radius: 3px; }
+.slider-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--violet); }
+.bignum { font-size: 26px; font-weight: 800; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.punch {
+  margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+  background: var(--violet-soft); border: 1px solid var(--violet);
+  font-size: 14px;
+}
+.punch b { color: var(--violet); }
+.punch a { color: var(--violet); font-weight: 700; }
+
+/* ---------- footer ---------- */
+
+.foot { color: var(--fg-dim); font-size: 12.5px; line-height: 1.7; }
+.foot .cur { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* ---------- svg bits ---------- */
+
+.bl { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.bl.dim { fill: var(--gray-letter); }
+.bl.new { fill: var(--violet); }
+.bl.bad { fill: var(--pink-deep); }
+.rail { stroke: var(--gray-letter); stroke-width: 3.5; fill: none; stroke-linecap: round; }
+.rail.new { stroke: var(--violet); }
+.hb { stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: 2.5 3.5; opacity: .75; }
+.hb.bad { stroke: var(--pink-deep); opacity: .9; }
+.lab { font-family: var(--ui); font-size: 11px; fill: var(--fg-dim); font-weight: 600; }
+.lab.mono { font-family: var(--mono); }
+.heli { fill: var(--violet); opacity: .92; }
+.helieye { fill: #fff; }
+.pickable { cursor: pointer; }
+.pickable:hover .bl { fill: var(--violet); }
+
+.floater {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--orange-deep);
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-26px); }
+}
+.pop { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out; }
+.floater { transform-box: fill-box; }
+@keyframes pop {
+  0% { transform: scale(.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* --- additions for Build the Protein --- */
+:root { --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
+.chip.vio { background: var(--violet-soft); color: var(--violet); }
+
+/* --- additions for Read the Molecule --- */
+.fml { font-family: var(--ui); font-weight: 600; white-space: nowrap; }
+.floater { font-family: var(--ui); }
+sub, sup { font-size: .72em; line-height: 0; }
+.rx a, .donebar a, .foot a, .punch a { color: var(--violet); font-weight: 600; }
+
+.seg.mini { margin-bottom: 12px; width: fit-content; max-width: 100%; }
+.seg.mini button { padding: 8px 12px; font-size: 12.5px; }
+.say { margin: 0 0 10px; font-size: 14.5px; }
+.say b { font-weight: 700; }
+
+/* molecules */
+.molsvg { margin: 0 auto; }
+.bench { touch-action: manipulation; }
+.mol .bd { stroke: var(--fg); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.mol .bd.soft { stroke: var(--gray-letter); stroke-width: 3; }
+.mol .bd.thin { stroke-width: 1.7; }
+.mol .bd.new, .mol .bd.pep { stroke: var(--violet); stroke-width: 3.6; }
+.mol .bd.dash { stroke: var(--gray-letter); stroke-dasharray: 3 5; }
+.mol .only-full, .mol .only-skel { transition: opacity .3s ease; }
+.mol.full .only-skel { opacity: 0; pointer-events: none; }
+.mol.skel .only-full { opacity: 0; pointer-events: none; }
+.ball { stroke: none; }
+.at-C { fill: var(--fg); }
+.at-H { fill: #fff; stroke: var(--gray-letter); stroke-width: 1.5; }
+.at-O { fill: var(--orange-deep); }
+.at-N { fill: var(--violet); }
+.at-Na { fill: var(--mint-deep); }
+.at-Cl { fill: var(--leaf); }
+.atl { font: 700 13px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.atl.dark { fill: var(--fg); }
+.atl.sm { font-size: 10px; }
+.atl.xs { font-size: 8px; }
+.atl.big { font-size: 16px; }
+.atl.huge { font-size: 24px; }
+.at.dim { opacity: .2; }
+.at.lit .ball { stroke: var(--violet); stroke-width: 3; }
+.at.sel .ball { stroke: var(--violet); stroke-width: 3.5; }
+.at { transition: opacity .2s ease; }
+.hit { fill: transparent; cursor: pointer; }
+.sk { font-family: var(--ui); font-weight: 700; fill: var(--fg); }
+.sk.sk-O { fill: var(--orange-deep); }
+.sk.sk-N { fill: var(--violet); }
+.sk.tiny { fill: var(--fg-dim); font-weight: 500; }
+.sk.react { fill: var(--pink-deep); }
+.skmask { fill: var(--panel); }
+.glowp { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.chg { font: 700 13px var(--ui); fill: var(--pink-deep); text-anchor: middle; pointer-events: none; }
+.chg.big { font-size: 20px; }
+.markring { fill: none; stroke: var(--violet); stroke-width: 2.6; stroke-dasharray: 5 4.5; transform-box: fill-box; transform-origin: center; animation: turn 9s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.edot { fill: var(--violet); }
+.edot.lone { fill: var(--gray-letter); }
+.pairhalo { fill: var(--violet-soft); }
+.pairhalo.strong { stroke: var(--violet); stroke-width: 1.2; }
+.bondhit { stroke: transparent; stroke-width: 24; cursor: pointer; }
+.fullring { fill: none; stroke: var(--mint-deep); stroke-width: 2.5; }
+.selring { fill: none; stroke: var(--violet); stroke-width: 2.5; stroke-dasharray: 4 4; }
+.pairg { transition: transform .5s ease; }
+.lab.pull { font-size: 13px; }
+.lab.qmark { font-size: 17px; fill: var(--violet); }
+.hbond { stroke: var(--pink-deep); stroke-width: 2.8; stroke-dasharray: 2 6; stroke-linecap: round; }
+.grp { font-family: var(--ui); font-weight: 800; fill: var(--fg); }
+.reactring { fill: none; stroke: var(--pink-deep); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.sidetag { stroke-width: 1.5; }
+.side-vio { fill: var(--violet-soft); stroke: var(--violet); }
+.side-mint { fill: var(--mint); stroke: var(--mint-deep); }
+.side-ora { fill: var(--orange-soft); stroke: var(--orange-deep); }
+.side-pnk { fill: var(--pink-soft); stroke: var(--pink-deep); }
+.sidetxt { font: 700 11px var(--ui); fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+
+/* stage 1 */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--fg-dim); justify-content: center; }
+.lg { display: inline-flex; align-items: center; }
+.lgdot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; flex: none; }
+.lgdot.at-C { background: var(--fg); }
+.lgdot.at-H { background: #fff; box-shadow: inset 0 0 0 1.5px var(--gray-letter); }
+.lgdot.at-O { background: var(--orange-deep); }
+.lgdot.at-N { background: var(--violet); }
+.lightrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 12px; }
+.lightlab { font-size: 12.5px; color: var(--fg-dim); font-weight: 600; }
+.lightbtn { font: 600 12.5px/1 var(--ui); color: var(--fg-dim); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; }
+.lightbtn[aria-pressed="true"] { border-color: var(--violet); color: var(--violet); background: var(--violet-soft); }
+.steppers { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-2); border-radius: 10px; padding: 6px 8px; }
+.stel { font: 800 17px var(--ui); width: 22px; text-align: center; }
+.stbtn { font: 700 18px/1 var(--ui); width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--violet); cursor: pointer; }
+.stbtn:disabled { color: var(--gray-letter); cursor: default; }
+.stn { font: 700 18px var(--ui); min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+.bigfml { font: 800 31px/1.3 var(--ui); text-align: center; margin-top: 14px; letter-spacing: .01em; }
+.bigfml.empty { color: var(--gray-letter); font-weight: 500; font-size: 17px; line-height: 39px; }
+.callouts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.callout { font-size: 13.5px; background: var(--violet-soft); border-radius: 8px; padding: 7px 12px; }
+.callout b { color: var(--violet); font-weight: 800; margin-right: 6px; }
+.bigeq { font: 800 clamp(17px, 3.6vw, 25px)/1.6 var(--ui); text-align: center; margin: 8px 0 2px; }
+.arrow { color: var(--fg-dim); margin: 0 4px; }
+.slot { display: inline-block; min-width: 1.6em; padding: 0 6px; border: 2px dashed var(--violet); border-radius: 8px; color: var(--violet); }
+.slot.ok { border-style: solid; background: var(--violet-soft); }
+.eqwords { text-align: center; color: var(--fg-dim); font-size: 13px; margin-bottom: 12px; }
+.ledger { border-collapse: collapse; margin: 14px auto 0; font-size: 14px; }
+.ledger th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); padding: 4px 12px; }
+.ledger td { padding: 6px 12px; border-top: 1px solid var(--line); text-align: center; }
+.ledger .num { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ledger .mk { font-weight: 700; width: 2em; }
+.ledger tr.bal .mk { color: var(--mint-deep); }
+.ledger tr.unbal .mk, .ledger tr.unbal .num + .num { color: var(--pink-deep); }
+
+/* answers */
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; justify-content: center; }
+.picks.col { flex-direction: column; align-items: stretch; }
+.picks.col .pick { text-align: left; }
+.pick { min-width: 54px; }
+.act.alt.pick:disabled { color: var(--fg-dim); border-color: var(--line); background: var(--panel); }
+.act.alt.pick.won:disabled { background: var(--mint); color: var(--mint-deep); border-color: var(--mint-deep); }
+
+/* stage 2 and 3 */
+.shells { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.shells .chip { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.covtable { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 2px; }
+.covtable th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); text-align: left; padding: 4px 6px 6px 0; }
+.covtable td { padding: 7px 6px 7px 0; border-top: 1px solid var(--line); }
+.covtable .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.covtable .big { font-weight: 800; color: var(--violet); font-size: 16px; }
+.covtable tr.off td { color: var(--gray-letter); }
+.covtable tr.on td { color: inherit; }
+.entable { font-size: 12.5px; }
+.iso { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.isocard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; min-width: 0; }
+.isocard.mine { border-color: var(--violet); background: var(--violet-soft); }
+.isoname { font-weight: 700; font-size: 14px; margin-top: 4px; display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.isofact { font-size: 12.5px; color: var(--fg-dim); margin-top: 2px; }
+@media (max-width: 460px) { .iso { grid-template-columns: 1fr; } }
+.rows { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; color: var(--fg-dim); }
+.rows li { padding: 6px 0; border-top: 1px solid var(--line); }
+.rows b { color: var(--fg); }
+
+/* stage 4 */
+.rules { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.rules li { margin: 4px 0; }
+.pathstrip { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; margin-bottom: 10px; }
+.pstep { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel-2); border-radius: 9px; padding: 6px 10px; font-size: 12px; color: var(--fg-dim); border: 1px solid transparent; }
+.pstep b { color: var(--fg); font-size: 12.5px; }
+.pstep.cur { border-color: var(--violet); background: var(--violet-soft); }
+.parrow { font: 700 12.5px var(--ui); color: var(--fg-dim); white-space: nowrap; }
+
+/* the deeper layer, quiz, sources */
+.deeper { margin-top: 16px; padding: 12px 14px 8px; border: 1px dashed var(--violet); border-radius: 10px; background: #FBF9FF; }
+.deeper h4 { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); }
+.rx .deeper p { margin: 8px 0; font-size: 13.5px; }
+.rx .deeper .eq { font-size: 12.5px; margin: 6px 0; }
+.qsplit { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); margin: 0 0 8px; }
+.srcs { margin-top: 10px; }
+.srcs summary { cursor: pointer; font-weight: 600; color: var(--violet); }
+.srcs ul { margin: 8px 0 0; padding-left: 18px; }
+.srcs li { margin: 4px 0; }
+
+.rx .eq .fml { font-weight: 700; }
+.shells + .say, .scenebtns + .say { margin-top: 14px; }
+.reactring + .reactring { stroke-dasharray: 2 4; }
+@media (max-width: 480px) {
+  .stepper { padding: 5px 6px; gap: 4px; }
+  .stbtn { width: 32px; height: 32px; }
+  .stn { min-width: 26px; }
+  .bigfml { font-size: 27px; }
+}
+.foot .chip { white-space: normal; }
+.hit:focus { outline: none; }
+.hit:focus-visible { outline: 2.5px solid var(--violet); outline-offset: 1px; }
+
+/* --- the step up from Meet the Molecule --- */
+.bridge { display: grid; gap: 6px; margin-top: 10px; }
+.br { display: grid; grid-template-columns: 172px 1fr; gap: 12px; align-items: baseline; padding: 9px 14px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
+.br i { font: 700 10.5px/1.5 var(--ui); letter-spacing: .09em; text-transform: uppercase; }
+.br.know { background: var(--panel-2); color: var(--fg-dim); }
+.br.new { background: var(--violet-soft); color: var(--fg); }
+.br.new i { color: var(--violet); }
+@media (max-width: 620px) { .br { grid-template-columns: 1fr; gap: 2px; } }
+.molpair { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.molpair svg { flex: 0 1 250px; min-width: 0; }
+.ladder { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0 12px; }
+.ladder th { text-align: left; font: 700 10.5px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); padding: 6px 10px 6px 0; }
+.ladder th + th { color: var(--violet); }
+.ladder td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+.ladder td:first-child { color: var(--fg-dim); width: 42%; }
+</style></head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Meridian Life Sciences &middot; electrons, skeletons &amp; chains</div>
+    <h1>Beyond the <span class="hi">Formula</span></h1>
+    <p class="lede">A formula such as <span class="fml">C<sub>6</sub>H<sub>12</sub>O<sub>6</sub></span> tells you which atoms are in a molecule,
+      and how many. It does not tell you how they are joined, where their electrons sit, or what happens
+      when molecules meet. This is the step after
+      <a href="https://meridian-one-jet.vercel.app/meetthemolecule.html" style="color:var(--violet);font-weight:600">Meet the Molecule</a>:
+      every stage starts from something you did there and takes it one level further, as far as the amino
+      acid your body turns into serotonin. New to all this? Do Meet the Molecule first.</p>
+    <div class="controls">
+      <div class="seg" id="segStages" aria-label="Stages"></div>
+      <div class="seg" id="segDepth" role="group" aria-label="Depth: core, or with the deeper layer" title="Core is the main path. Deeper adds a Go deeper layer to every stage and five more quiz questions."></div>
+      <button class="ghost" id="btnReset" type="button">Start over</button>
+    </div>
+    <p class="stagenote" id="stageNote"></p>
+  </header>
+
+  <main id="stageHost"></main>
+
+  <section class="card" id="logCard">
+    <h2>Big ideas collected <span class="count" id="logCount">0 / 7</span></h2>
+    <table class="logtable" id="logTable"></table>
+    <p class="logdone" id="logDone" hidden>Seven ideas &mdash; enough to read any formula in a biology book, to check a drawing against the one rule every atom obeys, and to see a protein or a starch grain as one small move made thousands of times.</p>
+  </section>
+
+  <footer class="foot">
+    <div class="cur">
+      <span class="chip vio">15&ndash;18 &middot; U8.K2 bonding</span>
+      <span class="chip vio">15&ndash;18 &middot; U8.K3 polarity &amp; hydrogen bonds</span>
+      <span class="chip vio">15&ndash;18 &middot; U1.K2 biomolecules</span>
+    </div>
+    Part of the <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15&ndash;18</a> &middot;
+    the step before: <a href="https://meridian-one-jet.vercel.app/meetthemolecule.html">Meet the Molecule</a> &middot;
+    the step after: <a href="https://meridian-one-jet.vercel.app/makebreak.html">Make and Break</a>
+    <details class="srcs">
+      <summary>Where the facts come from</summary>
+      <ul id="srcList"></ul>
+    </details>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+
+/* ---------------- helpers ---------------- */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SVGTAGS = new Set(['svg','g','path','line','circle','rect','text','polyline','polygon','tspan','ellipse']);
+const $ = s => document.querySelector(s);
+
+function h(tag, attrs = {}, ...kids) {
+  const el = SVGTAGS.has(tag) ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(9)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return el;
+}
+function fx(x, y, txt) {
+  const svg = $('#scene');
+  if (!svg) return;
+  const t = svgFml(x, y, txt, 13, { class: 'floater', 'text-anchor': 'middle' });
+  svg.append(t);
+  setTimeout(() => t.remove(), 1100);
+}
+
+/* Formulas are written plainly in the data ('C6H12O6', 'Na^+') and set here:
+   a number straight after a letter drops to a subscript, ^ lifts a charge. */
+function fm(s) {
+  return String(s)
+    .replace(/\^([+\-\u22120-9]+)/g, '<sup>$1</sup>')
+    .replace(/_n\b/g, '<sub><i>n</i></sub>')
+    .replace(/([A-Za-z\)])(\d+)/g, '$1<sub>$2</sub>');
+}
+/* Running text: anything in {braces} is a formula. */
+function T(s) {
+  return String(s).replace(/\{([^}]+)\}/g, (_, f) => '<span class="fml">' + fm(f) + '</span>');
+}
+function P(cls, s) { return h('p', { class: cls || null, html: T(s) }); }
+
+/* The same for text inside an SVG. */
+function fmParts(str) {
+  const parts = [];
+  let i = 0;
+  const isL = c => /[A-Za-z\)]/.test(c || '');
+  while (i < str.length) {
+    if (str[i] === '^') {
+      let j = i + 1;
+      while (j < str.length && /[+\-\u22120-9]/.test(str[j])) j++;
+      parts.push(['sup', str.slice(i + 1, j)]); i = j; continue;
+    }
+    if (/\d/.test(str[i]) && i > 0 && isL(str[i - 1])) {
+      let j = i;
+      while (j < str.length && /\d/.test(str[j])) j++;
+      parts.push(['sub', str.slice(i, j)]); i = j; continue;
+    }
+    let j = i + 1;
+    while (j < str.length && str[j] !== '^' && !(/\d/.test(str[j]) && isL(str[j - 1]))) j++;
+    parts.push(['n', str.slice(i, j)]); i = j;
+  }
+  return parts;
+}
+function svgFml(x, y, str, size, attrs = {}) {
+  const t = h('text', Object.assign({ x, y, style: `font-size:${size}px` }, attrs));
+  let cur = 0;
+  for (const [kind, txt] of fmParts(str)) {
+    const want = kind === 'sub' ? 0.24 * size : kind === 'sup' ? -0.36 * size : 0;
+    const ts = h('tspan', { dy: (want - cur).toFixed(2), style: kind === 'n' ? null : `font-size:${(size * 0.72).toFixed(1)}px` }, txt);
+    cur = want;
+    t.append(ts);
+  }
+  return t;
+}
+
+/* ---------------- drawing a molecule ----------------
+   One set of atoms, two ways of showing it. The svg group carries the class
+   `full` (every atom a ball) or `skel` (the chemist's skeleton: carbons and
+   their hydrogens gone, other atoms written out); the style sheet fades the
+   parts that belong to the other view. */
+
+function molBox(mol) {
+  const xs = mol.a.map(a => a[1]), ys = mol.a.map(a => a[2]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+/* one frame for several molecules, so that a picture does not jump when one replaces another */
+function frameOf(...mols) {
+  const bs = mols.map(molBox);
+  return { x0: Math.min(...bs.map(b => b.x0)), x1: Math.max(...bs.map(b => b.x1)), y0: Math.min(...bs.map(b => b.y0)), y1: Math.max(...bs.map(b => b.y1)) };
+}
+
+function drawMol(mol, o) {
+  const S = o.S, g = h('g', { class: 'mol ' + (o.mode || 'full') });
+  const pos = mol.a.map(a => [o.ox + a[1] * S, o.oy + a[2] * S]);
+  const el = i => mol.a[i][0];
+  const nbrs = mol.a.map(() => []);
+  for (const b of mol.b) { nbrs[b[0]].push(b[1]); nbrs[b[1]].push(b[0]); }
+  const hOf = i => nbrs[i].filter(j => el(j) === 'H').length;
+  const heavyN = i => nbrs[i].filter(j => el(j) !== 'H');
+  const dirTo = (i, j) => Math.atan2(pos[j][1] - pos[i][1], pos[j][0] - pos[i][0]);
+
+  /* highlighter strokes behind a group of atoms */
+  for (const gl of (o.glow || [])) {
+    const pts = gl.atoms.map(i => pos[i].map(v => v.toFixed(1)).join(','));
+    const w = ((gl.w || 0.72) * S).toFixed(1);
+    if (gl.fill) g.append(h('polygon', { points: pts.join(' '), class: 'glowp', style: `fill:${gl.color};stroke:${gl.color};stroke-width:${w}` }));
+    else g.append(h('polyline', { points: pts.concat(pts.length === 1 ? pts : []).join(' '), class: 'glowp', style: `stroke:${gl.color};stroke-width:${w}` }));
+  }
+
+  /* bonds */
+  for (const b of mol.b) {
+    const [i, j, ord, ring] = b;
+    const withH = el(i) === 'H' || el(j) === 'H';
+    const cls = 'bd' + (withH ? ' only-full' : '');
+    const [x1, y1] = pos[i], [x2, y2] = pos[j];
+    const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+    const L = (ax, ay, bx, by) => h('line', { x1: ax.toFixed(1), y1: ay.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), class: cls });
+    if (ord === 1) g.append(L(x1, y1, x2, y2));
+    else if (ord === 2 && ring) {
+      /* a ring's double bond: the second line sits inside the ring, a little shorter */
+      const c = mol.rings[ring], cx = o.ox + c[0] * S, cy = o.oy + c[1] * S;
+      const side = ((cx - x1) * nx + (cy - y1) * ny) > 0 ? 1 : -1, d = 0.13 * S, k = 0.15;
+      g.append(L(x1, y1, x2, y2));
+      g.append(L(x1 + (x2 - x1) * k + nx * d * side, y1 + (y2 - y1) * k + ny * d * side,
+                 x2 - (x2 - x1) * k + nx * d * side, y2 - (y2 - y1) * k + ny * d * side));
+    } else {
+      const d = (ord === 2 ? 0.065 : 0.11) * S;
+      for (let k = 0; k < ord; k++) {
+        const off = (k - (ord - 1) / 2) * 2 * d;
+        g.append(L(x1 + nx * off, y1 + ny * off, x2 + nx * off, y2 + ny * off));
+      }
+    }
+  }
+
+  /* skeleton: every atom that is not carbon or hydrogen, written with its hydrogens.
+     The letter sits exactly on the atom; its hydrogens go on the side away from the bond. */
+  const fs = Math.max(13, Math.round(0.33 * S)), half = fs * 0.4;
+  mol.a.forEach((a, i) => {
+    if (a[0] === 'C' || a[0] === 'H') return;
+    const [x, y] = pos[i], nH = hOf(i), hv = heavyN(i);
+    const cls = 'sk only-skel sk-' + a[0];
+    g.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (fs * 0.62).toFixed(1), class: 'skmask only-skel' }));
+    g.append(svgFml(x, y + fs * 0.35, a[0], fs, { class: cls, 'text-anchor': 'middle' }));
+    if (!nH) return;
+    const hs = 'H' + (nH > 1 ? nH : '');
+    if (hv.length === 1) {
+      const toRight = Math.cos(dirTo(i, hv[0])) > 0.25;     // the molecule is on the right: hydrogens go left
+      if (toRight) g.append(svgFml(x - half, y + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'end' }));
+      else g.append(svgFml(x + half, y + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'start' }));
+    } else {
+      const hi = nbrs[i].find(j => el(j) === 'H'), an = dirTo(i, hi);
+      g.append(svgFml(x + Math.cos(an) * fs * 0.95, y + Math.sin(an) * fs * 0.95 + fs * 0.35, hs, fs, { class: cls, 'text-anchor': 'middle' }));
+    }
+  });
+
+  /* all atoms: a ball and a letter each */
+  const rH = 0.2 * S, rX = 0.285 * S;
+  mol.a.forEach((a, i) => {
+    const [x, y] = pos[i], isH = a[0] === 'H';
+    const lit = o.lit ? (o.lit === a[0] ? ' lit' : ' dim') : '';
+    const sel = o.sel && o.sel.has(i) ? ' sel' : '';
+    const ag = h('g', { class: 'at only-full' + lit + sel, 'data-el': a[0], 'data-i': i });
+    ag.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (isH ? rH : rX).toFixed(1), class: 'ball at-' + a[0] }));
+    ag.append(h('text', { x: x.toFixed(1), y: y.toFixed(1), class: 'atl' + (isH ? ' dark' : ''),
+      style: `font-size:${((isH ? 0.2 : 0.26) * S).toFixed(1)}px` }, a[0]));
+    if (o.onAtom) {
+      ag.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (rX * 1.25).toFixed(1), class: 'hit',
+        role: 'button', tabindex: 0, 'aria-label': ELS[a[0]].name + ' atom',
+        onclick: () => o.onAtom(i),
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onAtom(i); } } }));
+    }
+    g.append(ag);
+  });
+
+  /* small charges next to atoms */
+  for (const [i, txt] of Object.entries(o.charges || {})) {
+    const [x, y] = pos[i], onH = el(i) === 'H';          // above a big atom, up and to the right of a hydrogen
+    g.append(h('text', { x: (x + (onH ? rX * 0.95 : 0)).toFixed(1), y: (y - rX * (onH ? 1.0 : 1.5)).toFixed(1), class: 'chg' }, txt));
+  }
+
+  /* a turning ring round the atom a question is about */
+  if (o.mark !== undefined && o.mark !== null) {
+    const [x, y] = pos[o.mark];
+    g.append(h('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (0.36 * S).toFixed(1), class: 'markring' }));
+  }
+  g._pos = pos;
+  return g;
+}
+
+/* The svg for one molecule, sized to it. */
+function molSvg(mol, o) {
+  const b = o.frame || molBox(mol), S = o.S, pad = o.pad || [26, 26, 26, 26];      // top right bottom left
+  const W = (b.x1 - b.x0) * S + pad[1] + pad[3], H = (b.y1 - b.y0) * S + pad[0] + pad[2];
+  const svg = h('svg', { viewBox: `0 0 ${Math.round(W)} ${Math.round(H)}`, id: o.id || 'scene', role: 'img',
+    'aria-label': o.label || mol.name, class: 'molsvg', style: `max-width:${Math.round(W * (o.grow || 1.25))}px` });
+  const g = drawMol(mol, Object.assign({}, o, { ox: pad[3] - b.x0 * S, oy: pad[0] - b.y0 * S }));
+  svg.append(g);
+  svg._g = g; svg._pos = g._pos; svg._W = W; svg._H = H;
+  return svg;
+}
+
+
+/* ================= data ================= */
+
+const SLUG = 'beyondtheformula';
+const SITE = 'https://meridian-one-jet.vercel.app/';
+
+const STAGE_META = [
+  { n: 1, label: 'Balance' },
+  { n: 2, label: 'Share' },
+  { n: 3, label: 'Pull' },
+  { n: 4, label: 'Skeleton' },
+  { n: 5, label: 'Chain' },
+  { n: 6, label: 'Quiz' },
+];
+
+const NOTES = {
+  1: 'Use formulas to keep the books of two reactions.',
+  2: 'Make five molecules by hand, electron by electron, and find the one rule behind the number of bonds.',
+  3: 'Referee three tugs-of-war over a pair of electrons, then find the bond between two different molecules.',
+  4: 'Learn the shorthand chemists draw in, read an amino acid in it, and follow it as two enzymes turn it into serotonin.',
+  5: 'Build a starch, a protein and a plastic, and compare the two ways of making the join.',
+  6: '<b>Quiz.</b> Six questions. Get them all and the trainer is marked on your Science Map.',
+  '6d': '<b>Quiz.</b> Eleven questions: six on the core, five that go deeper. Get them all and the trainer is marked on your Science Map.',
+};
+
+/* each stage starts from something done in Meet the Molecule: [what you know from there, what is new here, the stage of it there] */
+const BRIDGE = {
+  1: ['A formula is a parts list: letters name the atoms, small numbers count them.',
+      'A big number in front counts whole molecules. With both kinds of number you can check that a reaction loses no atom.', 'Read'],
+  2: ['Atoms hold hands: H has 1, O 2, N 3, C 4. Two joined hands are a covalent bond, a shared pair of electrons.',
+      'Where the hands come from: the electrons in an atom’s outer shell. And why one formula can be two different molecules.', 'Share'],
+  3: ['In water, oxygen pulls the shared electrons its way: a minus end, two plus ends, and weak bonds between molecules.',
+      'Every bond is a tug-of-war. Measure the pull, and three kinds of bond come out of it: non-polar, polar and ionic.', 'Stick'],
+  4: ['A molecule can be drawn as balls and lines, with a ball for every atom.',
+      'Big molecules are drawn as skeletons: the carbons and their hydrogens are left out, and you count them back.', ''],
+  5: ['Blocks join into a chain, and at every join an H and an OH leave as water.',
+      'The real molecules behind the blocks, the same join in a protein, and a second way to build a chain, in which nothing leaves.', 'Chain'],
+};
+
+const LOG = [
+  { id: 'parts',    name: 'Small numbers and big numbers',        note: 'A small number counts atoms inside one molecule, a big number in front counts whole molecules. In a reaction no atom is lost.' },
+  { id: 'share',    name: 'A covalent bond is a shared pair',     note: 'Two atoms each put one electron between them. Hydrogen makes 1 bond, oxygen 2, nitrogen 3, carbon 4.' },
+  { id: 'isomer',   name: 'Same parts, different molecule',       note: '{C2H6O} is ethanol and it is dimethyl ether. A formula does not say who is joined to whom.' },
+  { id: 'pull',     name: 'Sharing is not always equal',          note: 'Equal pull: non-polar. Unequal: polar, with a δ+ and a δ− end. One atom takes all: ions.' },
+  { id: 'skeleton', name: 'Every corner is a carbon',             note: 'A skeleton drawing hides carbons and their hydrogens. Carbon makes four bonds, so you can count them back.' },
+  { id: 'books',    name: 'A reaction keeps the books',           note: 'Tryptophan to serotonin: one O in, one {CO2} out. No atom is lost and none appears.' },
+  { id: 'chain',    name: 'A polymer is one move, repeated',      note: 'Open a double bond, or let two ends meet and release water — thousands of times.' },
+];
+
+/* own: electrons in the outer shell. shell: how many fill it. lone: unshared pairs once bonded.
+   pull / en: electronegativity on Pauling's scale (rounded for the picture, as tabulated for the table). */
+const ELS = {
+  H:  { name: 'hydrogen', val: 1, own: 1, shell: 2, lone: 0, pull: '2.2', en: '2.20', m: 1 },
+  C:  { name: 'carbon',   val: 4, own: 4, shell: 8, lone: 0, pull: '2.6', en: '2.55', m: 12 },
+  N:  { name: 'nitrogen', val: 3, own: 5, shell: 8, lone: 1, pull: '3.0', en: '3.04', m: 14 },
+  O:  { name: 'oxygen',   val: 2, own: 6, shell: 8, lone: 2, pull: '3.4', en: '3.44', m: 16 },
+  Na: { name: 'sodium',   pull: '0.9', en: '0.93' },
+  Cl: { name: 'chlorine', pull: '3.2', en: '3.16' },
+};
+
+function parseF(f) {
+  const out = {};
+  for (const m of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) out[m[1]] = (out[m[1]] || 0) + (m[2] ? Number(m[2]) : 1);
+  return out;
+}
+function writeF(c) {
+  const keys = Object.keys(c).filter(k => c[k] > 0);
+  const order = keys.includes('C') ? ['C', 'H'].filter(k => keys.includes(k)).concat(keys.filter(k => k !== 'C' && k !== 'H').sort()) : keys.sort();
+  return order.map(k => k + (c[k] > 1 ? c[k] : '')).join('');
+}
+function atomCount(f) { return Object.values(parseF(f)).reduce((a, b) => a + b, 0); }
+
+/* ---- stage 2: the bench ---- */
+const BENCH = [
+  { id: 'h2', goal: 'H2', atoms: [['H', -0.8, 0], ['H', 0.8, 0]],
+    say: 'Each hydrogen atom has <b>1</b> electron and room for <b>2</b>. Tap one atom, then the other, and make them share.',
+    won: 'One shared pair, counted by both atoms. Each hydrogen now has 2: full. This is {H2}, hydrogen gas.' },
+  { id: 'h2o', goal: 'H2O', atoms: [['O', 0, -0.45], ['H', -1.2, 0.55], ['H', 1.2, 0.55]],
+    say: 'Oxygen has <b>6</b> outer electrons and room for <b>8</b>. Join the atoms until every shell is full.',
+    won: 'Two bonds fill oxygen: 6 + 2 = 8. Its other four electrons stay in two pairs that are not shared. This is water.' },
+  { id: 'nh3', goal: 'NH3', atoms: [['N', 0, -0.65], ['H', -1.45, 0.35], ['H', 0, 0.95], ['H', 1.45, 0.35]],
+    say: 'Nitrogen has <b>5</b> outer electrons. How many hydrogens does it take to fill its shell?',
+    won: 'Three bonds: 5 + 3 = 8. This is ammonia, {NH3}. Take one hydrogen away and you have {–NH2}, the amino group of an amino acid.' },
+  { id: 'co2', goal: 'CO2', atoms: [['O', -1.75, 0], ['C', 0, 0], ['O', 1.75, 0]],
+    say: 'Carbon has <b>4</b> outer electrons and needs 4 more — from only two oxygens. Tap the same pair twice to share a second pair.',
+    won: 'Two <b>double bonds</b>, O=C=O: two shared pairs on each side. Carbon makes 4 bonds, each oxygen 2.' },
+  { id: 'c2h6o', goal: 'C2H6O', atoms: [['C', -1.55, 0.6], ['O', 0, -0.8], ['C', 1.55, 0.6]], tray: 6,
+    say: 'A bigger one: 2 carbons, 1 oxygen, 6 hydrogens. First join the three big atoms into one piece. Any way you like.',
+    say2: 'Now tap a big atom to hand it a hydrogen. Use all six, and fill every shell.' },
+];
+
+/* ---- stage 3: who pulls harder ---- */
+const TUGS = [
+  { id: 'hh', a: 'H', b: 'H', q: 'Two hydrogens share a pair. Where does the pair sit?',
+    opts: [['exactly in the middle', 0.5], ['closer to the left H', 0.3], ['taken away by one H', 0.8]], ans: 0,
+    no: ['', 'Both atoms pull with exactly the same strength, 2.2 against 2.2. Neither can win.', 'Both atoms pull with exactly the same strength, 2.2 against 2.2. Neither can win.'],
+    kind: 'non-polar covalent', row: 'H–H · equal pull · <b>non-polar</b> covalent bond',
+    won: 'Equal pull, equal sharing: a <b>non-polar</b> covalent bond. C–H is nearly the same story — 2.6 against 2.2 — close enough that chemists treat it as non-polar too.' },
+  { id: 'oh', a: 'O', b: 'H', q: 'Oxygen and hydrogen share a pair, as in water. Where does it sit?',
+    opts: [['exactly in the middle', 0.5], ['closer to the oxygen', 0.3], ['closer to the hydrogen', 0.7]], ans: 1,
+    no: ['The pulls are not equal: 3.4 against 2.2.', '', 'Look at the numbers: oxygen pulls with 3.4, hydrogen with only 2.2.'],
+    kind: 'polar covalent', row: 'O–H · unequal pull · <b>polar</b> covalent bond, δ− on O and δ+ on H',
+    won: 'Oxygen wins the tug-of-war without taking the pair away. Its end of the bond becomes slightly negative (δ−), the hydrogen end slightly positive (δ+). A <b>polar</b> covalent bond.' },
+  { id: 'nacl', a: 'Na', b: 'Cl', q: 'Sodium meets chlorine — table salt. Where do the electrons end up?',
+    opts: [['exactly in the middle', 0.5], ['a little closer to the chlorine', 0.68], ['taken completely by the chlorine', 0.8]], ans: 2,
+    no: ['The pulls are far from equal: 0.9 against 3.2.', 'Closer, yes — but look at the gap, 0.9 against 3.2. It is almost twice the gap between O and H. Chlorine does not just win; it takes everything.', ''],
+    kind: 'ionic', row: 'Na · Cl · electron handed over · <b>ionic</b> bond between {Na^+} and {Cl^−}',
+    won: 'Nothing is shared any more. Sodium has given an electron away and become {Na^+}; chlorine has taken it and become {Cl^−}. Opposite charges attract: an <b>ionic bond</b>. There is no {NaCl} molecule — a grain of salt is a stack of ions, each surrounded by its opposites.' },
+];
+
+/* ---- stage 4: hidden hydrogens on tryptophan, then the two steps to serotonin ---- */
+const HIDDEN = [
+  { tag: 'cb',  ans: 2, why: 'Two single lines touch it. 4 − 2 = <b>2</b> hidden hydrogens: this corner is a {CH2}.' },
+  { tag: 'ca',  ans: 1, why: 'Three single lines: to the chain, to the N, and to the acid group. 4 − 3 = <b>1</b>.' },
+  { tag: 'c6',  ans: 1, why: 'A single line and a double line: 1 + 2 = 3 bonds. 4 − 3 = <b>1</b>.' },
+  { tag: 'c3a', ans: 0, why: 'Two single lines and a double one: 1 + 1 + 2 = 4. Nothing is hidden. This carbon carries <b>no</b> hydrogen at all.' },
+];
+const PATH = {
+  a: { opts: ['C11H13N2O3', 'C11H12N2O3', 'C11H11N2O3', 'C11H12N2O2'], ans: 1,
+       no: ['An O–H arrived, but one H left the ring to make room for it: the count stays at 12.', '',
+            'One H left the ring — and another arrived with the oxygen. Still 12.', 'That is tryptophan itself. One oxygen atom has been added.'] },
+  b: { opts: ['C10H12N2O3', 'C11H12N2O', 'C10H12N2O', 'C10H10N2O'], ans: 2,
+       no: ['{CO2} takes two oxygens with it: 3 − 2 = 1.', '{CO2} takes one carbon with it: 11 − 1 = 10.', '',
+            'There is no hydrogen in {CO2}, so no hydrogen leaves: still 12.'] },
+};
+
+/* ---- stage 5: three chains ---- */
+const CHAINS = {
+  sugar: { tab: 'sugar → starch', unit: 'glucose', max: 4,
+    q: 'Two glucose molecules, {C6H12O6} each, are now one. What is its formula?',
+    opts: ['C12H24O12', 'C12H22O11', 'C12H20O10', 'C6H12O6'], ans: 1,
+    no: ['That would be two glucose with nothing lost. Look at what floated away when they joined.', '',
+         'One water left, not two: only one link was made.', 'The pair has twice the carbons of a single glucose.'] },
+  protein: { tab: 'amino acids → protein', unit: 'amino acid', max: 4,
+    q: 'Which two groups met to make the link?',
+    opts: ['two amino groups', 'two acid groups', 'the acid group of one and the amino group of the next', 'the side chains'], ans: 2,
+    no: ['Look at the picture: an O–H left one molecule and an H left the other. Only an acid group has an O–H to give.',
+         'An acid group met something else — the group at the other end of its neighbour.', '',
+         'The side chains (the round tags) are not touched. The link is made along the backbone.'] },
+  plastic: { tab: 'ethene → polyethylene', unit: 'ethene', max: 4,
+    q: 'What left the molecules when they joined?',
+    opts: ['a water molecule at every link', 'hydrogen gas', 'carbon dioxide', 'nothing — every atom is still there'], ans: 3,
+    no: ['Count the atoms before and after: nothing was squeezed out this time.', 'Every hydrogen is still on its carbon.',
+         'There is no oxygen anywhere in these molecules.', ''] },
+};
+
+/* ---- quiz ---- */
+const QUIZ = [
+  { q: 'How many oxygen atoms are there in {3 CO2}?',
+    opts: ['2', '3', '5', '6'], a: 3,
+    why: 'Each molecule holds 2 oxygens (the small number), and there are 3 molecules (the big number): 3 × 2 = 6.' },
+  { q: 'What is a covalent bond?',
+    opts: ['One atom handing an electron over to another', 'Two atoms sharing a pair of electrons', 'A weak pull between two separate molecules', 'Two atoms sharing a nucleus'], a: 1,
+    why: 'Each atom puts one electron between the two, and both get to count the pair. A handed-over electron makes ions; a pull between molecules is a hydrogen bond.' },
+  { q: 'Which of these drawings is impossible?',
+    opts: ['H–O–H', 'O=C=O', 'H–H–O', 'H–O–O–H'], a: 2,
+    why: 'The hydrogen in the middle of H–H–O would need two bonds, and hydrogen makes one. The other three obey the rule: H 1, O 2, C 4.' },
+  { q: 'In water, where do the electrons shared between O and H sit?',
+    opts: ['Closer to the oxygen: O is slightly negative, H slightly positive', 'Exactly in the middle', 'Closer to the hydrogen', 'Entirely on the oxygen, which becomes an ion'], a: 0,
+    why: 'Oxygen pulls harder (3.4 against 2.2), but not hard enough to take the pair away. The bond is polar: δ− on O, δ+ on H.' },
+  { q: 'In a skeleton drawing, two lines meet at a corner and no letter is written there. What is at that corner?',
+    opts: ['Nothing — the line simply bends', 'An oxygen atom', 'A carbon atom with two hydrogens that are not drawn', 'A carbon atom with no hydrogens'], a: 2,
+    why: 'Every unlabelled corner is a carbon. Two lines are two bonds; carbon makes four; the missing two are hydrogens. A {CH2}.' },
+  { q: 'Glucose molecules join into starch. What happens at every new link?',
+    opts: ['A double bond opens and nothing leaves', 'One water molecule is released', 'One {CO2} is released', 'An electron is handed over'], a: 1,
+    why: 'An O–H from one glucose and an H from the next leave together as {H2O}: condensation. A double bond opening with nothing lost is how polyethylene grows.' },
+];
+const QUIZ_DEEP = [
+  { q: 'What is the molar mass of glucose, {C6H12O6}? (C = 12, H = 1, O = 16)',
+    opts: ['24 g/mol', '96 g/mol', '180 g/mol', '342 g/mol'], a: 2,
+    why: '6 × 12 + 12 × 1 + 6 × 16 = 72 + 12 + 96 = 180. (24 is the number of atoms; 342 is the pair of glucoses you made in Stage 5.)' },
+  { q: 'Salt water conducts electricity. Sugar water does not. Why?',
+    opts: ['Salt is ionic and splits into charged {Na^+} and {Cl^−} in water; glucose molecules stay whole and uncharged',
+           'Glucose molecules are too large to move through water', 'Salt forms hydrogen bonds with water and sugar does not', 'Sugar has no electrons to share'], a: 0,
+    why: 'A current needs charges that can move. An ionic solid falls apart into ions; a covalent molecule dissolves in one piece. (Glucose makes plenty of hydrogen bonds — that is why it dissolves.)' },
+  { q: 'Tryptophan is {C11H12N2O2}. Serotonin is {C10H12N2O}. What happened on the way?',
+    opts: ['One {H2O} was lost', 'One {CO2} was lost and nothing else changed', 'An amino group was added', 'One O was added, then one {CO2} was lost'], a: 3,
+    why: 'Hydroxylation adds an oxygen: {C11H12N2O3}. Decarboxylation removes one carbon and two oxygens: {C10H12N2O}. Losing {CO2} alone would leave no oxygen at all.' },
+  { q: 'Starch and cellulose are both chains of glucose. What is different?',
+    opts: ['Cellulose is built from a different sugar', 'The geometry of the link between the units: α in starch, β in cellulose', 'Starch is held together by peptide bonds', 'Cellulose is held together by ionic bonds'], a: 1,
+    why: 'Same monomer, same condensation, a different direction for the bond at carbon 1. Your enzymes fit the α link and not the β one.' },
+  { q: 'Ethene → polyethylene, and glucose → starch. Which pair of names fits, in that order?',
+    opts: ['condensation, then addition', 'hydrolysis, then condensation', 'addition, then condensation', 'addition, then hydrolysis'], a: 2,
+    why: 'Addition: a double bond opens and every atom stays. Condensation: two groups meet and a small molecule — here water — leaves. Hydrolysis is condensation run backwards.' },
+];
+
+const SOURCES = [
+  ['Formulas and molar masses', 'PubChem: water CID 962, carbon dioxide 280, ethanol 702, dimethyl ether 8254, α-D-glucose 79025, maltose 439186, L-tryptophan 6305, 5-hydroxy-L-tryptophan 439280, serotonin 5202, ethene 6325', 'https://pubchem.ncbi.nlm.nih.gov/'],
+  ['Pull on shared electrons', 'Pauling electronegativities (LibreTexts reference table A2): H 2.20, C 2.55, N 3.04, O 3.44, Na 0.93, Cl 3.16', 'https://chem.libretexts.org/Ancillary_Materials/Reference/Reference_Tables/Atomic_and_Molecular_Properties/A2%3A_Electronegativity_Values'],
+  ['Bond types and the 0.4 / 1.8 rule of thumb', 'OpenStax, Chemistry 2e, chapter 7', 'https://openstax.org/books/chemistry-2e/pages/7-summary'],
+  ['Bond strengths; condensation builds every polymer of the cell', 'Alberts et al., Molecular Biology of the Cell, chapter 2, table of covalent and non-covalent bonds (figures as in the 7th edition, Table 2–1; the link opens the 4th edition, which is free to read)', 'https://www.ncbi.nlm.nih.gov/books/NBK26883/'],
+  ['Tryptophan to serotonin, the two enzymes', 'StatPearls: Biochemistry, Serotonin', 'https://www.ncbi.nlm.nih.gov/books/NBK545168/'],
+  ['More than 90% of the body’s serotonin is made in the gut', 'Yano et al., Cell 2015; 161: 264–276', 'https://doi.org/10.1016/j.cell.2015.02.047'],
+  ['Ring forms of glucose; α and β links in starch and cellulose', 'OpenStax, Biology 2e, 3.2 Carbohydrates; OpenStax, Organic Chemistry, 25.5', 'https://openstax.org/books/biology-2e/pages/3-2-carbohydrates'],
+  ['Polyethylene by addition', 'OpenStax, Organic Chemistry, 8.10', 'https://openstax.org/books/organic-chemistry/pages/8-10-radical-additions-to-alkenes-chain-growth-polymers'],
+  ['Polyethylene from sugar cane, Triunfo, Brazil, since September 2010', 'Pesquisa FAPESP, “Beyond oil derivatives”', 'https://revistapesquisa.fapesp.br/en/beyond-oil-derivatives/'],
+  ['Boiling points of the two {C2H6O} molecules', 'LibreTexts, Physical Properties of Ethers: ethanol 78 °C, dimethyl ether −25 °C', 'https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Supplemental_Modules_(Organic_Chemistry)/Ethers/Properties_of_Ethers/Physical_Properties_of_Ether'],
+];
+
+const MOL = {"water":{"name":"water","f":"H2O","cid":962,"a":[["O",0,0],["H",-0.749,0.585,0],["H",0.749,0.585,0]],"b":[[0,1,1],[0,2,1]],"rings":{},"tags":{}},"co2":{"name":"carbon dioxide","f":"CO2","cid":280,"a":[["C",0,0],["O",-1.2,0],["O",1.2,0]],"b":[[0,1,2],[0,2,2]],"rings":{},"tags":{}},"ethanol":{"name":"ethanol","f":"C2H6O","cid":702,"a":[["C",0,0],["C",1,0],["O",2,0],["H",0.0,0.92,0],["H",-0.92,0.0,0],["H",0.0,-0.92,0],["H",1.0,-0.92,1],["H",1.0,0.92,1],["H",2.92,-0.0,2]],"b":[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1]],"rings":{},"tags":{"c1":0,"c2":1,"o":2,"ho":8}},"ethanolZ":{"name":"ethanol","f":"C2H6O","cid":702,"a":[["C",0,0],["C",0.866,-0.5],["O",1.732,0.0],["H",-0.658,0.38,0],["H",0.197,0.734,0],["H",-0.537,-0.537,0],["H",0.378,-1.082,1],["H",1.355,-1.082,1],["H",2.39,0.38,2]],"b":[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1]],"rings":{},"tags":{}},"dme":{"name":"dimethyl ether","f":"C2H6O","cid":8254,"a":[["C",0,0],["O",1,0],["C",2,0],["H",0.0,0.92,0],["H",-0.92,0.0,0],["H",0.0,-0.92,0],["H",2.0,-0.92,2],["H",2.92,-0.0,2],["H",2.0,0.92,2]],"b":[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[2,6,1],[2,7,1],[2,8,1]],"rings":{},"tags":{}},"ethwater":{"name":"ethanol and water","f":"C2H8O2","cid":0,"a":[["C",0,0],["C",1,0],["O",2,0],["O",4.5,0],["H",0.0,0.92,0],["H",-0.92,0.0,0],["H",0.0,-0.92,0],["H",1.0,-0.92,1],["H",1.0,0.92,1],["H",2.92,-0.0,2],["H",5.184,-0.616,3],["H",5.184,0.616,3]],"b":[[0,1,1],[1,2,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1],[2,9,1],[3,10,1],[3,11,1]],"rings":{},"tags":{"eo":2,"wo":3,"eh":9,"wh1":10,"wh2":11}},"glucose":{"name":"glucose","f":"C6H12O6","cid":79025,"a":[["C",1.0,0.0],["C",0.5,0.866],["C",-0.5,0.866],["C",-1.0,0.0],["C",-0.5,-0.866],["O",0.5,-0.866],["O",2.0,0.0],["O",1.0,1.732],["O",-1.0,1.732],["O",-2.0,0.0],["C",-1.0,-1.732],["O",-2.0,-1.732],["H",1.37,-0.641,0],["H",1.24,0.866,1],["H",-0.13,1.507,2],["H",-1.37,0.641,3],["H",-1.24,-0.866,4],["H",2.74,0.0,6],["H",1.37,2.373,7],["H",-1.37,2.373,8],["H",-2.74,0.0,9],["H",-1.128,-2.461,10],["H",-0.305,-1.985,10],["H",-2.74,-1.732,11]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[3,9,1],[4,10,1],[10,11,1],[0,12,1],[1,13,1],[2,14,1],[3,15,1],[4,16,1],[6,17,1],[7,18,1],[8,19,1],[9,20,1],[10,21,1],[10,22,1],[11,23,1]],"rings":{"g":[0,0]},"tags":{"c1":0,"c2":1,"c3":2,"c4":3,"c5":4,"o5":5,"o1":6,"o2":7,"o3":8,"o4":9,"c6":10,"o6":11}},"trp":{"name":"tryptophan","f":"C11H12N2O2","cid":6305,"a":[["C",0.866,-0.5],["C",0.0,-1.0],["C",-0.866,-0.5],["C",-0.866,0.5],["C",0.0,1.0],["C",0.866,0.5],["C",1.817,-0.809],["C",2.405,0],["N",1.817,0.809],["C",2.126,-1.76],["C",3.104,-1.968],["N",3.773,-1.225],["C",3.413,-2.919],["O",2.744,-3.662],["O",4.391,-3.127],["H",-0.0,-1.76,1],["H",-1.524,-0.88,2],["H",-1.524,0.88,3],["H",0.0,1.76,4],["H",3.165,-0.0,7],["H",2.052,1.532,8],["H",1.373,-1.866,9],["H",2.1,-2.52,9],["H",3.848,-2.126,10],["H",4.517,-1.383,11],["H",3.539,-0.502,11],["H",5.135,-3.285,14]],"b":[[0,1,1,"b"],[1,2,2,"b"],[2,3,1,"b"],[3,4,2,"b"],[4,5,1,"b"],[5,0,2,"b"],[0,6,1,"p"],[6,7,2,"p"],[7,8,1,"p"],[8,5,1,"p"],[6,9,1],[9,10,1],[10,11,1],[10,12,1],[12,13,2],[12,14,1],[1,15,1],[2,16,1],[3,17,1],[4,18,1],[7,19,1],[8,20,1],[9,21,1],[9,22,1],[10,23,1],[11,24,1],[11,25,1],[14,26,1]],"rings":{"b":[0,0],"p":[1.554,0]},"tags":{"c3a":0,"c4":1,"c5":2,"c6":3,"c7":4,"c7a":5,"c3":6,"c2":7,"n1":8,"cb":9,"ca":10,"n":11,"cc":12,"od":13,"oh":14}},"htp":{"name":"5-HTP","f":"C11H12N2O3","cid":439280,"a":[["C",0.866,-0.5],["C",0.0,-1.0],["C",-0.866,-0.5],["C",-0.866,0.5],["C",0.0,1.0],["C",0.866,0.5],["C",1.817,-0.809],["C",2.405,0],["N",1.817,0.809],["C",2.126,-1.76],["C",3.104,-1.968],["N",3.773,-1.225],["C",3.413,-2.919],["O",2.744,-3.662],["O",4.391,-3.127],["O",-1.732,-1.0],["H",-0.0,-1.76,1],["H",-1.524,0.88,3],["H",0.0,1.76,4],["H",3.165,-0.0,7],["H",2.052,1.532,8],["H",1.373,-1.866,9],["H",2.1,-2.52,9],["H",3.848,-2.126,10],["H",4.517,-1.383,11],["H",3.539,-0.502,11],["H",5.135,-3.285,14],["H",-2.39,-1.38,15]],"b":[[0,1,1,"b"],[1,2,2,"b"],[2,3,1,"b"],[3,4,2,"b"],[4,5,1,"b"],[5,0,2,"b"],[0,6,1,"p"],[6,7,2,"p"],[7,8,1,"p"],[8,5,1,"p"],[6,9,1],[9,10,1],[10,11,1],[10,12,1],[12,13,2],[12,14,1],[2,15,1],[1,16,1],[3,17,1],[4,18,1],[7,19,1],[8,20,1],[9,21,1],[9,22,1],[10,23,1],[11,24,1],[11,25,1],[14,26,1],[15,27,1]],"rings":{"b":[0,0],"p":[1.554,0]},"tags":{"c3a":0,"c4":1,"c5":2,"c6":3,"c7":4,"c7a":5,"c3":6,"c2":7,"n1":8,"cb":9,"ca":10,"n":11,"cc":12,"od":13,"oh":14,"o5":15}},"ser":{"name":"serotonin","f":"C10H12N2O","cid":5202,"a":[["C",0.866,-0.5],["C",0.0,-1.0],["C",-0.866,-0.5],["C",-0.866,0.5],["C",0.0,1.0],["C",0.866,0.5],["C",1.817,-0.809],["C",2.405,0],["N",1.817,0.809],["C",2.126,-1.76],["C",3.104,-1.968],["N",3.773,-1.225],["O",-1.732,-1.0],["H",-0.0,-1.76,1],["H",-1.524,0.88,3],["H",0.0,1.76,4],["H",3.165,-0.0,7],["H",2.052,1.532,8],["H",1.373,-1.866,9],["H",2.1,-2.52,9],["H",2.82,-2.673,10],["H",3.749,-2.371,10],["H",4.517,-1.383,11],["H",3.539,-0.502,11],["H",-2.39,-1.38,12]],"b":[[0,1,1,"b"],[1,2,2,"b"],[2,3,1,"b"],[3,4,2,"b"],[4,5,1,"b"],[5,0,2,"b"],[0,6,1,"p"],[6,7,2,"p"],[7,8,1,"p"],[8,5,1,"p"],[6,9,1],[9,10,1],[10,11,1],[2,12,1],[1,13,1],[3,14,1],[4,15,1],[7,16,1],[8,17,1],[9,18,1],[9,19,1],[10,20,1],[10,21,1],[11,22,1],[11,23,1],[12,24,1]],"rings":{"b":[0,0],"p":[1.554,0]},"tags":{"c3a":0,"c4":1,"c5":2,"c6":3,"c7":4,"c7a":5,"c3":6,"c2":7,"n1":8,"cb":9,"ca":10,"n":11,"o5":12}},"ethene":{"name":"ethene","f":"C2H4","cid":6325,"a":[["C",-0.6,0],["C",0.6,0],["H",-1.0,0.693,0],["H",-1.0,-0.693,0],["H",1.0,-0.693,1],["H",1.0,0.693,1]],"b":[[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]],"rings":{},"tags":{}}};
+
+
+/* ================= state ================= */
+
+function freshState() {
+  return {
+    stage: 1,
+    done: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false },
+    logged: new Set(),
+    s1: { step: 0, ok: {}, k: null, msg: '' },
+    s2: { task: 0, bonds: {}, sel: null, phase: 'join', hs: [], ok: {}, built: null, msg: '' },
+    s3: { i: 0, pick: null, ok: {}, sel: null, found: null, msg: '' },
+    s4: { step: 0, view: 'full', hq: 0, right: null, msg: '' },
+    s5: { tab: 'sugar', n: { sugar: 1, protein: 1, plastic: 1 }, ok: {}, msg: '' },
+    s6: { ans: {}, checked: false },
+  };
+}
+let S = freshState();
+
+/* Depth is a setting, not progress: Start over leaves it alone. `#deeper` in the
+   address switches it on. */
+let DEEP = false;
+try { DEEP = localStorage.getItem('btf-depth') === 'deeper'; } catch (e) {}
+if (/^#deeper\b/.test(location.hash)) DEEP = true;
+if (/^#core\b/.test(location.hash)) DEEP = false;
+function setDeep(v) {
+  DEEP = v;
+  try { localStorage.setItem('btf-depth', v ? 'deeper' : 'core'); } catch (e) {}
+  if (S.stage === 6) S.s6 = { ans: {}, checked: false };      // the quiz changes length
+  render();
+}
+
+function logIdea(id) { S.logged.add(id); }
+
+/* small builders used by every stage */
+function deeper(...kids) {
+  if (!DEEP) return null;
+  return h('div', { class: 'deeper' }, h('h4', {}, 'Go deeper'), ...kids);
+}
+function eq(s) { return h('div', { class: 'eq', html: T(s) }); }
+function chips(...list) { return h('div', { class: 'chips' }, ...list.map(([t, c]) => h('span', { class: 'chip ' + c }, t))); }
+function toast(msg, id) { return h('p', { class: 'toast', id: id || null, role: 'status', html: T(msg || '') }); }
+function donebar(text, label, fn) {
+  return h('div', { class: 'donebar' }, h('span', { html: T(text) }),
+    label ? h('button', { class: 'act', type: 'button', onclick: fn }, label) : null);
+}
+function miniSeg(items, cur, fn, label) {
+  return h('div', { class: 'seg mini', role: 'group', 'aria-label': label || null },
+    ...items.map(([id, text, tick]) => h('button', { type: 'button', 'aria-pressed': String(cur === id), onclick: () => fn(id) },
+      text, tick ? h('span', { class: 'tick' }, ' ✓') : null)));
+}
+/* a row of answer buttons; `right` is the index already answered correctly, if any */
+function picks(opts, right, fn, cls) {
+  return h('div', { class: 'picks' + (cls ? ' ' + cls : '') },
+    ...opts.map((o, i) => h('button', { class: 'act alt pick' + (right === i ? ' won' : ''), type: 'button',
+      disabled: right !== null && right !== undefined, onclick: () => fn(i), html: T(o) })));
+}
+
+
+/* ================= stage 1 : balance ================= */
+
+/* an equation with one number to find. left and right: [how many, formula]; '?' is the number asked for */
+const EQS = [
+  { id: 'burn', title: 'Burning methane', words: 'methane + oxygen → carbon dioxide + water',
+    left: [[1, 'CH4'], ['?', 'O2']], right: [[1, 'CO2'], [2, 'H2O']], ans: 2,
+    say: 'Methane, {CH4}, is the gas of a kitchen stove; you built it in Meet the Molecule. Pick the number of oxygen molecules that lets every atom be counted on both sides.',
+    done: 'One carbon, four hydrogens, four oxygens on each side: every atom accounted for.' },
+  { id: 'yeast', title: 'What yeast does with glucose', words: 'glucose → ethanol + carbon dioxide',
+    left: [[1, 'C6H12O6']], right: [['?', 'C2H6O'], [2, 'CO2']], ans: 2,
+    say: 'Pick the number of ethanol molecules that lets every atom be counted on both sides.',
+    done: 'Six carbons in, six out. Twelve hydrogens, six oxygens: every atom accounted for.' },
+];
+const S1 = ['big', 'burn', 'yeast'];
+
+/* the atoms on one side of an equation, with k in place of the number asked for */
+function eqSide(side, k) {
+  const out = {};
+  for (const [n, f] of side) {
+    const m = n === '?' ? k : n;
+    for (const [e, c] of Object.entries(parseF(f))) out[e] = (out[e] || 0) + m * c;
+  }
+  return out;
+}
+function eqHtml(t, k, ok) {
+  const term = ([n, f]) => (n === '?' ? `<span class="slot${ok ? ' ok' : ''}">${k === null ? '?' : k}</span> ` : (n > 1 ? n + ' ' : '')) + fm(f);
+  return t.left.map(term).join(' + ') + ' <span class="arrow">→</span> ' + t.right.map(term).join(' + ');
+}
+function s1Big(i) {
+  const st = S.s1;
+  if (i === 2) { st.ok.big = true; st.msg = ''; }
+  else st.msg = i === 0 ? 'That is one molecule. The big 2 in front says there are two of them.'
+                        : 'The small 6 counts the hydrogens in one molecule; the big 2 counts molecules. Multiply them.';
+  render();
+}
+function s1Pick(k) {
+  const st = S.s1, t = EQS.find(e => e.id === S1[st.step]);
+  st.k = k;
+  if (k === t.ans) {
+    st.ok[t.id] = true; st.msg = '';
+    if (t.id === 'yeast') { S.done[1] = true; logIdea('parts'); }
+  } else {
+    const a = eqSide(t.left, k), b = eqSide(t.right, k), e = ['C', 'H', 'O'].find(x => (a[x] || 0) !== (b[x] || 0));
+    const name = ELS[e].name[0].toUpperCase() + ELS[e].name.slice(1);
+    st.msg = a[e] > b[e] ? `${name}: ${a[e]} went in and only ${b[e]} came out. Atoms cannot vanish.`
+                         : `${name}: ${a[e]} went in and ${b[e]} came out. Atoms cannot appear from nowhere.`;
+  }
+  render();
+}
+function s1Next() {
+  S.s1.step++; S.s1.k = null; S.s1.msg = '';
+  render(); window.scrollTo({ top: 0 });
+}
+
+function legend(els) {
+  return h('div', { class: 'legend' }, ...els.map(e =>
+    h('span', { class: 'lg' }, h('span', { class: 'lgdot at-' + e }), e + ' ' + ELS[e].name)));
+}
+
+function renderStage1() {
+  const st = S.s1, key = S1[st.step];
+  const scene = h('div', { class: 'card scene' });
+  const rx = h('section', { class: 'card rx' });
+
+  if (key === 'big') {
+    const ok = !!st.ok.big;
+    scene.append(h('h2', {}, 'A big number in front ', h('span', { class: 'count' }, '1 / 3')));
+    scene.append(P('say', 'Two molecules of ethanol are written {2 C2H6O}. How many hydrogen atoms is that?'));
+    scene.append(h('div', { class: 'molpair' },
+      molSvg(MOL.ethanol, { S: 46, grow: 1.15, id: 'ethA' }),
+      molSvg(MOL.ethanol, { S: 46, grow: 1.15, id: 'ethB' })));
+    scene.append(h('div', { class: 'bigeq', id: 'bigEq', html: '2 ' + fm('C2H6O') }));
+    scene.append(legend(['C', 'H', 'O']));
+    scene.append(picks(['6', '8', '12'], ok ? 2 : null, s1Big));
+    if (!ok) scene.append(toast(st.msg));
+    else scene.append(donebar('2 × 6 = 12 hydrogen atoms.', 'Next →', s1Next));
+
+    rx.append(h('h3', {}, 'Small numbers and big numbers'));
+    rx.append(chips(['small number = atoms in one molecule', 'vio'], ['big number = molecules', 'plain']));
+    rx.append(P('', 'In Meet the Molecule you read a formula as a parts list: {C2H6O} is 2 carbons, 6 hydrogens and 1 oxygen.'));
+    rx.append(P('', 'A big number written in front of a formula counts <b>whole molecules</b>. It multiplies everything that comes after it.'));
+    if (ok) {
+      rx.append(h('hr'));
+      rx.append(eq('{2 C2H6O}  =  4 C + 12 H + 2 O'));
+      rx.append(P('sub', 'You need both kinds of number as soon as molecules react with each other.'));
+    }
+
+  } else {
+    const t = EQS.find(e => e.id === key), k = st.k, ok = !!st.ok[t.id];
+    const before = eqSide(t.left, k), after = eqSide(t.right, k), shown = k !== null;
+    scene.append(h('h2', {}, t.title + ' ', h('span', { class: 'count' }, key === 'burn' ? '2 / 3' : '3 / 3')));
+    scene.append(P('say', t.say));
+    scene.append(h('div', { class: 'bigeq', id: 'eqLine', html: eqHtml(t, k, ok) }));
+    scene.append(h('div', { class: 'eqwords' }, t.words));
+    scene.append(h('div', { class: 'picks' }, ...[1, 2, 3].map(n => h('button', {
+      class: 'act alt pick' + (ok && n === t.ans ? ' won' : ''), type: 'button', disabled: ok, onclick: () => s1Pick(n) }, String(n)))));
+    scene.append(h('table', { class: 'ledger', id: 'ledger' },
+      h('tr', {}, h('th', {}, 'atom'), h('th', {}, 'went in'), h('th', {}, 'came out'), h('th', {}, '')),
+      ...['C', 'H', 'O'].map(e => {
+        const a = shown ? before[e] || 0 : null, b = shown ? after[e] || 0 : null;
+        return h('tr', { class: shown ? (a === b ? 'bal' : 'unbal') : '' },
+          h('td', {}, h('span', { class: 'lgdot at-' + e }), e),
+          h('td', { class: 'num' }, shown ? String(a) : '·'),
+          h('td', { class: 'num' }, shown ? String(b) : '·'),
+          h('td', { class: 'mk' }, shown ? (a === b ? '✓' : '✗') : ''));
+      })));
+    if (!ok) scene.append(toast(st.msg));
+    else scene.append(key === 'burn' ? donebar(t.done, 'Next →', s1Next) : donebar(t.done, 'Next stage →', () => go(2)));
+
+    rx.append(h('h3', {}, 'No atom is lost, none is made'));
+    rx.append(P('', 'In a reaction the atoms are only rearranged into new molecules. So the same atoms must be found on both sides of the arrow.'));
+    rx.append(P('', key === 'burn'
+      ? 'A gas stove burns methane: methane and oxygen go in, carbon dioxide and water come out.'
+      : 'Yeast eats glucose and turns it into ethanol and carbon dioxide, the gas that makes bread dough rise.'));
+    if (ok && key === 'burn') {
+      rx.append(h('hr'));
+      rx.append(eq('{CH4}  +  {2 O2}  →  {CO2}  +  {2 H2O}'));
+      rx.append(P('', '<b>{2 O2}</b> is two whole molecules of oxygen: four oxygen atoms. Two of them end up in the {CO2}, two in the water.'));
+    }
+    if (ok && key === 'yeast') {
+      rx.append(h('hr'));
+      rx.append(eq('{C6H12O6}  →  {2 C2H6O}  +  {2 CO2}'));
+      rx.append(P('', '<b>{2 C2H6O}</b> means two whole ethanol molecules: 2 × 2 = 4 carbons, 2 × 6 = 12 hydrogens, 2 × 1 = 2 oxygens.'));
+      rx.append(h('div', { class: 'punch', html: T('<b>Small number:</b> atoms of one kind inside one molecule. <b>Big number:</b> how many molecules.') }));
+    }
+  }
+
+  const dp = deeper(
+    P('', '<b>Weigh a molecule by its formula.</b> On the scale where a hydrogen atom weighs about 1, carbon weighs 12, nitrogen 14 and oxygen 16. Add up the parts list:'),
+    eq('glucose {C6H12O6}:  6×12 + 12×1 + 6×16 = 180'),
+    eq('ethanol {C2H6O}:  2×12 + 6×1 + 16 = 46'),
+    P('', 'That number is the <b>molar mass</b>: 180 g of glucose holds one mole, 6.022 × 10<sup>23</sup> molecules. A mole of ethanol weighs only 46 g, and holds exactly as many.'),
+    P('', '<b>The order of the letters is a convention</b>: carbon first, hydrogen second, everything else in alphabetical order. So tryptophan is {C11H12N2O2}, never {N2O2C11H12}.'),
+    P('', '<b>One molecule, several formulas.</b> {C2H6O} is the molecular formula: what and how many. {C2H5OH} and {CH3CH2OH} are condensed formulas: the same atoms, grouped the way they are joined.'));
+  if (dp) rx.append(dp);
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+/* ================= stage 2 : share ================= */
+
+const BV = { W: 440, S: 62, cx: 220 };
+const BSIZE = { h2: [124, 62], h2o: [196, 96], nh3: [214, 100], co2: [136, 68], c2h6o: [286, 144] };   // viewBox height, y of the origin
+
+function bTask() { return BENCH[S.s2.task]; }
+function bKey(i, j) { return i < j ? i + '-' + j : j + '-' + i; }
+function bOrd(i, j) { return S.s2.bonds[bKey(i, j)] || 0; }
+function bSum(i) {
+  let n = S.s2.hs.filter(x => x.p === i).length;
+  for (const [k, v] of Object.entries(S.s2.bonds)) {
+    const [a, b] = k.split('-').map(Number);
+    if (a === i || b === i) n += v;
+  }
+  return n;
+}
+function bEl(i) { return ELS[bTask().atoms[i][0]]; }
+function bFree(i) { return bEl(i).val - bSum(i); }
+function bName(i) { const n = bEl(i).name; return n[0].toUpperCase() + n.slice(1); }
+function bConnected() {
+  const n = bTask().atoms.length, seen = new Set([0]), q = [0];
+  while (q.length) {
+    const a = q.pop();
+    for (let b = 0; b < n; b++) if (!seen.has(b) && bOrd(a, b)) { seen.add(b); q.push(b); }
+  }
+  return seen.size === n;
+}
+function bAllFull() { return bTask().atoms.every((a, i) => bFree(i) === 0); }
+
+function bReset() { Object.assign(S.s2, { bonds: {}, sel: null, phase: 'join', hs: [], built: null, msg: '' }); }
+
+function bTap(i) {
+  const st = S.s2, t = bTask();
+  if (st.ok[t.id]) return;
+  st.msg = '';
+  if (t.tray && st.phase === 'fill') { bGiveH(i); render(); return; }
+  if (st.sel === null) st.sel = i;
+  else if (st.sel === i) st.sel = null;
+  else { bJoin(st.sel, i); st.sel = null; }
+  render();
+}
+function bJoin(a, b) {
+  const st = S.s2, t = bTask();
+  const full = [a, b].find(i => bFree(i) <= 0);
+  if (full !== undefined) {
+    st.msg = t.atoms[full][0] === 'H'
+      ? 'Hydrogen is full with 2 electrons. It makes one bond, never two. (Tap a bond to undo it.)'
+      : `${bName(full)} already has a full shell. It has nothing left to share. (Tap a bond to undo it.)`;
+    return;
+  }
+  st.bonds[bKey(a, b)] = bOrd(a, b) + 1;
+  if (!t.tray && bAllFull() && bConnected()) bWin();
+}
+function bCut(key) {
+  const st = S.s2, t = bTask();
+  if (st.ok[t.id] || (t.tray && st.phase !== 'join')) return;
+  st.bonds[key]--;
+  if (st.bonds[key] <= 0) delete st.bonds[key];
+  st.sel = null; st.msg = '';
+  render();
+}
+function bWin() {
+  const st = S.s2, t = bTask();
+  st.ok[t.id] = true; st.sel = null; st.msg = '';
+  if (t.id === 'co2') logIdea('share');
+  if (t.id === 'c2h6o') logIdea('isomer');
+  if (BENCH.every(b => st.ok[b.id])) S.done[2] = true;
+}
+function bNext() { S.s2.task++; bReset(); render(); window.scrollTo({ top: 0 }); }
+
+/* the last task: join the three big atoms, then hand out six hydrogens */
+function bToFill() {
+  const st = S.s2;
+  if (!bConnected()) st.msg = 'Not one piece yet. Every big atom has to be joined to another one.';
+  else { st.phase = 'fill'; st.sel = null; st.msg = ''; }
+  render();
+}
+function bToJoin() { Object.assign(S.s2, { phase: 'join', hs: [], sel: null, msg: '' }); render(); }
+function bBestAngle(i, extra) {
+  const t = bTask(), x = t.atoms[i][1], y = t.atoms[i][2], used = (extra || []).slice();
+  t.atoms.forEach((a, j) => { if (j !== i) used.push(Math.atan2(a[2] - y, a[1] - x)); });
+  S.s2.hs.forEach(hh => { if (hh.p === i) used.push(hh.ang); });
+  let best = 0, bestD = -1;
+  for (let k = 0; k < 24; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 12;
+    const d = Math.min(...used.map(v => Math.abs(Math.atan2(Math.sin(a - v), Math.cos(a - v)))));
+    if (d > bestD + 1e-9) { bestD = d; best = a; }
+  }
+  return best;
+}
+function bGiveH(i) {
+  const st = S.s2, t = bTask();
+  if (bFree(i) <= 0) { st.msg = `${bName(i)} has a full shell. Give the hydrogen to an atom that still has room.`; return; }
+  if (st.hs.length >= t.tray) return;
+  st.hs.push({ p: i, ang: bBestAngle(i) });
+  const room = t.atoms.reduce((s, a, j) => s + bFree(j), 0);
+  if (st.hs.length === t.tray && room === 0) {
+    st.built = bOrd(0, 2) ? 'ethanol' : 'ether';
+    st.phase = 'done';
+    bWin();
+  } else if (room === 0) {
+    const left = t.tray - st.hs.length;
+    st.msg = `Every shell is full, and ${left} hydrogen${left > 1 ? 's are' : ' is'} still waiting. A double bond or a ring uses up places. Go back and join the big atoms with single bonds only.`;
+  }
+}
+function bTakeH(k) {
+  const st = S.s2;
+  if (st.phase !== 'fill') return;
+  st.hs.splice(k, 1); st.msg = '';
+  render();
+}
+
+/* Where an atom's unshared electrons are drawn.
+   A single electron leans toward an atom it could still share with (beside the bond, if they
+   already share one); with nobody left to reach for, it waits where the next hydrogen will go.
+   Unshared pairs then take the side away from all of that. */
+function bDots(i, pos) {
+  const st = S.s2, t = bTask(), e = bEl(i), [x, y] = pos[i];
+  const ad = (a, v) => Math.abs(Math.atan2(Math.sin(a - v), Math.cos(a - v)));
+  const used = [];
+  t.atoms.forEach((a, j) => { if (j !== i && bOrd(i, j)) used.push(Math.atan2(pos[j][1] - y, pos[j][0] - x)); });
+  st.hs.forEach(hh => { if (hh.p === i) used.push(hh.ang); });
+  const singles = [], targets = [];
+  if (!(t.tray && st.phase !== 'join')) {
+    t.atoms.forEach((a, j) => {
+      if (j !== i && bFree(j) > 0) targets.push({ d: Math.hypot(pos[j][0] - x, pos[j][1] - y), a: Math.atan2(pos[j][1] - y, pos[j][0] - x), n: 0, joined: bOrd(i, j) > 0 });
+    });
+    targets.sort((p, q) => p.d - q.d);
+  }
+  for (let k = 0; k < Math.max(0, bFree(i)); k++) {
+    let a;
+    const tg = targets.slice().sort((p, q) => p.n - q.n || p.d - q.d)[0];
+    if (tg) {
+      tg.n++;
+      if (!tg.joined && tg.n === 1) a = tg.a;
+      else {                                   // beside the bond or the first electron: one side, then the other
+        const lean = 0.72 * Math.ceil((tg.n - (tg.joined ? 0 : 1)) / 2), side = (tg.n - (tg.joined ? 0 : 1)) % 2 ? 1 : -1;
+        a = tg.a + lean * side;
+      }
+    } else a = bBestAngle(i, singles);
+    singles.push(a);
+  }
+  const out = singles.map(a => ({ a, pair: false }));
+  if (e.lone) {
+    const dom = used.concat(singles);
+    let sx = 0, sy = 0;
+    dom.forEach(v => { sx += Math.cos(v); sy += Math.sin(v); });
+    if (!dom.length) t.atoms.forEach((a, j) => { if (j !== i) { sx += pos[j][0] - x; sy += pos[j][1] - y; } });
+    const away = Math.hypot(sx, sy) > 1e-6 ? Math.atan2(-sy, -sx) : -Math.PI / 2;
+    const wide = dom.length < 2 || dom.every(v => ad(v, dom[0]) < 0.9);
+    const spread = e.lone === 1 ? 0 : (wide ? 1.05 : 0.62);
+    for (let k = 0; k < e.lone; k++) out.push({ a: away + (k ? spread : -spread), pair: true });
+  }
+  return out;
+}
+
+function benchSvg() {
+  const st = S.s2, t = bTask(), ok = !!st.ok[t.id];
+  const [vh, cy] = BSIZE[t.id];
+  const svg = h('svg', { viewBox: `0 0 ${BV.W} ${vh}`, id: 'scene', class: 'molsvg bench', style: 'max-width:560px',
+    role: 'img', 'aria-label': 'Atoms on a bench, with their outer electrons shown as dots' });
+  const pos = t.atoms.map(a => [BV.cx + a[1] * BV.S, cy + a[2] * BV.S]);
+  const hpos = st.hs.map(hh => [pos[hh.p][0] + Math.cos(hh.ang) * BV.S * 0.98, pos[hh.p][1] + Math.sin(hh.ang) * BV.S * 0.98]);
+  const g = h('g', { class: 'mol full' });
+  svg.append(g);
+
+  const bondBetween = (p, q, ord, key) => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / len, uy = (q[1] - p[1]) / len, nx = -uy, ny = ux;
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    for (let k = 0; k < ord; k++) {
+      const off = (k - (ord - 1) / 2) * 13;
+      g.append(h('line', { x1: p[0] + nx * off, y1: p[1] + ny * off, x2: q[0] + nx * off, y2: q[1] + ny * off, class: 'bd soft' }));
+      g.append(h('ellipse', { cx: mx + nx * off, cy: my + ny * off, rx: 11, ry: 5.5, class: 'pairhalo',
+        transform: `rotate(${(Math.atan2(uy, ux) * 180 / Math.PI).toFixed(1)} ${(mx + nx * off).toFixed(1)} ${(my + ny * off).toFixed(1)})` }));
+      for (const s of [-1, 1]) g.append(h('circle', { cx: mx + nx * off + ux * 4.6 * s, cy: my + ny * off + uy * 4.6 * s, r: 3.1, class: 'edot' }));
+    }
+    if (key) g.append(h('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'bondhit',
+      role: 'button', tabindex: 0, 'aria-label': 'bond: tap to undo', onclick: () => bCut(key),
+      onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); bCut(key); } } }));
+  };
+  const editable = !ok && !(t.tray && st.phase !== 'join');
+  for (const [key, ord] of Object.entries(st.bonds)) {
+    const [a, b] = key.split('-').map(Number);
+    bondBetween(pos[a], pos[b], ord, editable ? key : null);
+  }
+  st.hs.forEach((hh, k) => bondBetween(pos[hh.p], hpos[k], 1, null));
+
+  t.atoms.forEach((a, i) => {
+    const [x, y] = pos[i], isH = a[0] === 'H', r = isH ? 15 : 20, full = bFree(i) === 0;
+    for (const d of bDots(i, pos)) {
+      const dx = Math.cos(d.a), dy = Math.sin(d.a), R = r + 9.5;
+      if (!d.pair) g.append(h('circle', { cx: x + dx * R, cy: y + dy * R, r: 3.4, class: 'edot' }));
+      else for (const s of [-1, 1]) g.append(h('circle', { cx: x + dx * R - dy * 4.4 * s, cy: y + dy * R + dx * 4.4 * s, r: 3.1, class: 'edot lone' }));
+    }
+    const ag = h('g', { class: 'at' + (st.sel === i ? ' sel' : ''), 'data-el': a[0], 'data-i': i });
+    if (full) ag.append(h('circle', { cx: x, cy: y, r: r + 4, class: 'fullring' }));
+    if (st.sel === i) ag.append(h('circle', { cx: x, cy: y, r: r + 6.5, class: 'selring' }));
+    ag.append(h('circle', { cx: x, cy: y, r, class: 'ball at-' + a[0] }));
+    ag.append(h('text', { x, y, class: 'atl big' + (isH ? ' dark' : '') }, a[0]));
+    if (!ok && st.phase !== 'done') {
+      ag.append(h('circle', { cx: x, cy: y, r: r + 9, class: 'hit', role: 'button', tabindex: 0,
+        'aria-label': ELS[a[0]].name + ' atom', onclick: () => bTap(i),
+        onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); bTap(i); } } }));
+    }
+    g.append(ag);
+  });
+  st.hs.forEach((hh, k) => {
+    const [x, y] = hpos[k];
+    const ag = h('g', { class: 'at', 'data-el': 'H', 'data-h': k });
+    ag.append(h('circle', { cx: x, cy: y, r: 16.5, class: 'fullring' }));
+    ag.append(h('circle', { cx: x, cy: y, r: 13, class: 'ball at-H' }));
+    ag.append(h('text', { x, y, class: 'atl dark' }, 'H'));
+    if (st.phase === 'fill') ag.append(h('circle', { cx: x, cy: y, r: 19, class: 'hit', role: 'button', tabindex: 0,
+      'aria-label': 'hydrogen: tap to take it back', onclick: () => bTakeH(k),
+      onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); bTakeH(k); } } }));
+    g.append(ag);
+  });
+  return svg;
+}
+
+function isoCard(mol, id, title, joined, fact, mine) {
+  return h('div', { class: 'isocard' + (mine ? ' mine' : '') },
+    molSvg(mol, { S: 40, id, grow: 1.1, pad: [16, 16, 16, 16] }),
+    h('div', { class: 'isoname' }, title, mine ? h('span', { class: 'chip vio' }, 'you built this') : null),
+    h('div', { class: 'isofact', html: `${joined} · ${fact}` }));
+}
+
+function renderStage2() {
+  const st = S.s2, t = bTask(), ok = !!st.ok[t.id], last = st.task === BENCH.length - 1;
+  const scene = h('div', { class: 'card scene' });
+  scene.append(h('h2', { html: 'Build ' + fm(t.goal) + ' <span class="count">' + (st.task + 1) + ' / ' + BENCH.length + '</span>' }));
+  scene.append(h('p', { class: 'say', id: 'benchSay', html: T(t.tray && st.phase !== 'join' ? t.say2 : t.say) }));
+  scene.append(benchSvg());
+
+  const row = h('div', { class: 'shells', id: 'shells' });
+  t.atoms.forEach((a, i) => {
+    const e = bEl(i), have = e.own + bSum(i), full = have === e.shell;
+    row.append(h('span', { class: 'chip ' + (full ? 'hyd' : 'plain') }, `${a[0]} ${have} / ${e.shell}${full ? ' ✓' : ''}`));
+  });
+  if (t.tray) row.append(h('span', { class: 'chip ' + (st.hs.length === t.tray ? 'hyd' : 'en') }, `hydrogens waiting: ${t.tray - st.hs.length}`));
+  scene.append(row);
+
+  if (!ok) {
+    const btns = h('div', { class: 'scenebtns' });
+    if (t.tray && st.phase === 'join') btns.append(h('button', { class: 'act', type: 'button', onclick: bToFill }, 'Joined — now the hydrogens →'));
+    if (t.tray && st.phase === 'fill') btns.append(h('button', { class: 'ghost', type: 'button', onclick: bToJoin }, '← Change the joins'));
+    btns.append(h('button', { class: 'ghost', type: 'button', onclick: () => { bReset(); render(); } }, 'Clear'));
+    scene.append(btns);
+    scene.append(toast(st.msg));
+  } else if (!last) {
+    scene.append(donebar(t.won, 'Next molecule →', bNext));
+  } else {
+    const eth = st.built === 'ethanol';
+    scene.append(h('div', { class: 'iso' },
+      isoCard(MOL.ethanol, 'isoA', 'ethanol', 'C–C–O–H', 'a liquid that boils at 78 °C', eth),
+      isoCard(MOL.dme, 'isoB', 'dimethyl ether', 'C–O–C', 'a gas that boils at −25 °C', !eth)));
+    scene.append(donebar(eth
+      ? 'You built <b>ethanol</b>. The same nine atoms can also be joined the other way round — and then they are a different substance.'
+      : 'You built <b>dimethyl ether</b>: a real molecule, and not ethanol. The same nine atoms can also be joined with the oxygen at the end.',
+      'Next stage →', () => go(3)));
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'Why atoms hold on to each other'));
+  rx.append(chips(['covalent bond', 'vio'], ['shared pair of electrons', 'plain']));
+  rx.append(P('', 'Every atom carries electrons, and the outer ones can be shared. The dots are those outer electrons. Hydrogen’s shell is full with <b>2</b>; carbon, nitrogen and oxygen are full with <b>8</b>.'));
+  rx.append(P('', 'When two atoms each put one electron between them, both get to count the pair. That shared pair is a <b>covalent bond</b> — the line in every drawing of a molecule.'));
+  rx.append(P('sub', 'Tap one atom, then another, to share a pair. Tap a bond to undo it.'));
+  rx.append(h('hr'));
+  const seen = { H: st.ok.h2, O: st.ok.h2o, N: st.ok.nh3, C: st.ok.co2 };
+  rx.append(h('table', { class: 'covtable', id: 'covTable' },
+    h('tr', {}, h('th', {}, 'atom'), h('th', {}, 'has'), h('th', {}, 'full at'), h('th', {}, 'bonds')),
+    ...['H', 'O', 'N', 'C'].map(e => h('tr', { class: seen[e] ? 'on' : 'off' },
+      h('td', {}, h('span', { class: 'lgdot at-' + e }), ELS[e].name),
+      h('td', { class: 'num' }, String(ELS[e].own)),
+      h('td', { class: 'num' }, String(ELS[e].shell)),
+      h('td', { class: 'num big' }, seen[e] ? String(ELS[e].val) : '?')))));
+  if (st.ok.co2) {
+    rx.append(h('div', { class: 'punch', html: 'The number of covalent bonds an atom makes is its <b>covalency</b> (you will also hear “valency”): <b>H 1 · O 2 · N 3 · C 4</b>. These are the “hands” of Meet the Molecule. A hand is simply an electron the atom is short of a full shell.' }));
+  }
+  if (st.ok.c2h6o) {
+    rx.append(h('div', { class: 'punch', html: T('<b>{C2H6O} is the formula of both.</b> A formula is a parts list; it does not say who is joined to whom. Molecules with the same parts joined differently are called <b>isomers</b> — and that is why chemists draw.') }));
+  }
+  const dp = deeper(
+    P('', '<b>The vocabulary.</b> A drawing with the dots is a Lewis structure. A shared pair is a <b>bonding pair</b>; a pair that stays on one atom is a <b>lone pair</b>. Oxygen keeps two lone pairs, nitrogen one, carbon none.'),
+    P('', '<b>Octet rule:</b> C, N and O bond until they count 8 outer electrons; hydrogen stops at 2. A double bond is two shared pairs (four electrons), a triple bond three: two nitrogen atoms need three pairs between them, N≡N.'),
+    P('', '<b>A bond where one atom brings both electrons.</b> The lone pair on nitrogen can pick up an {H^+}, which has no electron at all: {–NH2} becomes {–NH3^+}, nitrogen with four bonds and a positive charge. At the pH of blood, the amino group of an amino acid is mostly {–NH3^+} and its acid group {–COO^−}.'),
+    P('', '<b>Isomers are everywhere.</b> Glucose, fructose and galactose are all {C6H12O6}.'));
+  if (dp) rx.append(dp);
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 3 : pull ================= */
+
+const TV = { W: 440, H: 196, xa: 112, xb: 328, y: 86, r: 34 };
+let tugFrom = null;            // where the shared pair was drawn last, so it can slide
+
+function tugPick(i) {
+  const st = S.s3, tg = TUGS[st.i];
+  if (st.ok[tg.id]) return;
+  st.pick = i;
+  if (i === tg.ans) { st.ok[tg.id] = true; st.msg = ''; }
+  else st.msg = tg.no[i];
+  render();
+}
+function tugNext() { S.s3.i++; S.s3.pick = null; S.s3.msg = ''; tugFrom = null; render(); window.scrollTo({ top: 0 }); }
+
+function tugSvg(tg) {
+  const st = S.s3, ok = !!st.ok[tg.id];
+  const t = st.pick === null ? 0.5 : tg.opts[st.pick][1];
+  const x = TV.xa + t * (TV.xb - TV.xa);
+  const svg = h('svg', { viewBox: `0 0 ${TV.W} ${TV.H}`, id: 'scene', class: 'molsvg', style: 'max-width:560px',
+    role: 'img', 'aria-label': `${ELS[tg.a].name} and ${ELS[tg.b].name} with a pair of electrons between them` });
+  const g = h('g', { class: 'mol full' });
+  svg.append(g);
+  if (!(ok && tg.id === 'nacl')) g.append(h('line', { x1: TV.xa, y1: TV.y, x2: TV.xb, y2: TV.y, class: 'bd soft' }));
+  [[tg.a, TV.xa], [tg.b, TV.xb]].forEach(([e, ax]) => {
+    g.append(h('circle', { cx: ax, cy: TV.y, r: TV.r, class: 'ball at-' + e }));
+    g.append(h('text', { x: ax, y: TV.y, class: 'atl huge' + (e === 'H' ? ' dark' : '') }, e));
+    g.append(h('text', { x: ax, y: TV.y + TV.r + 24, class: 'lab pull', 'text-anchor': 'middle' }, 'pull ' + (DEEP ? ELS[e].en : ELS[e].pull)));
+  });
+  const pg = h('g', { class: 'pairg', style: `transform:translateX(${(tugFrom === null ? x : tugFrom).toFixed(1)}px)` });
+  pg.append(h('ellipse', { cx: 0, cy: TV.y, rx: 19, ry: 11, class: 'pairhalo strong' }));
+  pg.append(h('circle', { cx: -7, cy: TV.y, r: 5, class: 'edot' }));
+  pg.append(h('circle', { cx: 7, cy: TV.y, r: 5, class: 'edot' }));
+  if (st.pick === null) pg.append(h('text', { x: 0, y: TV.y - 20, class: 'lab qmark', 'text-anchor': 'middle' }, '?'));
+  g.append(pg);
+  if (tugFrom !== null && tugFrom !== x) requestAnimationFrame(() => requestAnimationFrame(() => { pg.style.transform = `translateX(${x.toFixed(1)}px)`; }));
+  tugFrom = x;
+  if (ok && tg.id === 'oh') {
+    g.append(h('text', { x: TV.xa, y: TV.y - TV.r - 12, class: 'chg big' }, 'δ−'));
+    g.append(h('text', { x: TV.xb, y: TV.y - TV.r - 12, class: 'chg big' }, 'δ+'));
+  }
+  if (ok && tg.id === 'nacl') {
+    g.append(h('text', { x: TV.xa, y: TV.y - TV.r - 12, class: 'chg big' }, '+'));
+    g.append(h('text', { x: TV.xb, y: TV.y - TV.r - 12, class: 'chg big' }, '−'));
+  }
+  return svg;
+}
+
+/* --- between two molecules --- */
+function hbKind(i) {
+  const a = MOL.ethwater.a[i];
+  if (a[0] !== 'H') return a[0];
+  return MOL.ethwater.a[a[3]][0] === 'O' ? 'HO' : 'HC';
+}
+function hbMol(i) {
+  const a = MOL.ethwater.a[i], root = a[0] === 'H' ? a[3] : i;
+  return root === MOL.ethwater.tags.wo ? 'water' : 'ethanol';
+}
+function hbTap(i) {
+  const st = S.s3;
+  if (st.found) return;
+  if (st.sel === null) { st.sel = i; st.msg = ''; }
+  else if (st.sel === i) st.sel = null;
+  else if (hbMol(st.sel) === hbMol(i)) { st.sel = i; st.msg = 'Both of those are in the same molecule. Pick one atom in each.'; }
+  else {
+    const k = [hbKind(st.sel), hbKind(i)].sort().join('+');
+    if (k === 'HO+O') { st.found = [st.sel, i]; st.msg = ''; S.done[3] = true; logIdea('pull'); }
+    else if (k === 'O+O') st.msg = 'Both oxygens are slightly negative. Like charges push apart.';
+    else if (k === 'HO+HO') st.msg = 'Both of those hydrogens are slightly positive. Like charges push apart.';
+    else if (k.includes('HC')) st.msg = 'That hydrogen sits on a carbon. C–H shares almost evenly, so it carries almost no charge — nothing to pull with.';
+    else st.msg = 'Carbon sits in the middle of its bonds, almost uncharged. Look at the atoms marked δ+ and δ−.';
+    st.sel = null;
+  }
+  render();
+}
+
+function renderStage3() {
+  const st = S.s3;
+  const scene = h('div', { class: 'card scene' });
+  const rx = h('section', { class: 'card rx' });
+
+  if (st.i < TUGS.length) {
+    const tg = TUGS[st.i], ok = !!st.ok[tg.id];
+    scene.append(h('h2', {}, 'Tug of war ', h('span', { class: 'count' }, `${st.i + 1} / ${TUGS.length}`)));
+    scene.append(P('say', tg.q));
+    scene.append(tugSvg(tg));
+    scene.append(picks(tg.opts.map(o => o[0]), ok ? tg.ans : null, tugPick, 'col'));
+    if (!ok) scene.append(toast(st.msg));
+    else scene.append(donebar(tg.kind[0].toUpperCase() + tg.kind.slice(1) + '.', st.i < TUGS.length - 1 ? 'Next pair →' : 'Between molecules →', tugNext));
+    const rows = TUGS.filter(x => st.ok[x.id]);
+    if (rows.length) scene.append(h('ul', { class: 'rows', id: 'tugRows' }, ...rows.map(x => h('li', { html: T(x.row) }))));
+
+    rx.append(h('h3', {}, 'Who pulls harder?'));
+    rx.append(chips(['non-polar', 'plain'], ['polar', 'vio'], ['ionic', 'en']));
+    rx.append(P('', 'A shared pair is held by two atoms at once — but not always equally. The number under each atom is its pull on shared electrons. Chemists call it <b>electronegativity</b>.'));
+    rx.append(P('sub', 'Compare the two numbers, then decide where the pair ends up.'));
+    if (ok) {
+      rx.append(h('hr')); rx.append(P('', tg.won));
+      if (tg.id === 'nacl') rx.append(P('sub', 'One more kind waits for you in chemistry class: in a piece of metal the atoms pool their outer electrons and share them all together — a metallic bond. The molecules of life do not use it.'));
+    }
+  } else {
+    const m = MOL.ethwater, tg = m.tags, found = st.found;
+    scene.append(h('h2', {}, 'Between two molecules'));
+    scene.append(P('say', 'Ethanol on the left, water on the right. Opposite charges attract. Tap one atom in each molecule that would pull on each other.'));
+    const svg = molSvg(m, { S: 56, grow: 1.3, pad: [34, 30, 26, 26], sel: new Set(found || (st.sel === null ? [] : [st.sel])),
+      onAtom: found ? null : hbTap,
+      charges: { [tg.eo]: 'δ−', [tg.wo]: 'δ−', [tg.eh]: 'δ+', [tg.wh1]: 'δ+', [tg.wh2]: 'δ+' } });
+    if (found) {
+      const [p, q] = found.map(i => svg._pos[i]);
+      svg._g.insertBefore(h('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'hbond' }), svg._g.firstChild);
+    }
+    scene.append(svg);
+    if (!found) scene.append(toast(st.msg));
+    else scene.append(donebar('A <b>hydrogen bond</b>: a δ+ hydrogen of one molecule, pulled toward the δ− oxygen of another.', 'Next stage →', () => go(4)));
+
+    rx.append(h('h3', {}, 'The hydrogen bond'));
+    rx.append(chips(['between molecules', 'non'], ['no electrons shared', 'plain']));
+    rx.append(P('', 'Both molecules have a polar O–H: a slightly positive hydrogen, a slightly negative oxygen. Those small charges do not stay private.'));
+    if (found) {
+      rx.append(h('hr'));
+      rx.append(P('', 'This is the weak bond you saw between two molecules of water in Meet the Molecule. It is a <b>non-covalent</b> bond: not a bond inside a molecule, and nothing is shared. It is an attraction between molecules — at least twenty times weaker than a covalent bond, easy to break and easy to make again.'));
+      rx.append(P('', 'This is why alcohol mixes with water, and why glucose, with five O–H groups, dissolves so easily.'));
+      rx.append(h('div', { class: 'punch', html: T('Remember your two {C2H6O} molecules? Ethanol has an O–H to hold its neighbours with: a liquid that boils at 78 °C. Dimethyl ether has none: a gas that boils at −25 °C. Same atoms. The bonds decide.') }));
+      rx.append(P('sub', `What hydrogen bonds do in a cell — hold DNA’s two strands, fold proteins — is station 3 of <a href="${SITE}makebreak.html">Make and Break</a>.`));
+    }
+  }
+
+  /* the table of gaps gives the three answers away, so it waits until they have been found */
+  const dp = TUGS.every(x => st.ok[x.id]) ? deeper(
+    P('', '<b>The numbers behind the picture</b> are Pauling electronegativities. The difference between the two atoms tells you the kind of bond:'),
+    h('table', { class: 'covtable entable' },
+      h('tr', {}, h('th', {}, 'bond'), h('th', {}, 'pulls'), h('th', {}, 'gap'), h('th', {}, 'kind')),
+      ...[['C–H', '2.55 · 2.20', '0.35', 'non-polar'], ['N–H', '3.04 · 2.20', '0.84', 'polar'], ['C–O', '2.55 · 3.44', '0.89', 'polar'],
+          ['O–H', '3.44 · 2.20', '1.24', 'polar'], ['Na · Cl', '0.93 · 3.16', '2.23', 'ionic']].map(r =>
+        h('tr', { class: 'on' }, h('td', {}, r[0]), h('td', { class: 'num' }, r[1]), h('td', { class: 'num' }, r[2]), h('td', {}, r[3])))),
+    P('', 'Rule of thumb: a gap under about 0.4 counts as non-polar, up to about 1.8 as polar covalent, above that as ionic. It is a rule of thumb and not a law — bond types shade into one another.'),
+    P('', '<b>The third kind: metallic bonding.</b> Metal atoms let go of their outer electrons altogether and share them as one mobile pool. That pool is why a copper wire conducts.'),
+    P('', '<b>Bonding predicts behaviour.</b> Salt is a lattice of ions: hard, high-melting, and it conducts once the ions are free to move, in water or when molten. Sugar and ethanol are separate covalent molecules: low-melting, and their solutions do not conduct.'),
+    P('', '<b>How strong?</b> A typical covalent bond: about 377 kJ per mole. A hydrogen bond: about 17 in a vacuum and about 4 in water. An ionic attraction: 335 in a vacuum but only about 13 in water — which is why salt falls apart in it.'))
+  : deeper(
+    P('', '<b>The numbers are Pauling electronegativities</b>, here to two decimal places. The scale has no units. A metal such as caesium (0.79) hardly holds on to its outer electron; fluorine (3.98) pulls hardest of all.'),
+    P('', 'Across a row of the periodic table the pull grows, as the nucleus gains charge and the atom shrinks; down a column it falls. Find the three pairs first — the table of gaps appears once you have.'));
+  if (dp) rx.append(dp);
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 4 : skeleton ================= */
+
+/* steps: 0 ethanol three ways · 1 glucose · 2 hidden hydrogens · 3 all of tryptophan
+          4 one oxygen in · 5 one CO2 out · 6 still an amino acid? · 7 done */
+
+const GLOW = { amino: '#BFF3E6', acid: '#FFD8BD', side: '#E2D3FF' };
+const PATHVIEW = { S: 47, mode: 'skel', grow: 1.3, pad: [22, 30, 22, 30] };   // the three molecules of the pathway share one frame
+
+function s4View(v) {
+  const st = S.s4;
+  st.view = v;
+  if (st.step === 0) return render();          // three different pictures
+  const m = document.querySelector('#scene .mol');   // same picture: let the style sheet fade it
+  if (m) { m.classList.toggle('full', v === 'full'); m.classList.toggle('skel', v === 'skel'); }
+  document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+}
+function viewSeg(items) {
+  return h('div', { class: 'seg mini', id: 'viewSeg', role: 'group', 'aria-label': 'How the molecule is drawn' },
+    ...items.map(([v, text]) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(S.s4.view === v), onclick: () => s4View(v) }, text)));
+}
+function s4Go(step, view) {
+  Object.assign(S.s4, { step, view: view || 'skel', right: null, msg: '' });
+  if (step === 3) logIdea('skeleton');
+  if (step === 7) { logIdea('books'); S.done[4] = true; }
+  render(); window.scrollTo({ top: 0 });
+}
+function s4Answer(i, ans, wrongMsg) {
+  const st = S.s4;
+  if (i === ans) { st.right = i; st.msg = ''; }
+  else st.msg = typeof wrongMsg === 'function' ? wrongMsg(i) : wrongMsg;
+  render();
+  if (i === ans && st.step === 5) {             // the CO2 floats off from where the acid carbon was
+    const fr = frameOf(MOL.trp, MOL.htp, MOL.ser), c = MOL.htp.a[MOL.htp.tags.cc];
+    fx(PATHVIEW.pad[3] + (c[1] - fr.x0) * PATHVIEW.S, PATHVIEW.pad[0] + (c[2] - fr.y0) * PATHVIEW.S, '− CO2');
+  }
+}
+function s4NextHidden() {
+  const st = S.s4;
+  if (st.hq < HIDDEN.length - 1) { st.hq++; st.right = null; st.msg = ''; render(); }
+  else s4Go(3, 'full');
+}
+
+function pathStrip(step, solved) {
+  const items = [
+    ['tryptophan', 'C11H12N2O2', true],
+    ['5-HTP', 'C11H12N2O3', step > 4 || (step === 4 && solved)],
+    ['serotonin', 'C10H12N2O', step > 5 || (step === 5 && solved)],
+  ];
+  const cur = step <= 4 ? (solved && step === 4 ? 1 : 0) : (step === 5 && !solved ? 1 : 2);
+  const out = h('div', { class: 'pathstrip', id: 'pathStrip' });
+  items.forEach(([name, f, known], k) => {
+    if (k) out.append(h('span', { class: 'parrow', html: k === 1 ? '+ O →' : '− ' + fm('CO2') + ' →' }));
+    out.append(h('span', { class: 'pstep' + (k === cur ? ' cur' : '') }, h('b', {}, name), h('span', { class: 'fml', html: known ? fm(f) : '?' })));
+  });
+  return out;
+}
+
+function renderStage4() {
+  const st = S.s4, tg = MOL.trp.tags;
+  const scene = h('div', { class: 'card scene' });
+  const rx = h('section', { class: 'card rx' });
+  const solved = st.right !== null;
+
+  if (st.step === 0) {
+    scene.append(h('h2', {}, 'Ethanol, drawn three ways'));
+    scene.append(miniSeg([['full', 'All atoms'], ['groups', 'Groups'], ['skel', 'Skeleton']], st.view, s4View, 'How the molecule is drawn'));
+    if (st.view === 'full') scene.append(molSvg(MOL.ethanol, { S: 62, grow: 1.3 }));
+    else if (st.view === 'groups') {
+      const svg = h('svg', { viewBox: '0 0 360 150', id: 'scene', class: 'molsvg', style: 'max-width:470px', role: 'img', 'aria-label': 'ethanol written as CH3–CH2–OH' });
+      svg.append(svgFml(180, 88, 'CH3–CH2–OH', 40, { class: 'grp', 'text-anchor': 'middle' }));
+      scene.append(svg);
+    } else scene.append(molSvg(MOL.ethanolZ, { S: 92, mode: 'skel', grow: 1.2, pad: [16, 60, 16, 44] }));
+    if (st.view !== 'skel' && !solved) scene.append(P('say', 'Look at all three. The question is about the last one.'));
+    else {
+      scene.append(P('say', 'How many carbon atoms does the skeleton drawing stand for?'));
+      scene.append(picks(['1', '2', '3', '4'], st.right, i => s4Answer(i, 1, 'Count the places where the line ends or bends and no letter is written.')));
+      if (!solved) scene.append(toast(st.msg));
+      else scene.append(donebar('Two: the free end of the line, and the corner. The other end carries a letter, O.', 'Next →', () => s4Go(1, 'full')));
+    }
+    rx.append(h('h3', {}, 'Three ways to draw one molecule'));
+    rx.append(P('', '<b>All atoms.</b> Every atom, every bond. Honest and slow.'));
+    rx.append(P('', '<b>Groups.</b> Each carbon is written together with its own hydrogens: {CH3–CH2–OH}.'));
+    rx.append(P('', '<b>Skeleton.</b> Only the bonds between the big atoms, as a zigzag. Three rules:'));
+    rx.append(h('ol', { class: 'rules' },
+      h('li', {}, 'Every line end and every corner is a carbon.'),
+      h('li', {}, 'Hydrogens on carbon are not drawn.'),
+      h('li', {}, 'Every other atom is written out, together with its hydrogens.')));
+
+  } else if (st.step === 1) {
+    scene.append(h('h2', {}, 'Glucose, undressed'));
+    scene.append(viewSeg([['full', 'All atoms'], ['skel', 'Skeleton']]));
+    scene.append(molSvg(MOL.glucose, { S: 50, mode: st.view, grow: 1.35 }));
+    scene.append(P('say', 'Switch between the two. The ring has six corners — how many of them are carbon atoms?'));
+    scene.append(picks(['4', '5', '6'], st.right, i => s4Answer(i, 1, i === 2 ? 'Look closely at the corner with a letter on it.' : 'Count the corners of the ring that have no letter.')));
+    if (!solved) scene.append(toast(st.msg));
+    else scene.append(donebar('Five. The sixth corner has a letter, O. A corner is a carbon only when nothing is written there.', 'Next →', () => s4Go(2, 'skel')));
+    rx.append(h('h3', {}, 'Glucose, the sugar of Stage 1'));
+    rx.append(P('', 'Twenty-four atoms become a hexagon with four O–H flags and one arm. Nothing has been removed: the carbons and their hydrogens are simply understood.'));
+    rx.append(P('sub', 'Everything biologists draw — sugars, fats, DNA bases, drugs — is drawn this way. Read one and you can read them all.'));
+
+  } else if (st.step === 2) {
+    const q = HIDDEN[st.hq];
+    scene.append(h('h2', {}, 'Tryptophan: the hidden hydrogens ', h('span', { class: 'count' }, `${st.hq + 1} / ${HIDDEN.length}`)));
+    scene.append(molSvg(MOL.trp, { S: 47, mode: 'skel', grow: 1.3, mark: tg[q.tag], pad: [22, 30, 22, 22] }));
+    scene.append(P('say', 'How many hydrogens are hiding on the circled carbon?'));
+    scene.append(picks(['0', '1', '2', '3'], st.right, i => s4Answer(i, q.ans, 'Count the lines that touch it — a double line counts twice — and take that away from 4.')));
+    if (!solved) scene.append(toast(st.msg));
+    else scene.append(donebar(q.why, st.hq < HIDDEN.length - 1 ? 'Next carbon →' : 'Show every atom →', s4NextHidden));
+    rx.append(h('h3', {}, 'An amino acid in shorthand'));
+    rx.append(P('', 'This is <b>tryptophan</b>, one of the amino acids your body cannot make. It has to come from the protein you eat.'));
+    rx.append(P('', 'Carbon always makes <b>4</b> bonds. Count the lines touching a corner — a double line counts twice. Whatever is missing from 4 is hidden hydrogen.'));
+    rx.append(eq('hidden H  =  4 − lines you can see'));
+
+  } else if (st.step === 3) {
+    const kids = i => MOL.trp.b.filter(b => b[0] === i && MOL.trp.a[b[1]][0] === 'H').map(b => b[1]);
+    scene.append(h('h2', {}, 'Tryptophan, every atom'));
+    scene.append(viewSeg([['full', 'All atoms'], ['skel', 'Skeleton']]));
+    scene.append(molSvg(MOL.trp, { S: 47, mode: st.view, grow: 1.3, pad: [22, 30, 22, 22], glow: [
+      { atoms: [tg.c4, tg.c5, tg.c6, tg.c7, tg.c7a, tg.n1, tg.c2, tg.c3, tg.c3a], color: GLOW.side, fill: true, w: 0.5 },
+      { atoms: [tg.c3, tg.cb], color: GLOW.side },
+      { atoms: [tg.n].concat(kids(tg.n)), color: GLOW.amino, w: 0.62 },
+      { atoms: [tg.od, tg.cc, tg.oh].concat(kids(tg.oh)), color: GLOW.acid, w: 0.62 }] }));
+    scene.append(h('div', { class: 'legend' },
+      h('span', { class: 'lg' }, h('span', { class: 'lgdot', style: 'background:' + GLOW.amino }), 'amino group'),
+      h('span', { class: 'lg' }, h('span', { class: 'lgdot', style: 'background:' + GLOW.acid }), 'acid group'),
+      h('span', { class: 'lg' }, h('span', { class: 'lgdot', style: 'background:' + GLOW.side }), 'side chain')));
+    scene.append(h('div', { class: 'bigfml', html: fm(MOL.trp.f) }));
+    scene.append(donebar('27 atoms. The skeleton drew 4 of the 12 hydrogens and left the other 8 for you to work out.', 'Follow it to serotonin →', () => s4Go(4, 'skel')));
+    rx.append(h('h3', {}, 'What makes it an amino acid'));
+    rx.append(P('', 'An amino acid has an <b>amino group</b>, {–NH2}, and an <b>acid group</b>, {–COOH}. In the ones that build proteins, both sit on the same carbon.'));
+    rx.append(P('', 'The third thing on that carbon is the <b>side chain</b>, and it is different in each of the 20 amino acids that build proteins. Tryptophan’s is the largest of them all: a double ring.'));
+    rx.append(P('sub', 'You already built the pieces in Stage 2: nitrogen with three bonds, oxygen with two, a double bond from carbon to oxygen.'));
+
+  } else if (st.step <= 6) {
+    scene.append(h('h2', {}, 'From tryptophan to serotonin'));
+    scene.append(pathStrip(st.step, solved));
+    const view = Object.assign({ frame: frameOf(MOL.trp, MOL.htp, MOL.ser) }, PATHVIEW);
+    if (st.step === 4) {
+      const mol = solved ? MOL.htp : MOL.trp;
+      scene.append(molSvg(mol, Object.assign({}, view,
+        solved ? { glow: [{ atoms: [MOL.htp.tags.o5], color: GLOW.acid, w: 0.9 }] } : { mark: tg.c5 })));
+      scene.append(P('say', 'An enzyme takes one hydrogen off the circled carbon and puts an O–H in its place. What is the formula now?'));
+      scene.append(picks(PATH.a.opts.map(f => `{${f}}`), st.right, i => s4Answer(i, PATH.a.ans, k => PATH.a.no[k]), 'col'));
+      if (!solved) scene.append(toast(st.msg));
+      else scene.append(donebar('One O more, and the hydrogens did not change: one H left the ring, one arrived with the oxygen. This is <b>5-HTP</b>.', 'Step 2 →', () => s4Go(5)));
+    } else if (st.step === 5) {
+      const mh = MOL.htp.tags;
+      scene.append(solved
+        ? molSvg(MOL.ser, view)
+        : molSvg(MOL.htp, Object.assign({}, view, { glow: [{ atoms: [mh.od, mh.cc, mh.oh], color: GLOW.acid, w: 0.72 }] })));
+      scene.append(P('say', 'A second enzyme cuts the acid group off. Its carbon and both its oxygens leave together as {CO2}. What is left?'));
+      scene.append(picks(PATH.b.opts.map(f => `{${f}}`), st.right, i => s4Answer(i, PATH.b.ans, k => PATH.b.no[k]), 'col'));
+      if (!solved) scene.append(toast(st.msg));
+      else scene.append(donebar('{C10H12N2O}: <b>serotonin</b>. A hydrogen takes the acid group’s place on the carbon it was cut from, so the count stays at 12.', 'One last question →', () => s4Go(6)));
+    } else {
+      scene.append(molSvg(MOL.ser, Object.assign({}, view, { glow: [{ atoms: [MOL.ser.tags.n], color: GLOW.amino, w: 0.95 }] })));
+      scene.append(P('say', 'Serotonin kept its amino group and lost its acid group. Is it still an amino acid?'));
+      scene.append(picks(['Yes', 'No'], st.right, i => s4Answer(i, 1, 'An amino acid needs both groups: the amino one and the acid one. Look for the acid group.')));
+      if (!solved) scene.append(toast(st.msg));
+      else scene.append(donebar('No. With the amino group and no acid it is an <b>amine</b> — one of the body’s “monoamine” signals.', 'Finish →', () => s4Go(7)));
+    }
+    rx.append(h('h3', { html: st.step === 4 ? 'Step 1 · one oxygen in' : st.step === 5 ? 'Step 2 · one ' + fm('CO2') + ' out' : 'What is left' }));
+    if (st.step === 4) {
+      rx.append(P('', 'Your cells build serotonin from tryptophan in two steps. The first enzyme, <b>tryptophan hydroxylase</b>, adds a single oxygen atom to the ring. The oxygen comes from {O2}.'));
+      rx.append(P('sub', 'You do not need to see the molecule change to answer. You only need its parts list and what the enzyme does.'));
+    } else if (st.step === 5) {
+      rx.append(P('', 'The second enzyme is a <b>decarboxylase</b>: it removes a carboxyl group, the {–COOH} you met on every amino acid, as carbon dioxide.'));
+      rx.append(P('sub', 'Again: read the formula, do the subtraction.'));
+    } else {
+      rx.append(P('', 'Two enzymes, two small changes — and an amino acid from your dinner has become a signal molecule.'));
+      rx.append(eq('{C11H12N2O2}  + {O}  − {CO2}  =  {C10H12N2O}'));
+    }
+
+  } else {
+    scene.append(h('h2', {}, 'The books balance'));
+    scene.append(pathStrip(7, true));
+    scene.append(molSvg(MOL.ser, Object.assign({ frame: frameOf(MOL.trp, MOL.htp, MOL.ser) }, PATHVIEW)));
+    scene.append(h('table', { class: 'ledger', id: 'ledger4' },
+      h('tr', {}, h('th', {}, 'atom'), h('th', {}, 'tryptophan + O'), h('th', { html: 'serotonin + ' + fm('CO2') }), h('th', {}, '')),
+      ...[['C', 11, 10 + 1], ['H', 12, 12], ['N', 2, 2], ['O', 2 + 1, 1 + 2]].map(([e, a, b]) => h('tr', { class: 'bal' },
+        h('td', {}, h('span', { class: 'lgdot at-' + e }), e), h('td', { class: 'num' }, String(a)), h('td', { class: 'num' }, String(b)), h('td', { class: 'mk' }, '✓')))));
+    scene.append(donebar('Every atom accounted for.', 'Next stage →', () => go(5)));
+    rx.append(h('h3', {}, 'Serotonin'));
+    rx.append(P('', 'You read a 27-atom molecule from a line drawing, and followed it through two reactions with nothing but subtraction.'));
+    rx.append(h('div', { class: 'punch', html: 'You will see serotonin called “the happiness molecule”. That is a headline, not a finding. It is a signal with many jobs — and <b>more than 90%</b> of the serotonin in your body is made not in your brain but in your gut, where one of its jobs is to keep food moving.' }));
+  }
+
+  /* the deeper layer follows the molecule on the screen */
+  const dp = st.step <= 1 ? deeper(
+      P('', '<b>Why the shorthand won.</b> Carbon and hydrogen are everywhere in a living molecule and mostly keep still. The chemistry happens at the other atoms and at the double bonds, and a skeleton sends the eye straight to them.'),
+      P('', 'Such a reactive spot is a <b>functional group</b>. {–OH} is a hydroxyl group: it is what makes ethanol an alcohol, and glucose carries five of them. {–NH2} is an amino group, {–COOH} a carboxyl group; you are about to meet both on one carbon.'),
+      P('', '<b>The flat hexagon is a simplification too.</b> The real glucose ring is puckered, and the O–H on the carbon next to the ring oxygen can point two ways. Stage 5 comes back to that.'))
+    : st.step <= 3 ? deeper(
+      P('', '<b>The ring’s double bonds are a drawing convention.</b> In the six-membered ring the electrons of the three double bonds are not parked between particular pairs of carbons; they are shared around the whole ring. Chemists draw them alternating because a line has to go somewhere.'),
+      P('', '<b>So is the neutral amino acid.</b> In water at the pH of blood the acid group has given up its {H^+} and the amino group has picked one up: {^+H3N–CH(R)–COO^−}, charged at both ends and neutral overall.'),
+      P('', '<b>Flat drawings hide shape.</b> The carbon carrying the amino group has four different things attached, so it comes in two mirror-image forms. Proteins use only one of them, the L form. A flat skeleton cannot tell the two apart.'),
+      P('', '<b>One of the twenty bends the rule.</b> In proline the side chain loops back and bonds to the nitrogen, which is left with a single hydrogen.'))
+    : deeper(
+      P('', '<b>The enzymes.</b> Tryptophan hydroxylase is the slow step that sets the pace of the whole pathway; it needs {O2} and a helper molecule, tetrahydrobiopterin. The second enzyme, aromatic L-amino acid decarboxylase, also makes dopamine from L-DOPA.'),
+      P('', '<b>The in-between molecule</b>, 5-HTP, is still an amino acid — just not one of the 20 used in proteins.'),
+      P('', '<b>What the formulas leave out.</b> The books here are kept on the neutral molecules. In the cell the acid group is already {–COO^−} and the amino group {–NH3^+}, so the second step also takes up an {H^+} from the water around it. The atoms of the carbon skeleton end up exactly where the formulas say.'));
+  if (dp) rx.append(dp);
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 5 : chain ================= */
+
+const CV = { min: 340 };      // a chain's picture is as wide as the chain, and never narrower than this
+const SIDE = [['Trp', 'vio'], ['Gly', 'mint'], ['Ala', 'ora'], ['Ser', 'pnk']];
+
+function sugarFormula(n) { return `C${6 * n}H${10 * n + 2}O${5 * n + 1}`; }
+
+function chainJoin() {
+  const st = S.s5, c = CHAINS[st.tab];
+  if (st.n[st.tab] >= c.max) return;
+  st.n[st.tab]++; st.msg = '';
+  render();
+  const mark = document.querySelector('#scene [data-new]');
+  if (mark && st.tab !== 'plastic') fx(Number(mark.getAttribute('data-x')), Number(mark.getAttribute('data-y')) - 26, '− H2O');
+}
+function chainAnswer(i) {
+  const st = S.s5, c = CHAINS[st.tab];
+  if (i === c.ans) {
+    st.ok[st.tab] = true; st.msg = '';
+    if (Object.keys(CHAINS).every(k => st.ok[k])) { S.done[5] = true; logIdea('chain'); }
+  } else st.msg = c.no[i];
+  render();
+}
+function chainTab(t) { S.s5.tab = t; S.s5.msg = ''; render(); }
+
+function hexPts(cx, cy, R) {
+  return [0, 60, 120, 180, 240, 300].map(d => [cx + R * Math.cos(d * Math.PI / 180), cy + R * Math.sin(d * Math.PI / 180)]);
+}
+function skLabel(g, x, y, txt, anchor, cls, size) {
+  size = size || 15;
+  g.append(svgFml(x, y + size * 0.35, txt, size, { class: 'sk ' + (cls || ''), 'text-anchor': anchor || 'middle' }));
+}
+function ln(g, a, b, cls) {
+  g.append(h('line', { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: 'bd' + (cls ? ' ' + cls : '') }));
+}
+
+function sugarSvg(n, waiting) {
+  const H = 196, R = 27, P = 2 * R + 58, y = 92, total = n + (waiting ? 1 : 0), gap = waiting ? 30 : 0;
+  const span = (total - 1) * P + gap + 2 * R + 76, W = Math.max(CV.min, span + 28), x0 = (W - span) / 2 + 38 + R;
+  const svg = h('svg', { viewBox: `0 0 ${W} ${H}`, id: 'scene', class: 'molsvg', style: `max-width:${Math.round(W * 1.2)}px`, role: 'img',
+    'aria-label': `${n} glucose unit${n > 1 ? 's' : ''} in a chain` + (waiting ? ', and one more waiting' : '') });
+  const g = h('g', { class: 'mol skel' });
+  svg.append(g);
+  const cxs = [];
+  for (let k = 0; k < total; k++) cxs.push(x0 + k * P + (waiting && k === n ? gap : 0));
+  cxs.forEach((cx, k) => {
+    const v = hexPts(cx, y, R), inChain = k < n;
+    for (let e = 0; e < 6; e++) ln(g, v[e], v[(e + 1) % 6]);
+    g.append(h('circle', { cx: v[5][0], cy: v[5][1], r: 9, class: 'skmask' }));
+    skLabel(g, v[5][0], v[5][1], 'O', 'middle', 'sk-O', 14);
+    for (const e of [1, 2]) { ln(g, v[e], [v[e][0], v[e][1] + 13], 'thin'); skLabel(g, v[e][0], v[e][1] + 23, 'OH', 'middle', 'tiny', 11); }
+    ln(g, v[4], [v[4][0] - 7, v[4][1] - 14], 'thin'); skLabel(g, v[4][0] - 10, v[4][1] - 22, 'CH2OH', 'middle', 'tiny', 11);
+    /* left hand: C4 */
+    if (k === 0 || !inChain) {
+      ln(g, v[3], [v[3][0] - 12, y]);
+      skLabel(g, v[3][0] - 14, y, 'HO', 'end', 'sk-O' + (!inChain ? ' react' : ''));
+    }
+    /* right hand: C1 */
+    if (k === n - 1 || !inChain) {
+      ln(g, v[0], [v[0][0] + 12, y]);
+      skLabel(g, v[0][0] + 14, y, 'OH', 'start', 'sk-O' + (inChain && waiting ? ' react' : ''));
+    }
+    /* the oxygen bridge to the next unit of the chain */
+    if (inChain && k < n - 1) {
+      const a = v[0], b = [cxs[k + 1] - R, y], mx = (a[0] + b[0]) / 2, fresh = k === n - 2;
+      ln(g, a, b, fresh ? 'new' : '');
+      g.append(h('circle', { cx: mx, cy: y, r: 10, class: 'skmask' }));
+      const lab = svgFml(mx, y + 5.3, 'O', 15, { class: 'sk sk-O' + (fresh ? ' pop' : ''), 'text-anchor': 'middle' });
+      if (fresh) { lab.setAttribute('data-new', '1'); lab.setAttribute('data-x', mx.toFixed(0)); lab.setAttribute('data-y', String(y)); }
+      g.append(lab);
+    }
+  });
+  if (waiting) {
+    const xe = cxs[n - 1] + R + 14, xw = cxs[n] - R - 14;
+    const ex = (xe + xw) / 2 - 3;
+    g.append(h('ellipse', { cx: ex, cy: y, rx: (xw - xe) / 2 + 3, ry: 16, class: 'reactring' }));
+    g.append(h('line', { x1: ex, y1: y + 16, x2: ex, y2: y + 70, class: 'reactring' }));
+    g.append(svgFml(ex, y + 86, 'these three atoms leave as H2O', 12, { class: 'lab', 'text-anchor': 'middle' }));
+  }
+  return svg;
+}
+
+function peptideSvg(n, waiting) {
+  const H = 214, P = 104, y = 124, total = n + (waiting ? 1 : 0), gap = waiting ? 34 : 0;
+  const span = (total - 1) * P + gap + 60 + 78, W = Math.max(CV.min, span + 28), x0 = (W - span) / 2 + 36;
+  const svg = h('svg', { viewBox: `0 0 ${W} ${H}`, id: 'scene', class: 'molsvg', style: `max-width:${Math.round(W * 1.2)}px`, role: 'img',
+    'aria-label': `${n} amino acid${n > 1 ? 's' : ''} in a chain` + (waiting ? ', and one more waiting' : '') });
+  const g = h('g', { class: 'mol skel' });
+  svg.append(g);
+  const xs = [];
+  for (let k = 0; k < total; k++) xs.push(x0 + k * P + (waiting && k === n ? gap : 0));
+  xs.forEach((x, k) => {
+    const inChain = k < n, N = [x, y], Ca = [x + 30, y - 20], C = [x + 60, y];
+    ln(g, N, Ca); ln(g, Ca, C);
+    ln(g, Ca, [x + 30, y - 46], 'thin');
+    g.append(h('circle', { cx: x + 30, cy: y - 62, r: 17, class: 'sidetag side-' + SIDE[k][1] }));
+    g.append(h('text', { x: x + 30, y: y - 62, class: 'sidetxt' }, SIDE[k][0]));
+    ln(g, [C[0] - 2.8, C[1]], [C[0] - 2.8, y + 30]); ln(g, [C[0] + 2.8, C[1]], [C[0] + 2.8, y + 30]);
+    skLabel(g, C[0], y + 41, 'O', 'middle', 'sk-O', 14);
+    g.append(h('circle', { cx: x, cy: y, r: 10, class: 'skmask' }));
+    if (k === 0 || !inChain) skLabel(g, x + 4.5, y, 'H2N', 'end', 'sk-N' + (!inChain ? ' react' : ''));
+    else { skLabel(g, x, y, 'N', 'middle', 'sk-N'); skLabel(g, x, y + 17, 'H', 'middle', 'sk-N', 12); }
+    if (k === n - 1 || !inChain) {
+      ln(g, C, [C[0] + 22, y]);
+      skLabel(g, C[0] + 24, y, 'OH', 'start', 'sk-O' + (inChain && waiting ? ' react' : ''));
+    }
+    if (inChain && k < n - 1) {
+      const fresh = k === n - 2, b = [xs[k + 1] - 10, y];
+      const l = h('line', { x1: C[0], y1: y, x2: b[0], y2: y, class: 'bd pep' + (fresh ? ' pop' : '') });
+      if (fresh) { l.setAttribute('data-new', '1'); l.setAttribute('data-x', ((C[0] + b[0]) / 2).toFixed(0)); l.setAttribute('data-y', String(y)); }
+      g.append(l);
+    }
+  });
+  if (waiting) {
+    const xe = xs[n - 1] + 84, xw = xs[n] - 6;
+    const ex = (xe + xw) / 2 - 2;
+    g.append(h('ellipse', { cx: ex, cy: y, rx: (xw - xe) / 2 + 4, ry: 16, class: 'reactring' }));
+    g.append(h('line', { x1: ex, y1: y + 16, x2: ex, y2: y + 54, class: 'reactring' }));
+    g.append(svgFml(ex, y + 70, 'O–H and one H leave as H2O', 12, { class: 'lab', 'text-anchor': 'middle' }));
+  }
+  return svg;
+}
+
+function plasticSvg(n, waiting) {
+  const H = 158, y = 79, P = 46, rC = 14, rH = 10, up = 33;
+  const one = P + 34 + 2 * rH, gap = 54;                       // width of a lone ethene, and the space before a waiting one
+  const chainW = n === 1 ? one : (2 * n - 1) * P + 60, waitW = waiting ? gap + one : 0;
+  const W = Math.max(CV.min, chainW + waitW + 28);
+  const svg = h('svg', { viewBox: `0 0 ${W} ${H}`, id: 'scene', class: 'molsvg', style: `max-width:${Math.round(W * 1.2)}px`, role: 'img',
+    'aria-label': n === 1 ? 'one ethene molecule, with another waiting' : `a chain made of ${n} ethene molecules`
+      + (waiting ? ', and one more waiting' : '') });
+  const g = h('g', { class: 'mol full' });
+  svg.append(g);
+  const atom = (x, yy, e) => {
+    g.append(h('circle', { cx: x, cy: yy, r: e === 'C' ? rC : rH, class: 'ball at-' + e }));
+    g.append(h('text', { x, y: yy, class: 'atl ' + (e === 'C' ? '' : 'dark sm') }, e));
+  };
+  const ethene = x => {
+    ln(g, [x, y - 3.6], [x + P, y - 3.6]); ln(g, [x, y + 3.6], [x + P, y + 3.6]);
+    for (const s of [-1, 1]) { ln(g, [x, y], [x - 17, y + 28 * s], 'thin'); ln(g, [x + P, y], [x + P + 17, y + 28 * s], 'thin'); }
+    for (const s of [-1, 1]) { atom(x - 17, y + 28 * s, 'H'); atom(x + P + 17, y + 28 * s, 'H'); }
+    atom(x, y, 'C'); atom(x + P, y, 'C');
+  };
+  let x = (W - chainW - waitW) / 2;
+  if (n === 1) { ethene(x + 17 + rH); x += one; }
+  else {
+    x += 30;
+    ln(g, [x - 28, y], [x, y], 'dash'); ln(g, [x + (2 * n - 1) * P, y], [x + (2 * n - 1) * P + 28, y], 'dash');
+    for (let k = 0; k < 2 * n - 1; k++) {
+      const fresh = k % 2 === 1, l = h('line', { x1: x + k * P, y1: y, x2: x + (k + 1) * P, y2: y, class: 'bd' + (fresh ? ' new' : '') });
+      if (k === 2 * n - 3) { l.setAttribute('data-new', '1'); l.setAttribute('data-x', (x + (k + 0.5) * P).toFixed(0)); l.setAttribute('data-y', String(y)); }
+      g.append(l);
+    }
+    for (let k = 0; k < 2 * n; k++) for (const s of [-1, 1]) ln(g, [x + k * P, y], [x + k * P, y + up * s], 'thin');
+    for (let k = 0; k < 2 * n; k++) { atom(x + k * P, y - up, 'H'); atom(x + k * P, y + up, 'H'); atom(x + k * P, y, 'C'); }
+    x += (2 * n - 1) * P + 30;
+  }
+  if (waiting) ethene(x + gap + 17 + rH);
+  return svg;
+}
+
+function renderStage5() {
+  const st = S.s5, tab = st.tab, c = CHAINS[tab], n = st.n[tab], ok = !!st.ok[tab], waiting = n < c.max;
+  const scene = h('div', { class: 'card scene' });
+  scene.append(h('h2', {}, 'Three chains ', h('span', { class: 'count' }, `${Object.keys(CHAINS).filter(k => st.ok[k]).length} / 3`)));
+  scene.append(miniSeg(Object.entries(CHAINS).map(([k, v]) => [k, v.tab, !!st.ok[k]]), tab, chainTab, 'Which chain'));
+  scene.append(tab === 'sugar' ? sugarSvg(n, waiting) : tab === 'protein' ? peptideSvg(n, waiting) : plasticSvg(n, waiting));
+
+  const led = h('div', { class: 'shells', id: 'chainLedger' });
+  if (tab === 'sugar') {
+    led.append(h('span', { class: 'chip plain' }, `glucose units: ${n}`));
+    led.append(h('span', { class: 'chip ' + (n > 1 ? 'hyd' : 'plain') }, `water released: ${n - 1}`));
+    led.append(h('span', { class: 'chip vio', html: 'formula: ' + (n === 1 || ok ? fm(sugarFormula(n)) : '?') }));
+  } else if (tab === 'protein') {
+    led.append(h('span', { class: 'chip plain' }, `amino acids: ${n}`));
+    led.append(h('span', { class: 'chip vio' }, `peptide bonds: ${n - 1}`));
+    led.append(h('span', { class: 'chip ' + (n > 1 ? 'hyd' : 'plain') }, `water released: ${n - 1}`));
+  } else {
+    led.append(h('span', { class: 'chip plain' }, `ethene molecules: ${n}`));
+    led.append(h('span', { class: 'chip vio', html: 'atoms: ' + fm(`C${2 * n}H${4 * n}`) }));
+    led.append(h('span', { class: 'chip plain' }, 'atoms that left: 0'));
+  }
+  scene.append(led);
+  const asking = n >= 2 && !ok;
+  if (!asking) scene.append(h('div', { class: 'scenebtns' },
+    h('button', { class: 'act', type: 'button', disabled: !waiting, onclick: chainJoin },
+      waiting ? `Join the next ${c.unit}` : 'Four joined — a real chain goes on for thousands')));
+
+  if (asking) {
+    scene.append(P('say', c.q));
+    scene.append(picks(c.opts.map(o => tab === 'sugar' ? `{${o}}` : o), null, chainAnswer, 'col'));
+    scene.append(toast(st.msg));
+  } else if (ok) {
+    const order = Object.keys(CHAINS), next = order.find(k => !st.ok[k]);
+    const txt = tab === 'sugar' ? '{C12H22O11}: two glucose minus one water. Every further link costs one more {H2O}.'
+      : tab === 'protein' ? 'Acid group meets amino group; water leaves; the new C–N link is a <b>peptide bond</b>.'
+      : 'Nothing left. Every atom of every ethene is in the chain.';
+    scene.append(next ? donebar(txt, 'Next chain →', () => chainTab(next)) : donebar(txt, 'To the quiz →', () => go(6)));
+  } else scene.append(toast(''));
+
+  const rx = h('section', { class: 'card rx' });
+  if (tab === 'sugar') {
+    rx.append(h('h3', {}, 'Sugar chain: starch'));
+    rx.append(chips(['condensation', 'con'], ['water out', 'plain']));
+    rx.append(P('', 'Glucose is drawn here as its skeleton. Each ring has O–H groups sticking out. When the O–H of one glucose meets the O–H of the next, an O–H and an H leave together as water, and the two rings are left sharing one oxygen.'));
+    if (ok) rx.append(P('', 'Plants store glucose this way and call it <b>starch</b>. Your liver and muscles do the same and call it <b>glycogen</b>.'));
+  } else if (tab === 'protein') {
+    rx.append(h('h3', {}, 'Amino acid chain: protein'));
+    rx.append(chips(['condensation', 'con'], ['water out', 'plain']));
+    rx.append(P('', 'Each amino acid is drawn as its backbone — amino group on the left, acid group on the right — with its side chain as a round tag. <b>Trp</b> is the tryptophan you just read.'));
+    if (ok) rx.append(P('', `A protein is a chain of dozens to thousands of amino acids, in an order written in a gene. How a gene spells that order is <a href="${SITE}buildtheprotein.html">Build the Protein</a>.`));
+  } else {
+    rx.append(h('h3', {}, 'Ethene chain: polyethylene'));
+    rx.append(chips(['addition', 'vio'], ['nothing leaves', 'plain']));
+    rx.append(P('', 'Ethene, {C2H4}, has a double bond: two shared pairs between its carbons. One of the two pairs can let go and reach for the next molecule instead.'));
+    if (ok) rx.append(P('', 'This is polyethylene, the plastic of bags and bottles. It is about as simple as a big molecule gets: carbon and hydrogen, repeated.'));
+  }
+  rx.append(h('hr'));
+  rx.append(P('', 'A <b>monomer</b> is one unit. A <b>polymer</b> is a chain of them.'));
+  if (S.done[5]) {
+    rx.append(h('div', { class: 'punch', html: T(`Two ways to make the join. <b>Addition</b>: a double bond opens and every atom stays. <b>Condensation</b>: two ends meet and a water molecule leaves. Life builds its polymers — starch, protein, DNA — by condensation, and takes them apart by adding the water back. That is <a href="${SITE}makebreak.html">Make and Break</a>.`) }));
+  }
+  const dp = deeper(
+    P('', '<b>How to write a polymer.</b> Put the repeating unit in brackets with an n: starch is {(C6H10O5)_n}, polyethylene is {(C2H4)_n}. Glucose is {C6H12O6}, but its unit in the chain is {C6H10O5}: the difference is the water that left. A single polyethylene chain can hold as many as 200,000 ethene units.'),
+    P('', '<b>Same monomer, different link.</b> The O–H on carbon 1 of the glucose ring can point down (α) or up (β). Starch and glycogen are joined through α links, cellulose through β links. Your enzymes fit the α link and not the β one: you can digest a potato and not the paper bag it came in. Glycogen also branches, through a second kind of α link at carbon 6.'),
+    P('', '<b>Why ethanol cannot make a chain.</b> It has only one O–H. Two ethanol molecules can condense, {2 C2H6O → C4H10O + H2O}, and then there is no free end left. A monomer needs two places to react: glucose has several O–H groups, an amino acid has one end of each kind, ethene has a double bond that opens both ways.'),
+    P('', '<b>All three molecules of this trainer, in one factory.</b> Since 2010 a plant in Triunfo, Brazil has been making polyethylene from sugar cane: sugar is fermented to ethanol, water is taken out of ethanol to give ethene ({C2H6O → C2H4 + H2O}), and the ethene is polymerised.'));
+  if (dp) rx.append(dp);
+  return h('div', { class: 'stagegrid' }, scene, rx);
+}
+
+
+/* ================= stage 6 : quiz ================= */
+
+function quizList() { return DEEP ? QUIZ.concat(QUIZ_DEEP) : QUIZ; }
+
+function renderStage6() {
+  const st = S.s6, list = quizList();
+  const card = h('section', { class: 'card' }, h('h2', {}, 'Quiz ', h('span', { class: 'count' }, DEEP ? 'core + deeper' : 'core')));
+  list.forEach((q, qi) => {
+    const picked = st.ans[qi], right = picked === q.a;
+    const box = h('div', { class: 'q' + (st.checked ? (right ? ' right' : ' wrong') : '') });
+    if (DEEP && qi === QUIZ.length) box.append(h('p', { class: 'qsplit' }, 'Deeper'));
+    box.append(h('p', { class: 'qt', html: `${qi + 1}. ${T(q.q)}` }));
+    q.opts.forEach((o, oi) => {
+      const lab = h('label', {});
+      lab.append(h('input', { type: 'radio', name: 'q' + qi, checked: picked === oi, disabled: st.checked,
+        onchange: () => { S.s6.ans[qi] = oi; } }));
+      lab.append(h('span', { html: T(o) }));
+      box.append(lab);
+    });
+    if (st.checked) box.append(h('p', { class: 'why', html: (right ? '✓ ' : '✗ ') + T(q.why) }));
+    card.append(box);
+  });
+
+  if (!st.checked) {
+    card.append(h('button', { class: 'act', type: 'button', onclick: check6 }, 'Check my answers'));
+  } else {
+    const score = list.filter((q, i) => st.ans[i] === q.a).length;
+    const band = h('div', { class: 'scoreband', id: 'scoreBand' });
+    band.append(h('span', {}, `${score} / ${list.length}. `));
+    if (score === list.length) {
+      band.append(h('span', {}, kidSignedIn()
+        ? '🏅 Saved to your Science Map!'
+        : `All ${list.length}. Sign in on the Science Map to have it recorded.`));
+      if (!DEEP) band.append(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'act alt', type: 'button', onclick: () => { setDeep(true); go(1); } }, 'Now go deeper →')));
+    } else {
+      band.append(h('span', {}, 'Read the explanations and try again.'));
+      band.append(h('div', { style: 'margin-top:10px' },
+        h('button', { class: 'act', type: 'button', onclick: () => { S.s6 = { ans: {}, checked: false }; render(); } }, 'Try again')));
+    }
+    card.append(band);
+  }
+
+  const rx = h('section', { class: 'card rx' });
+  rx.append(h('h3', {}, 'What you have added'));
+  const row = (a, b) => h('tr', {}, h('td', { html: T(a) }), h('td', { html: T(b) }));
+  rx.append(h('table', { class: 'ladder', id: 'ladder' },
+    h('tr', {}, h('th', {}, 'Meet the Molecule'), h('th', {}, 'Beyond the Formula')),
+    row('a formula is a parts list', 'big numbers count molecules, and a reaction keeps every atom'),
+    row('atoms hold hands', 'a hand is an electron short of a full shell; one formula can be two molecules'),
+    row('plus pulls minus', 'non-polar, polar and ionic bonds, by how hard each atom pulls'),
+    row('balls and lines', 'skeletons, where every corner is a carbon'),
+    row('blocks join, water leaves', 'condensation in starch and protein, addition in plastic')));
+  rx.append(P('', 'With these you can open any page of a biology book and read the molecules on it.'));
+  rx.append(h('hr'));
+  rx.append(h('p', { class: 'sub', html: `Next: <a href="${SITE}makebreak.html">Make and Break</a> — what cells do with these bonds, and who pays for them. Then <a href="${SITE}copycode.html">Copy the Code</a> and <a href="${SITE}buildtheprotein.html">Build the Protein</a>.` }));
+  rx.append(h('p', { class: 'sub', html: `Back to the maps: <a href="${SITE}goals-map-11-14.html">Science Map 11–14</a> · <a href="${SITE}goals-map-15-18.html">Science Map 15–18</a>.` }));
+  return h('div', { class: 'stagegrid' }, card, rx);
+}
+
+function check6() {
+  const list = quizList();
+  S.s6.checked = true;
+  const score = list.filter((q, i) => S.s6.ans[i] === q.a).length;
+  const wrong = list.map((q, i) => (S.s6.ans[i] === q.a ? null : i + 1)).filter(Boolean);
+  reportQuiz(score, list.length, wrong);
+  if (score === list.length) { S.done[6] = true; awardTrainer(); }
+  render();
+}
+
+
+/* ================= shell ================= */
+
+function go(n) { S.stage = n; tugFrom = null; render(); window.scrollTo({ top: 0 }); }
+
+function renderSeg() {
+  $('#segStages').replaceChildren(...STAGE_META.map(m =>
+    h('button', { type: 'button', 'aria-pressed': String(S.stage === m.n), onclick: () => go(m.n) },
+      m.n === 6 ? `${m.label} ` : `${m.n} · ${m.label} `, S.done[m.n] ? h('span', { class: 'tick' }, ' ✓') : null)));
+  $('#segDepth').replaceChildren(
+    h('button', { type: 'button', 'aria-pressed': String(!DEEP), onclick: () => setDeep(false) }, 'Core'),
+    h('button', { type: 'button', 'aria-pressed': String(DEEP), onclick: () => setDeep(true) }, 'Deeper'));
+}
+function renderLog() {
+  $('#logTable').replaceChildren(...LOG.map(r => h('tr', { class: S.logged.has(r.id) ? 'on' : 'off' },
+    h('td', { class: 'nm' }, h('span', { class: 'dot' }), r.name),
+    h('td', { style: 'color:var(--fg-dim)', html: T(r.note) }))));
+  $('#logCount').textContent = `${S.logged.size} / ${LOG.length}`;
+  $('#logDone').hidden = S.logged.size < LOG.length;
+}
+
+/* the line under the stage buttons: what the stage is for and, on stages 1 to 5, the step it takes from Meet the Molecule */
+function stageNote() {
+  const n = S.stage;
+  if (n === 6) return NOTES[DEEP ? '6d' : 6];
+  return `<b>Stage ${n} · ${STAGE_META[n - 1].label}.</b> ${T(NOTES[n])}` +
+    `<span class="bridge"><span class="br know"><i>From Meet the Molecule${BRIDGE[n][2] ? ' · ' + BRIDGE[n][2] : ''}</i><span>${T(BRIDGE[n][0])}</span></span>` +
+    `<span class="br new"><i>New here</i><span>${T(BRIDGE[n][1])}</span></span></span>`;
+}
+
+const STAGE_RENDER = { 1: renderStage1, 2: renderStage2, 3: renderStage3, 4: renderStage4, 5: renderStage5, 6: renderStage6 };
+/* the focus goes back to an atom after a redraw only for someone working from the keyboard */
+let KEYED = false;
+document.addEventListener('keydown', () => { KEYED = true; }, true);
+document.addEventListener('pointerdown', () => { KEYED = false; }, true);
+function render() {
+  /* a keyboard user who has just pressed an atom should still be on it after the redraw */
+  const act = document.activeElement, held = act && act.closest ? act.closest('#scene [data-i]') : null;
+  const keep = held ? held.getAttribute('data-i') : null;
+  renderSeg();
+  $('#stageNote').innerHTML = stageNote();
+  $('#stageHost').replaceChildren(STAGE_RENDER[S.stage]());
+  renderLog();
+  if (keep !== null && KEYED) {
+    const again = document.querySelector(`#scene [data-i="${keep}"] .hit`);
+    if (again) again.focus({ preventScroll: true });
+  }
+}
+$('#btnReset').addEventListener('click', () => { S = freshState(); tugFrom = null; render(); });
+$('#srcList').replaceChildren(...SOURCES.map(([what, where, url]) =>
+  h('li', { html: `${T(what)}: <a href="${url}" rel="noopener">${T(where)}</a>` })));
+
+/* progress hooks: report to the Science Map backend. Primary transport
+   is fetch WITHOUT cookies (dodges Google multi-account redirects);
+   script-tag JSONP is the fallback. */
+const PROGRESS_URL = 'https://script.google.com/macros/s/AKfycbzEGga-Lv5Bc5JPVD6EH6LTHwFjn9fng-BrmLSqsUWnqwaLjxoPAzXnQjt9VzAtv6RecA/exec';
+/* A student who signed in on a map whose records are kept in another sheet carries the address of
+   that sheet's script in their identity, and their results go there. Everyone else's go to
+   PROGRESS_URL. Only the address of a Google Apps Script web app is accepted. */
+function __pUrl() {
+  const k = __kid(), a = k && typeof k.api === 'string' ? k.api : '';
+  return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(a) ? a : PROGRESS_URL;
+}
+function __pSend(params) {
+  const url = __pUrl();
+  const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') + '&t=' + Date.now();
+  fetch(url + '?' + q, { credentials: 'omit', redirect: 'follow' }).catch(() => {
+    const fn = '__ps' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    window[fn] = () => { delete window[fn]; s.remove(); };
+    s.onerror = () => { delete window[fn]; s.remove(); };
+    s.src = url + '?' + q + '&callback=' + fn;
+    document.head.appendChild(s);
+    setTimeout(() => { if (window[fn]) { delete window[fn]; s.remove(); } }, 15000);
+  });
+}
+function __kid() {
+  try { return JSON.parse(localStorage.getItem('meridian-kid') || 'null'); } catch (e) { return null; }
+}
+function kidSignedIn() { return !!__kid(); }
+let __awardSent = false;
+function awardTrainer() {
+  if (__awardSent) return;
+  const kid = __kid();
+  if (!kid) return;
+  __awardSent = true;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'trainer', id: SLUG });
+}
+/* The deeper round is logged under its own name, so the two can be told apart in the quiz log. */
+function reportQuiz(score, total, wrong) {
+  const kid = __kid();
+  if (!kid) return;
+  __pSend({ name: kid.name, code: kid.code, action: 'mark', type: 'quiz',
+    id: SLUG + (DEEP ? '-deep' : '') + ':' + score + '/' + total + ':' + (wrong.length ? wrong.join(',') : 'ok') });
+}
+
+window.__S = () => S;
+window.__deep = () => DEEP;
+render();
+
+</script>
+</body>
+</html>

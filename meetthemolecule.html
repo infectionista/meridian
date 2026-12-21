@@ -301,7 +301,7 @@ tr.on .dot { background: var(--mint-deep); }
 :root { --leaf: #5B9E22; --leaf-soft: #E2FDC7; }
 .chip.vio { background: var(--violet-soft); color: var(--violet); }
 
-/* --- additions for Read the Molecule --- */
+/* --- additions shared with Beyond the Formula --- */
 .fml { font-family: var(--ui); font-weight: 600; white-space: nowrap; }
 .floater { font-family: var(--ui); }
 sub, sup { font-size: .72em; line-height: 0; }
@@ -542,10 +542,12 @@ sub, sup { font-size: .72em; line-height: 0; }
 
   <footer class="foot">
     <div class="cur">
-      <span class="chip vio">U7.K2 atoms &amp; formulas</span>
+      <span class="chip vio">11&ndash;14 &middot; U7.K2 atoms &amp; formulas</span>
+      <span class="chip vio">15&ndash;18 &middot; U8.K2 bonding</span>
     </div>
-    Part of the <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map</a> &middot;
-    want more? <a href="https://meridian-one-jet.vercel.app/readthemolecule.html">Read the Molecule</a>
+    Part of the <a href="https://meridian-one-jet.vercel.app/goals-map-11-14.html">Science Map 11&ndash;14</a>
+    and the <a href="https://meridian-one-jet.vercel.app/goals-map-15-18.html">Science Map 15&ndash;18</a> &middot;
+    the step after: <a href="https://meridian-one-jet.vercel.app/beyondtheformula.html">Beyond the Formula</a>
     <details class="srcs">
       <summary>Where the facts come from</summary>
       <ul id="srcList"></ul>
@@ -1472,8 +1474,8 @@ function renderStage5() {
   rx.append(P('', 'Tell a <b>covalent bond</b> (sharing, strong, inside a molecule) from a <b>weak bond</b> (pulling, between molecules).'));
   rx.append(P('', 'Explain how blocks join into a <b>chain</b>, and where the water comes from.'));
   rx.append(h('hr'));
-  rx.append(h('p', { class: 'sub', html: `Want more? <a href="${SITE}readthemolecule.html">Read the Molecule</a> goes deeper into the same ideas.` }));
-  rx.append(h('p', { class: 'sub', html: `Back to the <a href="${SITE}goals-map-11-14.html">Science Map</a>.` }));
+  rx.append(h('p', { class: 'sub', html: `The step after this one: <a href="${SITE}beyondtheformula.html">Beyond the Formula</a> takes each of these ideas one level further.` }));
+  rx.append(h('p', { class: 'sub', html: `Back to the maps: <a href="${SITE}goals-map-11-14.html">Science Map 11–14</a> · <a href="${SITE}goals-map-15-18.html">Science Map 15–18</a>.` }));
   return h('div', { class: 'stagegrid' }, card, rx);
 }
 

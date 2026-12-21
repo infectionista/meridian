@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coordinates for the molecules of Read the Molecule (readthemolecule.html).
+"""Coordinates for the molecules of Beyond the Formula (beyondtheformula.html); Meet the Molecule draws four of them.
 
 Heavy atoms are placed by hand (hexagon / pentagon geometry, bond length 1);
 hydrogens are added from the valence rule H1 O2 N3 C4, into the free angle.
@@ -10,9 +10,9 @@ atoms may sit on top of each other.
 
 The page carries the result as one line, `const MOL = {...};`.
 
-    python3 tools/readthemolecule/gen_mols.py            # check: is the page's line what this file makes?
-    python3 tools/readthemolecule/gen_mols.py --patch    # write this file's molecules into the page
-    python3 tools/readthemolecule/gen_mols.py --print    # print the line
+    python3 tools/beyondtheformula/gen_mols.py            # check: is the page's line what this file makes?
+    python3 tools/beyondtheformula/gen_mols.py --patch    # write this file's molecules into the page
+    python3 tools/beyondtheformula/gen_mols.py --print    # print the line
 
 To move an atom or add a molecule: change it here, run with --patch, then run the
 two tests (see README.md). Do not edit the line in the page by hand.
@@ -234,7 +234,7 @@ LINE = 'const MOL = ' + json.dumps(out, separators=(',', ':')) + ';'
 
 if __name__ == '__main__':
     import pathlib
-    page = pathlib.Path(__file__).resolve().parents[2] / 'readthemolecule.html'
+    page = pathlib.Path(__file__).resolve().parents[2] / 'beyondtheformula.html'
     mode = sys.argv[1] if len(sys.argv) > 1 else '--check'
     if mode == '--print':
         print(LINE); sys.exit(0)

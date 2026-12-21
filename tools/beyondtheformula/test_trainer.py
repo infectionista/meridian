@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play Read the Molecule through in a real browser, on a desktop and on a phone.
+"""Play Beyond the Formula through in a real browser, on a desktop and on a phone.
 
 The walk goes through every stage twice over: once giving a wrong answer first wherever a
 wrong answer is possible, and checking that the page then says something and does not move on;
@@ -14,8 +14,8 @@ then giving the right one. Along the way the test checks that
   - nothing scrolls sideways on a phone, and the console stays clean,
 and it saves a picture of every state to look at (the folder is printed at the end).
 
-    node tools/readthemolecule/check_page.js        # the chemistry, without a browser
-    python3 tools/readthemolecule/test_trainer.py
+    node tools/beyondtheformula/check_page.js        # the chemistry, without a browser
+    python3 tools/beyondtheformula/test_trainer.py
 
 It also checks that the molecules the page carries are the ones gen_mols.py makes.
 
@@ -30,10 +30,11 @@ import urllib.parse
 from playwright.sync_api import sync_playwright
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-PAGE = 'file://' + str(REPO / 'readthemolecule.html')
-SHOTS = pathlib.Path(tempfile.gettempdir()) / 'readthemolecule-shots'
+PAGE = 'file://' + str(REPO / 'beyondtheformula.html')
+SHOTS = pathlib.Path(tempfile.gettempdir()) / 'beyondtheformula-shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 fails = []
+WORDS = []          # every line of text met on the way, once, in the order met: written out for proofreading
 
 
 def check(cond, msg):
@@ -70,13 +71,15 @@ class Walk:
     def pick(self, i): self.pg.locator('.picks .pick').nth(i).click()
     def toast(self): return self.pg.locator('#stageHost .toast').first.inner_text().strip()
     def has_done(self): return self.pg.locator('#stageHost .donebar').count() > 0
-    def more(self, el, n):
-        for _ in range(n): self.pg.locator(f'button[aria-label="one {el} more"]').click()
 
     def look(self, name):
         """A picture of the state, and the two checks that hold in every state."""
         self.pg.wait_for_timeout(380)
         self.pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{self.tag}_{name}.png'))
+        for line in (self.pg.locator('#stageNote').inner_text() + '\n' + self.pg.locator('#stageHost').inner_text()).split('\n'):
+            line = ' '.join(line.split())
+            if line and line not in WORDS:
+                WORDS.append(line)
         missing = self.js("""(() => {
             const sel = [];
             for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) sel.push(r.selectorText || (r.cssRules ? [...r.cssRules].map(x => x.selectorText).join(',') : '')); } catch (e) {} }
@@ -91,28 +94,34 @@ class Walk:
 
     # ---- the stages
     def stage1(self):
-        self.look('s1_water')
-        self.btn('Got it — my turn →')
-        self.more('carbon', 2); self.more('hydrogen', 5); self.more('oxygen', 1)
-        self.btn('Check')
-        check('Hydrogen is not right yet' in self.toast() and not self.has_done(), f'{self.tag} 1: a miscount of ethanol is named, and nothing moves on')
-        self.pg.locator('.lightbtn').nth(1).click()
-        check(self.pg.locator('#scene .at.lit').count() == 6 and self.pg.locator('#scene .at.dim').count() == 3, f'{self.tag} 1: lighting up H marks six atoms and dims three')
-        self.look('s1_ethanol_lit')
-        self.more('hydrogen', 1); self.btn('Check')
-        check(self.pg.locator('#myFormula').inner_text().replace('\n', '') == 'C2H6O' and self.has_done(), f'{self.tag} 1: C2H6O is accepted')
-        self.look('s1_ethanol_ok'); self.btn('Next →')
-        self.more('carbon', 6); self.more('hydrogen', 12); self.more('oxygen', 6); self.btn('Check')
-        check(self.has_done(), f'{self.tag} 1: C6H12O6 is accepted')
-        self.look('s1_glucose_ok'); self.btn('Next →')
+        t = self.tag
+        note = self.pg.locator('#stageNote').inner_text()
+        check('FROM MEET THE MOLECULE' in note.upper() and 'NEW HERE' in note.upper() and 'Stage 1 · Balance' in note,
+              f'{t} 1: the stage says what it takes from Meet the Molecule and what it adds')
+        self.look('s1_big')
         self.pick(0)
-        check('only 4 came out' in self.toast() and self.pg.locator('#ledger tr.unbal').count() == 3, f'{self.tag} 1: one ethanol leaves all three rows of the ledger unbalanced')
+        check('one molecule' in self.toast() and not self.has_done(), f'{t} 1: 6 hydrogens is one molecule of ethanol, not two')
+        self.pick(1)
+        check('Multiply' in self.toast() and not self.has_done(), f'{t} 1: 8 is refused, with the way to get it right')
         self.pick(2)
-        check('8 came out' in self.toast() and not self.state()['done']['1'], f'{self.tag} 1: three ethanol is refused too')
+        check(self.has_done() and self.pg.locator('#ethA .at').count() == 9 and self.pg.locator('#ethB .at').count() == 9, f'{t} 1: 12 is accepted; two ethanol molecules of nine atoms each are drawn')
+        self.look('s1_big_ok'); self.btn('Next →')
+        self.pick(0)
+        check('Oxygen: 2 went in and 4 came out' in self.toast() and self.pg.locator('#ledger tr.unbal').count() == 1, f'{t} 1: one O2 leaves the oxygen row unbalanced, and only that row')
+        self.pick(2)
+        check('Oxygen: 6 went in and only 4 came out' in self.toast() and not self.has_done(), f'{t} 1: three O2 is refused too')
+        self.look('s1_burn_wrong')
+        self.pick(1)
+        check(self.pg.locator('#ledger tr.bal').count() == 3 and self.has_done() and not self.state()['done']['1'], f'{t} 1: two O2 balances methane burning; the stage is not done yet')
+        self.look('s1_burn_ok'); self.btn('Next →')
+        self.pick(0)
+        check('only 4 came out' in self.toast() and self.pg.locator('#ledger tr.unbal').count() == 3, f'{t} 1: one ethanol leaves all three rows of the ledger unbalanced')
+        self.pick(2)
+        check('8 came out' in self.toast() and not self.state()['done']['1'], f'{t} 1: three ethanol is refused too')
         self.look('s1_yeast_wrong')
         self.pick(1)
         st = self.state()
-        check(self.pg.locator('#ledger tr.bal').count() == 3 and st['done']['1'] and st['logged'] == ['parts'], f'{self.tag} 1: two ethanol balances every row; stage ticked, first idea collected')
+        check(self.pg.locator('#ledger tr.bal').count() == 3 and st['done']['1'] and st['logged'] == ['parts'], f'{t} 1: two ethanol balances every row; stage ticked, first idea collected')
         self.look('s1_yeast_ok'); self.btn('Next stage →')
 
     def stage2(self):
@@ -242,11 +251,11 @@ class Walk:
         st = self.state()
         check(all(st['done'].values()) and 'Saved to your Science Map' in self.pg.locator('#scoreBand').inner_text(), f'{self.tag} quiz: a full score ticks the last stage')
         self.look('quiz_all')
-        slug = 'readthemolecule-deep' if self.deep else 'readthemolecule'
+        slug = 'beyondtheformula-deep' if self.deep else 'beyondtheformula'
         quiz = [s['id'] for s in self.sent if s.get('type') == 'quiz']
         award = [s['id'] for s in self.sent if s.get('type') == 'trainer']
         check(quiz == [f'{slug}:{n - 1}/{n}:3', f'{slug}:{n}/{n}:ok'], f'{self.tag} quiz: both attempts logged as {slug}, the failed one naming question 3')
-        check(award == ['readthemolecule'] and all(s.get('name') == 'Test Student' and s.get('action') == 'mark' for s in self.sent), f'{self.tag} quiz: the trainer is awarded once, as "readthemolecule"')
+        check(award == ['beyondtheformula'] and all(s.get('name') == 'Test Student' and s.get('action') == 'mark' for s in self.sent), f'{self.tag} quiz: the trainer is awarded once, as "beyondtheformula"')
 
     def run(self):
         self.stage1(); self.stage2(); self.stage3(); self.stage4(); self.stage5(); self.quiz()
@@ -263,7 +272,7 @@ def extras(browser):
     pg = w.pg
     check(w.js('__deep()') is False and pg.locator('.deeper').count() == 0, 'depth: a plain address opens on Core, with no deeper layer')
     w.btn('Deeper')
-    check(w.js('__deep()') and pg.locator('.deeper').count() == 1 and w.js("localStorage.getItem('rtm-depth')") == 'deeper', 'depth: the switch shows the deeper layer and is remembered')
+    check(w.js('__deep()') and pg.locator('.deeper').count() == 1 and w.js("localStorage.getItem('btf-depth')") == 'deeper', 'depth: the switch shows the deeper layer and is remembered')
     for n in range(2, 6):
         pg.locator('#segStages button').nth(n - 1).click()
         check(pg.locator('.deeper').count() == 1 and len(pg.locator('.deeper').inner_text()) > 250, f'depth: stage {n} has a deeper layer')
@@ -301,7 +310,7 @@ def extras(browser):
 
 
 def main():
-    r = subprocess.run([sys.executable, str(REPO / 'tools/readthemolecule/gen_mols.py'), '--check'], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(REPO / 'tools/beyondtheformula/gen_mols.py'), '--check'], capture_output=True, text=True)
     check(r.returncode == 0, 'the molecules in the page are the ones gen_mols.py makes')
     with sync_playwright() as p:
         br = p.chromium.launch()
@@ -310,7 +319,8 @@ def main():
         Walk(br, 'deeper', 1280, 900, deep=True).run()
         extras(br)
         br.close()
-    print(f'\npictures: {SHOTS}')
+    (SHOTS / 'alltext.txt').write_text('\n'.join(WORDS) + '\n', encoding='utf-8')
+    print(f'\npictures and alltext.txt: {SHOTS}')
     print(f'{len(fails)} check(s) FAILED' if fails else 'all checks passed')
     sys.exit(1 if fails else 0)
 

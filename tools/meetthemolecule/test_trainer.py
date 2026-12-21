@@ -26,6 +26,7 @@ PAGE = 'file://' + str(REPO / 'meetthemolecule.html')
 SHOTS = pathlib.Path(tempfile.gettempdir()) / 'meetthemolecule-shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 fails = []
+WORDS = []          # every line of text met on the way, once, in the order met: written out for proofreading
 RIGHT = [1, 2, 0, 1, 0, 2]
 
 
@@ -67,6 +68,10 @@ class Walk:
         """A picture of the state, and the two checks that hold in every state."""
         self.pg.wait_for_timeout(wait)
         self.pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{self.tag}_{name}.png'))
+        for line in (self.pg.locator('#stageNote').inner_text() + '\n' + self.pg.locator('#stageHost').inner_text()).split('\n'):
+            line = ' '.join(line.split())
+            if line and line not in WORDS:
+                WORDS.append(line)
         missing = self.js("""(() => {
             const sel = [];
             for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) sel.push(r.selectorText || (r.cssRules ? [...r.cssRules].map(x => x.selectorText).join(',') : '')); } catch (e) {} }
@@ -228,10 +233,10 @@ def chemistry(browser):
     check(js("['ice','water','steam'].map(k => heatBonds(HEAT[k]).length).join()") == '8,4,0', 'stage 3: 8 weak bonds in the ice, 4 in the water, none in the steam')
     check(js("Object.values(HEAT).every(l => l.length === 7)"), 'stage 3: the same seven molecules in all three pictures')
     check(js("QUIZ.length") == 6 and js("QUIZ.map(q => q.a)") == RIGHT and js("QUIZ.every(q => q.opts.length === 3 && q.why.length > 20)"), 'quiz: six questions, three answers each, an explanation for every one')
-    line = subprocess.run([sys.executable, str(REPO / 'tools/readthemolecule/gen_mols.py'), '--print'], capture_output=True, text=True).stdout.strip()
+    line = subprocess.run([sys.executable, str(REPO / 'tools/beyondtheformula/gen_mols.py'), '--print'], capture_output=True, text=True).stdout.strip()
     made = json.loads(line[len('const MOL = '):-1])
     mine = js("MOL")
-    check(sorted(mine) == ['co2', 'ethanol', 'glucose', 'water'] and all(mine[k] == made[k] for k in mine), 'the four molecules drawn are the ones tools/readthemolecule/gen_mols.py makes')
+    check(sorted(mine) == ['co2', 'ethanol', 'glucose', 'water'] and all(mine[k] == made[k] for k in mine), 'the four molecules drawn are the ones tools/beyondtheformula/gen_mols.py makes')
     links = js("[...document.querySelectorAll('a[href^=\"https://meridian-one-jet.vercel.app/\"]')].map(a => a.getAttribute('href').split('/').pop())")
     check(links and all((REPO / l).exists() for l in links), f'every link to the site points at a page in the repository — {sorted(set(links))}')
     w.ctx.close()
@@ -270,7 +275,8 @@ def main():
             w.stage1(); w.stage2(); w.stage3(); w.stage4(); w.quiz(); w.finish()
         extras(browser)
         browser.close()
-    print('\npictures:', SHOTS)
+    (SHOTS / 'alltext.txt').write_text('\n'.join(WORDS) + '\n', encoding='utf-8')
+    print(f'\npictures and alltext.txt: {SHOTS}')
     print('all checks passed' if not fails else f'FAILURES: {len(fails)}')
     for f in fails:
         print(' -', f)

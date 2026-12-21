@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-/* Read the Molecule: check the chemistry the page carries, without a browser.
+/* Beyond the Formula: check the chemistry the page carries, without a browser.
 
    The page's script is run here against a stand-in for the browser, and then asked for its own
    data. Every formula is recounted from the atoms that are actually drawn, compared with the
    formula PubChem gives for that compound, and every reaction on the page is balanced again.
 
-       node tools/readthemolecule/check_page.js
+       node tools/beyondtheformula/check_page.js
 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const REPO = path.resolve(__dirname, '../..');
-const html = fs.readFileSync(path.join(REPO, 'readthemolecule.html'), 'utf8');
+const html = fs.readFileSync(path.join(REPO, 'beyondtheformula.html'), 'utf8');
 
 let fails = 0;
 function check(cond, msg) { console.log((cond ? '  ok: ' : 'FAIL: ') + msg); if (!cond) fails++; }
@@ -38,12 +38,12 @@ const ctx = vm.createContext({
   localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
   fetch: url => { sent.push(String(url)); return { catch: () => {} }; }, encodeURIComponent,
 });
-vm.runInContext(js, ctx, { filename: 'readthemolecule.html <script>' });
+vm.runInContext(js, ctx, { filename: 'beyondtheformula.html <script>' });
 const get = expr => vm.runInContext(expr, ctx);
-const { MOL, ELS, QUIZ, QUIZ_DEEP, PATH, CHAINS, HIDDEN, BENCH, TUGS, LOG, SLUG } =
-  get('({ MOL, ELS, QUIZ, QUIZ_DEEP, PATH, CHAINS, HIDDEN, BENCH, TUGS, LOG, SLUG })');
+const { MOL, ELS, QUIZ, QUIZ_DEEP, PATH, CHAINS, HIDDEN, BENCH, TUGS, LOG, SLUG, EQS, BRIDGE, STAGE_META } =
+  get('({ MOL, ELS, QUIZ, QUIZ_DEEP, PATH, CHAINS, HIDDEN, BENCH, TUGS, LOG, SLUG, EQS, BRIDGE, STAGE_META })');
 const parseF = get('parseF'), writeF = get('writeF'), sugarFormula = get('sugarFormula');
-check(SLUG === 'readthemolecule', 'the page reports progress under its own name');
+check(SLUG === 'beyondtheformula', 'the page reports progress under its own name');
 
 /* ---- every molecule: recount it from its atoms ---- */
 const VAL = { H: 1, C: 4, N: 3, O: 2 };
@@ -81,6 +81,29 @@ for (const [key, mol] of Object.entries(MOL)) {
 /* ---- the reactions on the page balance ---- */
 const add = (...fs_) => { const c = {}; for (const [k, f] of fs_) for (const [e, n] of Object.entries(parseF(f))) c[e] = (c[e] || 0) + k * n; return writeF(c); };
 check(add([1, MOL.glucose.f]) === add([2, MOL.ethanol.f], [2, MOL.co2.f]), 'fermentation: C6H12O6 = 2 C2H6O + 2 CO2');
+check(add([1, 'CH4'], [2, 'O2']) === add([1, MOL.co2.f], [2, MOL.water.f]), 'burning methane: CH4 + 2 O2 = CO2 + 2 H2O');
+/* stage 1 asks for one number in each of two equations: only the right number balances, and each wrong one gets a true reply */
+const eqSide = get('eqSide'), sideF = (side, k) => add(...side.map(([n, f]) => [n === '?' ? k : n, f]));
+check(EQS.length === 2 && EQS.map(e => e.id).join() === 'burn,yeast', 'stage 1: two equations, methane burning and fermentation');
+for (const t of EQS) {
+  check([1, 2, 3].filter(k => sideF(t.left, k) === sideF(t.right, k)).join() === String(t.ans), `stage 1 "${t.id}": of 1, 2 and 3 only ${t.ans} balances the equation`);
+  check(JSON.stringify(eqSide(t.left, t.ans)) === JSON.stringify(parseF(sideF(t.left, t.ans))) || writeF(eqSide(t.left, t.ans)) === sideF(t.left, t.ans), `stage 1 "${t.id}": the page counts the atoms of a side as this check does`);
+  for (const k of [1, 3]) {
+    get(`S = freshState(); S.s1.step = ${EQS.indexOf(t) + 1}; s1Pick(${k});`);
+    const msg = get('S.s1.msg'), a = eqSide(t.left, k), b = eqSide(t.right, k);
+    const said = msg.match(/^(\w+): (\d+) went in and (?:only )?(\d+) came out/);
+    const el = said && Object.keys(ELS).find(e => ELS[e].name === said[1].toLowerCase());
+    check(!!said && (a[el] || 0) === Number(said[2]) && (b[el] || 0) === Number(said[3]) && a[el] !== b[el] && !get('S.s1.ok.' + t.id),
+      `stage 1 "${t.id}" with ${k}: the reply names an atom that really does not balance — ${msg}`);
+  }
+  get(`S = freshState(); S.s1.step = ${EQS.indexOf(t) + 1}; s1Pick(${t.ans});`);
+  check(get('!!S.s1.ok.' + t.id) && get('S.s1.msg') === '', `stage 1 "${t.id}": ${t.ans} is accepted`);
+}
+check(get('S.done[1]') === true && get('S.logged.has("parts")'), 'stage 1 is done once the second equation balances');
+get('S = freshState(); s1Big(0);'); const big0 = get('S.s1.msg'); get('s1Big(1);'); const big1 = get('S.s1.msg'); get('s1Big(2);');
+check(big0.length > 20 && big1.length > 20 && big0 !== big1 && get('!!S.s1.ok.big') && 2 * parseF(MOL.ethanol.f).H === 12, 'stage 1: 2 C2H6O holds 12 hydrogen atoms; 6 and 8 each get their own reply');
+check([1, 2, 3, 4, 5].every(n => BRIDGE[n] && BRIDGE[n].length === 3 && BRIDGE[n].slice(0, 2).every(t => t.length > 30)) && STAGE_META[0].label === 'Balance',
+  'every stage before the quiz says what it takes from Meet the Molecule and what it adds');
 check(add([1, MOL.trp.f], [1, 'O']) === MOL.htp.f, 'step 1: tryptophan + O = 5-HTP');
 check(add([1, MOL.htp.f], [-1, 'CO2']) === MOL.ser.f, 'step 2: 5-HTP − CO2 = serotonin');
 check(PATH.a.opts[PATH.a.ans] === MOL.htp.f && PATH.b.opts[PATH.b.ans] === MOL.ser.f, 'the answers of the two pathway questions are those formulas');
@@ -149,7 +172,7 @@ for (const [name, list] of [['core', QUIZ], ['deeper', QUIZ_DEEP]]) {
 }
 check(QUIZ.length === 6 && QUIZ_DEEP.length === 5, 'six core questions and five deeper ones');
 check(new Set(QUIZ.concat(QUIZ_DEEP).map(q => q.a)).size >= 3, 'the right answer is not always in the same place');
-check(QUIZ[0].opts[QUIZ[0].a] === String(2 * parseF('C2H6O').H), 'quiz 1: 2 C2H6O holds 12 hydrogen atoms');
+check(/3 CO2/.test(QUIZ[0].q) && QUIZ[0].opts[QUIZ[0].a] === String(3 * parseF('CO2').O), 'quiz 1: 3 CO2 holds 6 oxygen atoms');
 check(QUIZ_DEEP[0].opts[QUIZ_DEEP[0].a] === mass(MOL.glucose.f) + ' g/mol', 'deeper 1: the molar mass asked for is the computed one');
 for (const [k, c] of Object.entries(CHAINS)) check(c.opts.length === 4 && c.no.length === 4 && c.no[c.ans] === '' && c.no.every((t, i) => i === c.ans || t.length > 10), `chain "${k}": every wrong answer has its own reply`);
 for (const t of TUGS) check(t.opts.length === 3 && t.no[t.ans] === '' && t.no.every((x, i) => i === t.ans || x.length > 10), `tug "${t.id}": every wrong answer has its own reply`);
@@ -158,11 +181,11 @@ check(LOG.length === 7 && BENCH.length === 5, 'seven ideas to collect, five mole
 /* ---- what is sent to the Science Map ---- */
 store['meridian-kid'] = JSON.stringify({ name: 'Test', code: '0000' });
 get('S = freshState(); DEEP = false; S.stage = 6; QUIZ.forEach((q, i) => { S.s6.ans[i] = i === 0 ? (q.a + 1) % 4 : q.a; }); check6();');
-check(sent.length === 1 && /type=quiz/.test(sent[0]) && decodeURIComponent(sent[0]).includes('id=readthemolecule:5/6:1'), 'a failed attempt is logged as readthemolecule:5/6:1, and no award is sent');
+check(sent.length === 1 && /type=quiz/.test(sent[0]) && decodeURIComponent(sent[0]).includes('id=beyondtheformula:5/6:1'), 'a failed attempt is logged as beyondtheformula:5/6:1, and no award is sent');
 get('S.s6 = { ans: {}, checked: false }; QUIZ.forEach((q, i) => { S.s6.ans[i] = q.a; }); check6();');
-check(sent.length === 3 && decodeURIComponent(sent[1]).includes('id=readthemolecule:6/6:ok') && /type=trainer&id=readthemolecule&/.test(sent[2]), 'a full score is logged and the trainer is awarded as "readthemolecule"');
+check(sent.length === 3 && decodeURIComponent(sent[1]).includes('id=beyondtheformula:6/6:ok') && /type=trainer&id=beyondtheformula&/.test(sent[2]), 'a full score is logged and the trainer is awarded as "beyondtheformula"');
 get('DEEP = true; S.s6 = { ans: {}, checked: false }; quizList().forEach((q, i) => { S.s6.ans[i] = q.a; }); check6();');
-check(sent.length === 4 && decodeURIComponent(sent[3]).includes('id=readthemolecule-deep:11/11:ok'), 'the deeper round is logged under readthemolecule-deep, and the award is not sent twice');
+check(sent.length === 4 && decodeURIComponent(sent[3]).includes('id=beyondtheformula-deep:11/11:ok'), 'the deeper round is logged under beyondtheformula-deep, and the award is not sent twice');
 
 console.log(fails ? `\n${fails} check(s) FAILED` : '\nall checks passed');
 process.exit(fails ? 1 : 0);

@@ -163,8 +163,9 @@ TRAINER_RTM = L('Read the Mirror - DNA sequencing trainer', SITE + 'readthemirro
 TRAINER_BTP = L('Build the Protein - transcription, translation & point mutations trainer', SITE + 'buildtheprotein.html', 'trainer')
 TRAINER_ATS = L('Aim the Scissors - restriction enzymes, CRISPR, PCR & germline trainer', SITE + 'aimthescissors.html', 'trainer')
 TRAINER_FTS = L('Flip the Switch - chromatin packing, what is readable & the lac operon trainer', SITE + 'fliptheswitch.html', 'trainer')
-# one page for both maps; "#deeper" opens it with its second layer (and its longer quiz) switched on
-TRAINER_RMOL = L('Read the Molecule - formulas, bonds & polymers trainer', SITE + 'readthemolecule.html#deeper', 'trainer')
+# two steps over the same ground: Meet the Molecule first, then Beyond the Formula (until 21 Dec 2026: Read the Molecule)
+TRAINER_MMOL = L('Meet the Molecule - step 1: formulas, bonds & chains trainer', SITE + 'meetthemolecule.html', 'trainer')
+TRAINER_BTF = L('Beyond the Formula - step 2: electrons, polar bonds & skeletons trainer', SITE + 'beyondtheformula.html', 'trainer')
 TRAINER_CTS = L('Change the Shape - receptors, transmitters & the shape change trainer', SITE + 'changetheshape.html', 'trainer')
 
 MAT = SITE + 'materials/'
@@ -199,7 +200,7 @@ NODE_LINKS = {
  'U3.A2': [TRAINER_RTM],
  'U6.A2': [TRAINER_TTT, ASSIGN_PED, ASSIGN_PEDT],
  'U6.K3': [TRAINER_BT, TRAINER_RTT, ASSIGN_BAT, SLIDES_TREE, READ_TREE],
- 'U8.K2': [TRAINER_RMOL],
+ 'U8.K2': [TRAINER_MMOL, TRAINER_BTF],
  'U6.K2': [SLIDES_MAL],
  'U7.K2': [SLIDES_RAB],
  'U7.K1': [SLIDES_COS],
@@ -286,7 +287,7 @@ def E(s, t, type_, reason, links=None):
 
 edges = [
  # U1 Biomolecules & enzymes
- E('U1.K1','U1.K2','unit','Condensation releases a water molecule with every brick it lays.', links=[TRAINER_RMOL]),
+ E('U1.K1','U1.K2','unit','Condensation releases a water molecule with every brick it lays.', links=[TRAINER_MMOL, TRAINER_BTF]),
  E('U1.K2','U1.K3','unit','Enzymes are proteins - their shape is their job.'),
  E('U1.K3','U1.A1','unit','Temperature and pH theory, tested on real catalase.'),
  E('U1.K2','U1.A2','unit','The molecules you described, detected in an unknown sample.'),
@@ -334,7 +335,7 @@ edges = [
  E('U7.K4','U7.A2','unit','Gas exchange and circulation, under load and at altitude.'),
  # U8 Atoms, bonding & the mole
  E('U8.K1','U8.K2','unit','Electron configurations decide who bonds with whom.'),
- E('U8.K2','U8.K3','unit','Bonds set the shape; shape sets the stickiness.', links=[TRAINER_RMOL]),
+ E('U8.K2','U8.K3','unit','Bonds set the shape; shape sets the stickiness.', links=[TRAINER_MMOL, TRAINER_BTF]),
  E('U8.K1','U8.A1','unit','Atomic masses are what the mole counts.'),
  E('U8.K3','U8.A2','unit','Predict solubility from forces, then test it.'),
  E('U8.A1','U8.A3','unit','The calculation becomes a solution you can drink.'),
