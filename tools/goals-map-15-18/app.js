@@ -1,5 +1,8 @@
 'use strict';
-/* Science Map 15-18 — behaviour. DATA and CFG are defined by the page (build.py).
+/* Science Map — behaviour of the page. Two maps are built with this file: 15-18
+   (tools/goals-map-15-18/build.py) and 11-14 (tools/goals-map/build.py). DATA and CFG are
+   defined by the page; whatever differs between the maps is in them, not here.
+   After a change to this file or to template.html, build both maps.
    Node positions are fixed (layout.json): nothing moves after the page opens.
    With ?layout=1 the page works out positions itself; layout.py reads them. */
 
@@ -41,14 +44,22 @@ const LAYOUT_MODE = /[?&]layout=/.test(location.search) || DATA.nodes.some(n => 
 const LAYOUT_ALL = /[?&]layout=all/.test(location.search);
 
 /* what is on screen right now */
-const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null, spot: null };
+const S = { sel: null, hover: null, unit: null, hoverUnit: null, cross: !!CFG.bridgesOn, trail: null, hits: null, spot: null, bare: false };
 let K = 1, TX = 0, TY = 0, FAR = false, userMoved = false;
+/* While the view chosen for a set of lit goals (a trail, the class's current goals) stands, LITFREE is
+   the part of the map that view leaves free: the names of the set are placed inside it. A move by
+   hand, or any other flight, lets go of it. */
+let LITFREE = null;
 
 /* ---------- geometry ---------- */
 
 function stageBox() { return $('stage').getBoundingClientRect(); }
 function svgScale() { const b = stageBox(); return Math.min(b.width / W, b.height / H) || 1; }
 function readK() { return 12.5 / (10.5 * svgScale()); }          /* the zoom at which goal names are 12.5 px */
+/* The size (in map units) at which the name of a lit goal is drawn when one map unit is `sc` px.
+   From 9.5 px on a name is readable as it stands, in the place the layout gave it, where no two
+   names touch. Smaller than that, it is drawn large enough to be 11.5 px, and then needs a place. */
+function bigFor(sc) { return 10.5 * sc >= 9.5 ? 10.5 : 11.5 / sc; }
 function narrow() { return stageBox().width < 700; }
 
 function insets() {
@@ -78,7 +89,15 @@ function fitView(minX, maxX, minY, maxY, maxK) {
 }
 function fitBox(minX, maxX, minY, maxY, maxK, dur) {
   const t = fitView(minX, maxX, minY, maxY, maxK).t;
+  LITFREE = null;
   (dur ? svg.transition().duration(dur) : svg).call(zoom.transform, t);
+}
+/* What a view leaves free to draw in, in map units: the canvas without its margins and without
+   what lies over it (the open panel, the trail's bar). */
+function freeOf(t) {
+  const st = stageBox(), s = Math.min(st.width / W, st.height / H) || 1;
+  const vw = st.width / s, vh = st.height / s, ox = (W - vw) / 2, oy = (H - vh) / 2, ins = insets();
+  return [(ox + ins.l / s - t.x) / t.k, (ox + vw - ins.r / s - t.x) / t.k, (oy + ins.t / s - t.y) / t.k, (oy + vh - ins.b / s - t.y) / t.k];
 }
 function boxOf(ids) {
   let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
@@ -89,30 +108,34 @@ function boxOf(ids) {
   return [a - 18, b + 18, c - 14, d + 14];
 }
 /* Fit a set of lit goals (a trail, the class's current goals) with their names. While the map is
-   zoomed out those names are drawn large and may stand beside their marks, so a box around the
-   marks alone can leave names cut by the edge of the canvas. Zooming out makes room at the edge
-   but pushes the marks together, and then names land on each other. So a few views are tried,
-   each a little wider, and the one kept has the fewest names without a free place, then the
-   fewest names outside; the view around the marks alone wins a tie. */
+   zoomed out those names are drawn large and stand beside their marks: under a mark, over it or to
+   a side, wherever no other lit mark or name is and the name stays inside the free part of the
+   canvas. Zooming out makes room at the edges but pushes the marks together, so a few views are
+   tried, each a little wider, and the one kept has the fewest names without a free place, then the
+   fewest names outside; the view around the marks alone wins a tie. If even that view cannot hold
+   every name whole and apart (a long trail on a phone), the set is shown bare: the marks and their
+   numbers, no names, rather than names cut by the edge or lying on each other. */
 function fitLit(ids, maxK, dur) {
   const lit = ids.map(id => nodeById.get(id)).sort(byPlace), box = boxOf(ids);
   let best = null;
   for (let i = 0; i < 6; i++) {
-    const big = Math.max(10.5, 11.5 / (svgScale() * fitView(...box, maxK).k));
-    if (big <= 10.5) { if (!best) best = { box: box.slice() }; break; }       /* names at their usual size: the box holds them already */
-    const spot = placeNames(lit, big), wider = box.slice();
-    let out = 0;
+    const view = fitView(...box, maxK), big = bigFor(svgScale() * view.k);
+    if (big <= 10.5) { if (!best) best = { box: box.slice(), stuck: 0, out: 0, free: null }; break; }       /* names at their usual size: the box holds them already */
+    const free = freeOf(view.t), spot = placeNames(lit, big, free), wider = box.slice();
     spot.forEach(pl => {
       const r = pl[1];
-      if (r[0] < box[0] || r[1] > box[1] || r[2] < box[2] || r[3] > box[3]) out++;
       wider[0] = Math.min(wider[0], r[0] - 10); wider[1] = Math.max(wider[1], r[1] + 10);
       wider[2] = Math.min(wider[2], r[2] - 8); wider[3] = Math.max(wider[3], r[3] + 8);
     });
-    if (!best || spot.stuck < best.stuck || (spot.stuck === best.stuck && out < best.out)) best = { box: box.slice(), stuck: spot.stuck, out };
-    if (!out) break;
+    if (!best || spot.stuck < best.stuck || (spot.stuck === best.stuck && spot.out < best.out)) best = { box: box.slice(), stuck: spot.stuck, out: spot.out, free };
+    if (!spot.out && !spot.stuck) break;
+    if (wider.every((v, j) => v === box[j])) break;                              /* nothing more to make room for */
     wider.forEach((v, j) => { box[j] = v; });
   }
+  S.bare = best.stuck + best.out > 0;
   fitBox(...best.box, maxK, dur);
+  LITFREE = best.free;
+  applyState();
 }
 function fitAll(dur) { fitBox(...boxOf(DATA.nodes.map(n => n.id)), 1.5, dur); }
 function flyTo(ids, dur) { fitBox(...boxOf(ids), readK() * (ids.length === 1 ? 1.05 : 1.15), dur == null ? 520 : dur); }
@@ -219,7 +242,7 @@ function draw() {
 /* ---------- zoom ---------- */
 
 const zoom = d3.zoom().scaleExtent([.3, 4]).on('zoom', ev => {
-  if (ev.sourceEvent) userMoved = true;
+  if (ev.sourceEvent) { userMoved = true; LITFREE = null; }
   root.attr('transform', ev.transform);
   K = ev.transform.k; TX = ev.transform.x; TY = ev.transform.y;
   onZoom();
@@ -236,44 +259,56 @@ function onZoom() {
   markHere();
 }
 /* Where the names of lit goals go when they are drawn large (font size `big`, in map units): below
-   the mark, or above it, right or left of it when that place is taken by another lit mark or name.
-   Returns id -> [where, the box of the name], with .stuck = how many found no free place.
-   The order of `lit` decides who chooses first. */
+   the mark, or above it, right or left of it, or below or above and running to one side, when the
+   first place is taken by another lit mark or name or (if `free`, a box, is given) reaches outside it.
+   Returns id -> [where, the box of the name], with .stuck = how many found no place clear of the
+   others and .out = how many stand outside `free`. The order of `lit` decides who chooses first. */
 const byPlace = (a, b) => a.y - b.y || a.x - b.x;
-function placeNames(lit, big) {
+function placeNames(lit, big, free) {
   const placed = [], spot = new Map();
-  spot.stuck = 0;                                                                  /* how many names found no free place */
+  spot.stuck = 0; spot.out = 0;
   const crowded = lit.length > 1 && lit.length <= 24;                              /* past that, names simply go below */
   const hits = r => placed.some(q => r[0] < q[1] && r[1] > q[0] && r[2] < q[3] && r[3] > q[2]);
+  const inside = r => !free || (r[0] >= free[0] && r[1] <= free[1] && r[2] >= free[2] && r[3] <= free[3]);
   if (crowded) lit.forEach(n => placed.push([n.x - 22, n.x + 22, n.y - 20, n.y + 17]));      /* the lit marks themselves are in the way too */
   lit.forEach(n => {
-    const w = (n.lw || 60) * big / 10.5 + 6, g = 24;
+    const w = (n.lw || 60) * big / 10.5 + 6, g = 24, e = 12;
+    const below = [n.y + 18 + big * .1, n.y + 18 + big * 1.25], above = [n.y - 21 - big * 1.1, n.y - 21 + big * .2], mid = [n.y - big * .65, n.y + big * .65];
     const cand = [
-      ['below', [n.x - w / 2, n.x + w / 2, n.y + 18 + big * .1, n.y + 18 + big * 1.25]],
-      ['above', [n.x - w / 2, n.x + w / 2, n.y - 21 - big * 1.1, n.y - 21 + big * .2]],
-      ['right', [n.x + g, n.x + g + w, n.y - big * .65, n.y + big * .65]],
-      ['left', [n.x - g - w, n.x - g, n.y - big * .65, n.y + big * .65]]
+      ['below', [n.x - w / 2, n.x + w / 2].concat(below)],
+      ['above', [n.x - w / 2, n.x + w / 2].concat(above)],
+      ['right', [n.x + g, n.x + g + w].concat(mid)],
+      ['left', [n.x - g - w, n.x - g].concat(mid)],
+      ['below-r', [n.x - e, n.x - e + w].concat(below)],
+      ['below-l', [n.x + e - w, n.x + e].concat(below)],
+      ['above-r', [n.x - e, n.x - e + w].concat(above)],
+      ['above-l', [n.x + e - w, n.x + e].concat(above)]
     ];
-    const free = crowded ? cand.find(c => !hits(c[1])) : cand[0], pick = free || cand[0];
-    if (!free) spot.stuck++;
+    let pick = cand[0];
+    if (crowded) {
+      pick = cand.find(c => !hits(c[1]) && inside(c[1])) || cand.find(c => !hits(c[1]));
+      if (!pick) { pick = cand[0]; spot.stuck++; }
+      if (!inside(pick[1])) spot.out++;
+    }
     spot.set(n.id, pick); placed.push(pick[1]);
   });
   return spot;
 }
 /* A name that must be read while the map is zoomed out is drawn at a readable size. */
 function styleLabels() {
-  const sc = svgScale() * K, big = Math.max(10.5, 11.5 / sc), grow = big > 10.5;
+  const sc = svgScale() * K, big = bigFor(sc), grow = big > 10.5;
   const lit = grow ? DATA.nodes.filter(n => n._lit).sort(byPlace) : [];
-  const spot = lit.length > 1 && lit.length <= 24 ? placeNames(lit, big) : new Map();
+  const spot = lit.length > 1 && lit.length <= 24 ? placeNames(lit, big, LITFREE) : new Map();
   nodeSel.select('text.lbl').each(function (n) {
     const fs = n._lit ? big : 10.5, at = (spot.get(n.id) || ['below'])[0], sig = fs + at;
     if (n._sig === sig) return;
     n._sig = sig; n._fs = fs;
+    const row = at.split('-')[0], run = at.split('-')[1] || (row === 'right' ? 'r' : row === 'left' ? 'l' : '');
     this.style.fontSize = fs + 'px';
     this.style.strokeWidth = (fs / 3) + 'px';
-    this.style.textAnchor = at === 'right' ? 'start' : at === 'left' ? 'end' : 'middle';
-    this.setAttribute('x', at === 'right' ? 24 : at === 'left' ? -24 : 0);
-    this.setAttribute('y', at === 'above' ? -21 : at === 'below' ? 18 + fs * .95 : fs * .35);
+    this.style.textAnchor = run === 'r' ? 'start' : run === 'l' ? 'end' : 'middle';
+    this.setAttribute('x', row === 'right' ? 24 : row === 'left' ? -24 : run === 'r' ? -12 : run === 'l' ? 12 : 0);
+    this.setAttribute('y', row === 'above' ? -21 : row === 'below' ? 18 + fs * .95 : fs * .35);
   });
 }
 /* Which units are in view: a dot on their chips, once the map is zoomed in. */
@@ -323,6 +358,7 @@ function applyState() {
       return true;
     })
     .classed('sel', e => !!S.sel && S.sel.kind === 'edge' && S.sel.id === e.eid);
+  root.classed('bare', !!S.bare && ((mode === 'trail' && S.trail.i < 0 && !selNode) || mode === 'spot'));
   terrSel.classed('dim', u => (S.unit != null && u !== S.unit) || mode === 'trail' || mode === 'hits' || mode === 'spot')
     .classed('hl', u => u === S.hoverUnit || (S.unit != null && u === S.unit));
   /* the class layer steps back with everything else; the spotlight keeps its beacons */
@@ -461,10 +497,32 @@ function goalHtml(n) {
     <p class="goal">${esc(n.text)}</p>
     ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${connHtml(n)}`;
 }
-/* a station of a student's Invention Trail: one row of the stations table, text exactly as handed in */
-function stationHtml(n) {
+/* Student work on the map comes in two kinds of sheet. Either way the text is shown exactly as it was handed in. */
+const sheetRow = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+function stationHtml(n) { return n.sheet.kind === 'trail' ? trailStationHtml(n) : builtStationHtml(n); }
+/* a station made in Build a Station (the 11-14 map): the whole sheet */
+function builtStationHtml(n) {
+  const s = n.sheet, row = sheetRow;
+  return `<div class="chips">${unitChip(n)}<span class="chip stu">✏️ Student work</span></div>
+    <h3>${n.emoji} ${esc(n.label)}</h3>
+    <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. The text is exactly as it was handed in — nothing has been corrected.${s.modulesShown ? '' : ' Module choices are not shown for now.'}</p>
+    ${n.links.length ? `<div class="rsec"><h4>The trainer</h4>${n.links.map(l =>
+      `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">⚡ ${esc(l.t)}<span class="k">${esc(l.note || 'amber cards mark where the sheet did not fit together')}</span></a>`).join('')}</div>` : ''}
+    <div class="rsec"><h4>Invention</h4>
+      <p class="goal">${esc(s.invention)}</p>
+      <p class="ev"><b>What it is for:</b> ${esc(s.purpose)}</p></div>
+    <div class="rsec"><h4>Pieces found</h4>
+      <ol class="pcs">${s.pieces.map(p => `<li class="${p.chosen ? 'chosen' : ''}">${esc(p.text)}${p.mod ? ` <span class="mod">[${esc(p.mod)}]</span>` : ''}${p.chosen ? ' <b class="pick">← chosen as the station</b>' : ''}</li>`).join('')}</ol></div>
+    <div class="rsec"><h4>Table A — the station</h4>
+      <table class="sheet">${row('Station name', s.A.name)}${row('What it is', s.A.what)}${row('Borrowed from', s.A.borrowed)}${s.A.modules ? row('The two modules it joins', s.A.modules) : ''}${row('Did they know?', s.A.know)}${row('Take it away', s.A.away)}</table></div>
+    <div class="rsec"><h4>Table B — the trainer instruction</h4>
+      <table class="sheet">${row('What the learner does, in order', s.B.actions)}${row('What they should get wrong', s.B.wrong)}${row('The one sentence afterwards', s.B.sentence)}</table></div>
+    ${connHtml(n)}`;
+}
+/* a station of a student's Invention Trail (the 15-18 map): one row of the stations table */
+function trailStationHtml(n) {
   const s = n.sheet, st = s.station;
-  const row = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
+  const row = sheetRow;
   return `<div class="chips">${unitChip(n)}<span class="chip stu">✏️ Student work</span></div>
     <h3>${n.emoji} ${esc(st.name)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · Station ${st.n} of ${s.of} on a student's Invention Trail. The text is exactly as it was handed in — nothing has been corrected.</p>
@@ -656,7 +714,8 @@ function toast(msg, ms) {
 
 const HAY = DATA.nodes.map(n => ({
   n, head: (n.label + ' ' + (n.formal || '') + ' ' + n.id).toLowerCase(),
-  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' + (n.strand === 'S' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention : '')).toLowerCase()
+  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' + (n.strand !== 'S' ? ''
+    : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
 }));
 let qPick = 0, qList = [];
 function runSearch() {
@@ -767,9 +826,17 @@ function call(params, cb) {
 /* ---------- personal layer: a personal link, the checks of one student ---------- */
 
 const ME = (() => {
-  const LS = 'meridian-me';
+  /* One record per map: both maps live at one web address, and a key belongs to one map's sheet.
+     Kept under one name for all maps, a key would be offered to the other map's sheet, refused
+     there, and forgotten on both. CFG.legacyMe is the name the 15-18 map used before 21 Dec 2026. */
+  const LS = 'meridian-me-' + CFG.map;
   let key = null, name = '', checks = [], state = 'off';          /* off | loading | on | old | down */
-  try { key = (JSON.parse(localStorage.getItem(LS) || 'null') || {}).key || null; } catch (e) {}
+  const stored = k => { try { return (JSON.parse(localStorage.getItem(k) || 'null') || {}).key || null; } catch (e) { return null; } };
+  key = stored(LS);
+  if (!key && CFG.legacyMe) {
+    key = stored(CFG.legacyMe);
+    try { if (key) { localStorage.setItem(LS, JSON.stringify({ key })); localStorage.removeItem(CFG.legacyMe); } } catch (e) {}
+  }
 
   function take(d) {
     if (d.checks) checks = d.checks.filter(c => nodeById.has(c.goal));
@@ -811,7 +878,13 @@ const ME = (() => {
   }
   function signOut(quiet) {
     key = null; name = ''; checks = []; state = 'off';
-    try { localStorage.removeItem(LS); localStorage.removeItem('meridian-kid'); } catch (e) {}
+    try {
+      localStorage.removeItem(LS);
+      if (CFG.legacyMe) localStorage.removeItem(CFG.legacyMe);
+      /* the identity the trainers use goes too, unless the other map wrote it */
+      const kid = JSON.parse(localStorage.getItem('meridian-kid') || 'null');
+      if (kid && (!kid.api || kid.api === CFG.progressUrl)) localStorage.removeItem('meridian-kid');
+    } catch (e) {}
     render();
     if (!quiet) toast('Signed out on this device.');
   }
@@ -988,6 +1061,7 @@ $('zNow').addEventListener('click', ev => { ev.stopPropagation(); showNow(!S.spo
 
 /* ---------- page furniture ---------- */
 
+if (CFG.searchHint) $('q').placeholder = CFG.searchHint;
 if (CFG.sibling) {
   const a = $('sibling');
   a.href = CFG.sibling.href; a.hidden = false;
@@ -1060,7 +1134,7 @@ function start() {
 
 if (!LAYOUT_MODE) start();
 else {
-  /* Working out positions (python3 tools/goals-map-15-18/layout.py). A node that already has
+  /* Working out positions (layout.py in the map's folder). A node that already has
      a place keeps it, unless the address says layout=all; the rest find theirs around it. */
   const PADX = 8, TOP = 26, BOT = 44;
   const pinned = n => typeof n.x === 'number' && !LAYOUT_ALL;

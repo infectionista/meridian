@@ -62,7 +62,7 @@ with sync_playwright() as p:
     # ---------------- the Science Map, to compare the Life Sciences half against ----------------
     ref = br.new_page(viewport={'width': 1440, 'height': 960})
     ref.goto('file://' + str(REPO / 'goals-map-11-14.html'))
-    ref.wait_for_function('window.__S && window.__S().nodes > 0')
+    ref.wait_for_function('window.__map !== undefined')        # since 21 Dec 2026 the Science Map 11-14 is drawn by the page it shares with 15-18
     LS = ref.evaluate("""() => ({
         nodes: DATA.nodes.map(n => ({id: n.id, unit: n.unit, strand: n.strand, label: n.label, formal: n.formal,
                                       emoji: n.emoji, text: n.text, evidence: n.evidence, links: n.links, sheet: n.sheet || null})),

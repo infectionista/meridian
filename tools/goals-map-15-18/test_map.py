@@ -464,7 +464,8 @@ with sync_playwright() as p:
         ph.evaluate('__map.endTrail()')
     check(all(v[2] == 0 for v in seen.values()), f'on a phone no two stop names of any trail lie on each other ({ {k: v[2] for k, v in seen.items()} })')
     cut = {k: v[1] for k, v in seen.items() if v[1]}
-    check(set(cut) <= {'code'}, f'and the names stay inside the canvas; only the Code Trail, five long names in one unit, has names cut by the edge instead of piled up ({cut})')
+    check(not cut, f'and the names stay inside the canvas: since 21 Dec 2026 a name may run to one side of its mark, and a trail whose names cannot all fit is shown with its numbered stops alone ({cut})')
+    check(all(v[0] > 0 for v in seen.values()), f'on this map every trail has room for its names even on a phone ({ {k: v[0] for k, v in seen.items()} })')
     check(not ph.errors, f'no console errors on the phone ({ph.errors[:2]})')
     ph.close()
     ph = open_page(br, w=390, h=844, backend=CLS, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -490,7 +491,7 @@ with sync_playwright() as p:
         pg.wait_for_function("__map.ME.state() === 'on'")
         check(pg.locator('#btnMe').is_visible() and pg.locator('#btnMe').inner_text() == '👤 Ada', 'a personal link signs the student in: the button shows her name')
         check('ADAKEY' not in pg.evaluate('location.href').upper(), 'the key is taken out of the address at once')
-        ls = pg.evaluate("[localStorage.getItem('meridian-me'), localStorage.getItem('meridian-kid')]")
+        ls = pg.evaluate("[localStorage.getItem('meridian-me-15-18'), localStorage.getItem('meridian-kid')]")
         kid, api = json.loads(ls[1]), pg.evaluate('CFG.progressUrl')
         check(json.loads(ls[0]) == {'key': 'ADAKEYADAKEY'} and set(kid) == {'name', 'code', 'api'} and kid['name'] == 'Ada' and str(kid['code']) == '7342',
               'the key is kept on this device, and name + code are set for the trainers')
@@ -612,7 +613,7 @@ with sync_playwright() as p:
         # sign out
         pg.click('#btnMe')
         pg.click('#meOut')
-        check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me') === null && localStorage.getItem('meridian-kid') === null")
+        check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me-15-18') === null && localStorage.getItem('meridian-kid') === null")
               and pg.evaluate("document.querySelectorAll('.node.st-done, .node.st-checked, .node.st-planned').length") == 0, 'Sign out removes the key, the name and every ring from this device')
         check(pg.evaluate(HAS, 'cl-covered') == ['U1.K1', 'U2.A2', 'U3.A1'] and pg.evaluate(HAS, 'cl-now') == ['U4.K1', 'U4.K2'], 'the class layer stays: it is the same for everyone')
         check(not pg.errors, f'no console errors with the personal layer ({pg.errors[:2]})')
@@ -676,10 +677,23 @@ with sync_playwright() as p:
               f'a trainer passed on the same device is written to her sheet, on its goal U3.A2, with no sign-in of its own ({len(sent)} call, {len(mine)} row)')
         ctx.close()
 
+        # a device that signed in before 21 Dec 2026 holds the key under the old name, shared by all maps: it is moved, not lost
+        ctx = br.new_context(viewport={'width': 1280, 'height': 800})
+        ctx.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('meridian-me', JSON.stringify({ key: 'ADAKEYADAKEY' })); }")
+        ctx.route('https://script.google.com/**', lambda r: r.fulfill(status=200, content_type='application/json',
+                  body=urllib.request.urlopen(f"http://127.0.0.1:{PORT}/?{r.request.url.split('?', 1)[1]}").read().decode('utf-8')))
+        op = ctx.new_page()
+        op.goto(PAGE)
+        op.wait_for_function('window.__map !== undefined')
+        op.wait_for_function("__map.ME.state() === 'on'")
+        check(op.evaluate("[localStorage.getItem('meridian-me'), localStorage.getItem('meridian-me-15-18')]") == [None, '{"key":"ADAKEYADAKEY"}']
+              and op.locator('#btnMe').inner_text() == '👤 Ada', 'a key kept under the old name (one for all maps) is moved to this map’s own record, and the student stays signed in')
+        ctx.close()
+
         # a wrong key
         pg = open_page(br, PAGE + '#me=WRONGWRONGWRONG', backend='mock')
         pg.wait_for_function("document.getElementById('toast').textContent.includes('not valid')")
-        check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me')") is None, 'a key the sheet does not know is refused and forgotten')
+        check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me-15-18')") is None, 'a key the sheet does not know is refused and forgotten')
         pg.close()
     finally:
         node.terminate()
@@ -687,7 +701,7 @@ with sync_playwright() as p:
     # the script behind the map is still version 1 (until the teacher updates it)
     pg = open_page(br, PAGE + '#me=ADAKEYADAKEY')
     pg.wait_for_function("__map.ME.state() === 'old'")
-    check('not switched on yet' in pg.locator('#toast').inner_text() and pg.evaluate("localStorage.getItem('meridian-me')") is not None,
+    check('not switched on yet' in pg.locator('#toast').inner_text() and pg.evaluate("localStorage.getItem('meridian-me-15-18')") is not None,
           'with the old script the map says personal checks are not switched on yet, and keeps the key for later')
     check(pg.evaluate("document.querySelectorAll('.node.st-done').length") == 0 and not pg.errors, 'and the map itself works as for any visitor')
     check(pg.evaluate("document.querySelectorAll('.classlayer *').length") == 0 and pg.locator('#zNow').is_hidden(), 'without a class layer')
@@ -698,7 +712,7 @@ with sync_playwright() as p:
     # the progress server does not answer at all
     pg = open_page(br, PAGE + '#me=ADAKEYADAKEY', backend='down')
     pg.wait_for_function("__map.ME.state() === 'down'", timeout=20000)
-    check('does not answer' in pg.locator('#toast').inner_text() and pg.evaluate("localStorage.getItem('meridian-me')") is not None, 'with no server at all the map says so and still works')
+    check('does not answer' in pg.locator('#toast').inner_text() and pg.evaluate("localStorage.getItem('meridian-me-15-18')") is not None, 'with no server at all the map says so and still works')
     pg.close()
 
     br.close()

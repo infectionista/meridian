@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Works out where every node of the 15-18 map sits and writes layout.json.
+"""Works out where every node of a Science Map sits and writes that map's layout.json.
 
-    python3 tools/goals-map-15-18/layout.py          # place new nodes; old ones stay where they are
+    python3 tools/goals-map-15-18/layout.py          # the 15-18 map: place new nodes; old ones stay where they are
     python3 tools/goals-map-15-18/layout.py --all    # lay the whole map out again (every node moves)
+    python3 tools/goals-map/layout.py                # the 11-14 map (a few lines that call this script)
 
 The page itself has no moving layout any more: build.py puts the positions from
 layout.json into it, so the map is the same on every device and on every visit.
@@ -22,8 +23,16 @@ from playwright.sync_api import sync_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-LAYOUT = HERE / 'layout.json'
-PAGE = ROOT / 'goals-map-15-18.html'
+
+
+def arg(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
+
+
+# --dir: the folder of the map (its build.py and layout.json); --page: the page that build.py writes.
+MAPDIR = pathlib.Path(arg('--dir') or HERE).resolve()
+LAYOUT = MAPDIR / 'layout.json'
+PAGE = ROOT / (arg('--page') or 'goals-map-15-18.html')
 ALL = '--all' in sys.argv
 
 
@@ -33,7 +42,7 @@ def build(pending):
         env['MAP_LAYOUT_PENDING'] = '1'
     else:
         env.pop('MAP_LAYOUT_PENDING', None)
-    subprocess.run([sys.executable, '-B', str(HERE / 'build.py')], check=True, env=env)
+    subprocess.run([sys.executable, '-B', str(MAPDIR / 'build.py')], check=True, env=env)
 
 
 old = json.loads(LAYOUT.read_text(encoding='utf-8')) if LAYOUT.exists() else {}
@@ -62,5 +71,5 @@ if not ALL:
     assert not moved, 'nodes that already had a place moved: ' + ', '.join(moved)
 
 LAYOUT.write_text(json.dumps(got, ensure_ascii=False, indent=0, sort_keys=True).replace('\n', ' ').replace('], "', '],\n"').replace('{ "', '{\n"').replace(' }', '\n}') + '\n', encoding='utf-8')
-print(f'layout.json: {len(got)} nodes; new {len(new)}: {", ".join(new) or "none"}; removed {len(gone)}: {", ".join(gone) or "none"}; moved {len(moved)}')
+print(f'{LAYOUT.relative_to(ROOT)}: {len(got)} nodes; new {len(new)}: {", ".join(new) or "none"}; removed {len(gone)}: {", ".join(gone) or "none"}; moved {len(moved)}')
 build(pending=False)

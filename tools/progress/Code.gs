@@ -3,23 +3,26 @@
  *
  * @OnlyCurrentDoc
  *
- * Привязан к Google-таблице (Extensions → Apps Script). Листы создаёт сам:
+ * Привязан к Google-таблице (Extensions → Apps Script). У каждой группы своя таблица, файл
+ * скрипта у всех один: какой карте служит таблица, он узнаёт по колонке Group в Students
+ * (15-18 или 11-14) и заводит листы Completed и Tasks только для этой карты.
+ * Листы создаёт сам:
  *   Students       — Name | Code | Key | Group | Link   (Name и Group заполняет учитель,
  *                    остальное — пункт меню «Science Map → Make personal links»)
  *   Checks         — журнал заданий по узлам карты: строка = одно задание одного ученика
  *                    на одной цели. Пишут три стороны: тренажёры (сами), ученик (кнопка
  *                    на узле карты), учитель (строка руками: Student, Goal, Status).
- *   Completed 15–18 — таблица по образцу mastery sheet: строки = цели, столбцы = ученики,
+ *   Completed 15–18 (или 11–14) — таблица по образцу mastery sheet: строки = цели, столбцы = ученики,
  *                    в ячейке — что выполнено и когда. Собирается из Checks сама.
  *                    Учитель пишет в ней только в колонку Taught? (yes / now / no):
  *                    это слово сильнее подсчёта и решает, что карта покажет классу
  *                    как пройденное и как текущее. Остальные колонки руками не править.
- *   Tasks 15–18    — копия списка заданий карты (каталог), для справки и на случай,
+ *   Tasks 15–18 (или 11–14) — копия списка заданий карты (каталог), для справки и на случай,
  *                    когда сайт недоступен.
  *   Events, State, Quiz log, Quiz stats — как в версии 1 (ачивки и квизы тренажёров).
  *
  * API (Web app, Execute as: Me, Access: Anyone). Всё поддерживает &callback=fn (JSONP).
- *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-21'}
+ *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-21b'}
  *   Личная ссылка (ключ ученика):
  *   GET ?key=K&map=15-18                             → {ok, name, code, keys, checks:[…]}
  *   GET ?key=K&map=15-18&action=done&goal=U3.K1&task=T[&link=https://…]
@@ -42,14 +45,16 @@
 
 const V = 2;
 /* Какая редакция этого файла установлена: её называет ?mode=ping. */
-const REV = '2026-12-21';
+const REV = '2026-12-21b';
 const TYPES = ['trainer', 'trail', 'step', 'open', 'quiz'];
 
 const SITE = 'https://meridian-one-jet.vercel.app/';
 const RAW = 'https://raw.githubusercontent.com/infectionista/meridian/main/';
-/* Карты, у которых есть личный слой. file — каталог заданий, который собирается вместе с картой. */
+/* Карты, у которых есть личный слой. file — каталог заданий, который собирается вместе с картой.
+   Ключ — он же Group ученика в листе Students. */
 const MAPS = {
-  '15-18': { file: 'tasks-15-18.json', page: 'goals-map-15-18.html' }
+  '15-18': { file: 'tasks-15-18.json', page: 'goals-map-15-18.html' },
+  '11-14': { file: 'tasks-11-14.json', page: 'goals-map-11-14.html' }
 };
 
 const WAYS = ['test', 'artefact', 'oral', 'practical', 'problems', 'case', 'project', 'trainer'];
@@ -89,7 +94,10 @@ function doGet(e) {
     if (p.key) {
       const who = authKey_(p.key);
       if (!who.ok) return out_(who, cb);
-      const map = mapId_(p.map);
+      /* Goal codes repeat from map to map (U1.K1 is on both), so a key works on its own map only. */
+      const asked = normGroup_(p.map);
+      if (MAPS[asked] && MAPS[who.group] && asked !== who.group) return out_({ ok: false, error: 'auth', v: V }, cb);
+      const map = MAPS[who.group] ? who.group : mapId_(asked);
       if (p.action === 'done') return out_(done_(who, map, p.goal, p.task, p.link), cb);
       if (p.action === 'undo') return out_(undo_(who, map, p.goal, p.task), cb);
       return out_(me_(who, map), cb);
@@ -134,8 +142,8 @@ function onEdit(e) {
     if (!sh) return;
     const name = sh.getName();
     if (name === 'Checks') {
-      const maps = fillChecks_();
-      Object.keys(MAPS).forEach(function (m) { if (maps[m] || !Object.keys(maps).length) rebuildCompleted_(m); });
+      const maps = fillChecks_(), all = !Object.keys(maps).length;
+      activeMaps_().forEach(function (m) { if (maps[m] || all) rebuildCompleted_(m); });
       return;
     }
     Object.keys(MAPS).forEach(function (m) { if (name === completedName_(m)) rebuildCompleted_(m); });
@@ -149,10 +157,12 @@ function makeLinks() {
   const vals = sh.getDataRange().getValues();
   const col = headIndex_(vals[0]);
   let made = 0, noGroup = 0;
-  try {                                  // as text: a key like 2345E6789ABC must not be read as a number, 0815 must keep its zero
-    const below = Math.max(sh.getMaxRows() - 1, 1);
+  try {                                  // as text: a key like 2345E6789ABC must not be read as a number, 0815 must keep its zero,
+    const below = Math.max(sh.getMaxRows() - 1, 1);                                   // and 11-14 must not become 14 November
     sh.getRange(2, col.key + 1, below, 1).setNumberFormat('@');
     sh.getRange(2, col.code + 1, below, 1).setNumberFormat('@');
+    sh.getRange(2, col.group + 1, below, 1).setNumberFormat('@')
+      .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(MAPS), true).setAllowInvalid(true).build());
   } catch (err) {}
   const taken = {};
   for (let i = 1; i < vals.length; i++) taken[String(vals[i][col.key] || '')] = true;
@@ -160,6 +170,7 @@ function makeLinks() {
     const name = String(vals[i][col.name] || '').trim();
     if (!name) continue;
     const group = normGroup_(vals[i][col.group]);
+    if (isDate_(vals[i][col.group])) sh.getRange(i + 1, col.group + 1).setValue(group);     // typed before the column was text: put the group back
     if (String(vals[i][col.code] || '').trim() === '') {
       sh.getRange(i + 1, col.code + 1).setValue(String(1000 + Math.floor(Math.random() * 9000)));
     }
@@ -174,34 +185,37 @@ function makeLinks() {
     const link = SITE + MAPS[group].page + '#me=' + key;
     if (String(vals[i][col.link] || '') !== link) sh.getRange(i + 1, col.link + 1).setValue(link);
   }
-  checksSheet_();
-  Object.keys(MAPS).forEach(safeRebuild_);          // “Completed” gets a column for every student of the group at once
+  textColumns_(checksSheet_());
+  activeMaps_().forEach(safeRebuild_);              // “Completed” gets a column for every student of the group at once
   SpreadsheetApp.getActive().toast(
-    made + ' new link(s).' + (noGroup ? ' ' + noGroup + ' student(s) have no Group: write 15-18 in the Group column for students of that map, then run this again.' : ''),
+    made + ' new link(s).' + (noGroup ? ' ' + noGroup + ' student(s) have no Group: write ' + Object.keys(MAPS).join(' or ') +
+      ' in the Group column for the students of that map, then run this again.' : ''),
     'Science Map', 12);
 }
 
 function rebuildAll() {
-  studentsSheet_(); checksSheet_();
+  studentsSheet_(); textColumns_(checksSheet_());
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let n = 0;
+  const maps = activeMaps_();
   try {
-    Object.keys(MAPS).forEach(function (m) { catalog_(m, true); });
+    maps.forEach(function (m) { catalog_(m, true); });
     fillChecks_();
     n = syncTrainers_();
-    Object.keys(MAPS).forEach(function (m) { rebuildCompleted_(m); });
+    maps.forEach(function (m) { rebuildCompleted_(m); });
   } finally { lock.releaseLock(); }
-  SpreadsheetApp.getActive().toast('“Completed” rebuilt.' + (n ? ' ' + n + ' trainer result(s) added from earlier sessions.' : ''), 'Science Map', 8);
+  SpreadsheetApp.getActive().toast(!maps.length ? noGroupYet_()
+    : '“Completed” rebuilt.' + (n ? ' ' + n + ' trainer result(s) added from earlier sessions.' : ''), 'Science Map', 8);
 }
 
 function refreshTasks() {
   const got = [];
-  Object.keys(MAPS).forEach(function (m) {
+  activeMaps_().forEach(function (m) {
     const cat = catalog_(m, true);
     got.push(m + ': ' + (cat ? cat.goals.length + ' goals' + (cat._from ? ' (' + cat._from + ')' : '') : 'not available'));
   });
-  SpreadsheetApp.getActive().toast(got.join(' · '), 'Task list', 8);
+  SpreadsheetApp.getActive().toast(got.length ? got.join(' · ') : noGroupYet_(), 'Task list', 8);
 }
 
 /* ---------- personal link: read ---------- */
@@ -316,7 +330,10 @@ function mark_(name, type, id) {
     logEvent_(name, type, id);
     const isNew = setState_(name, key);
     if (type === 'trainer') {
-      try { if (trainerChecks_(name, id)) Object.keys(MAPS).forEach(safeRebuild_); } catch (err) {}
+      try {
+        const st = studentByName_(name);
+        if (trainerChecks_(name, id) && st) safeRebuild_(st.group);
+      } catch (err) {}
     }
     return { ok: true, key: key, new: isNew, keys: stateKeys_(name) };
   } finally {
@@ -324,25 +341,27 @@ function mark_(name, type, id) {
   }
 }
 
-/* Полный балл в тренажёре → «done» на каждой цели, где этот тренажёр висит. */
-function trainerChecks_(name, slug) {
+/* Полный балл в тренажёре → «done» на каждой цели карты ученика, где этот тренажёр висит.
+   when — когда это было, если известно (перенос прежних результатов из State); иначе сейчас. */
+function trainerChecks_(name, slug, when) {
   const st = studentByName_(name);
   if (!st || !MAPS[st.group]) return 0;
   const map = st.group, cat = catalog_(map, false);
   if (!cat) return 0;
   const sh = checksSheet_();
+  const at = isDate_(when) ? when : new Date();
   let n = 0;
   cat.goals.forEach(function (g) {
     g.tasks.forEach(function (t) {
       if (t.id !== 't:' + slug) return;
       const row = findCheck_(st.name, map, g.id, t.id);
       if (!row) {
-        sh.appendRow([new Date(), st.name, map, g.id, 'trainer', t.title, 'done', '', t.url || '', '', '', 'trainer', t.id]);
+        sh.appendRow([at, st.name, map, g.id, 'trainer', t.title, 'done', '', t.url || '', '', '', 'trainer', t.id]);
         n++;
       } else if (row.status === 'planned' || row.status === 'redo') {
         const r = sh.getRange(row._row, 1, 1, CHECK_HEAD.length);
         const v = r.getValues()[0];
-        v[C.when] = new Date(); v[C.status] = 'done'; v[C.by] = 'trainer';
+        v[C.when] = at; v[C.status] = 'done'; v[C.by] = 'trainer';
         r.setValues([v]);
         n++;
       }
@@ -363,7 +382,7 @@ function syncTrainers_() {
     if (!name) continue;
     for (let c = 1; c < lastCol; c++) {
       const key = String(vals[0][c] || '');
-      if (key.indexOf('trainer:') === 0 && String(vals[r][c]) !== '') n += trainerChecks_(name, key.slice(8));
+      if (key.indexOf('trainer:') === 0 && String(vals[r][c]) !== '') n += trainerChecks_(name, key.slice(8), vals[r][c]);
     }
   }
   return n;
@@ -452,7 +471,7 @@ function students_() {
   for (let i = 1; i < vals.length; i++) {
     const name = get(vals[i], col.name);
     if (!name) continue;
-    out.push({ name: name, code: get(vals[i], col.code), key: normKey_(get(vals[i], col.key)), group: normGroup_(get(vals[i], col.group)) });
+    out.push({ name: name, code: get(vals[i], col.code), key: normKey_(get(vals[i], col.key)), group: normGroup_(col.group < 0 ? '' : vals[i][col.group]) });
   }
   return out;
 }
@@ -464,8 +483,38 @@ function studentByName_(name) {
 }
 
 function normKey_(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-function normGroup_(g) { return String(g || '').trim().replace(/[–—]/g, '-').replace(/\s+/g, ''); }
-function mapId_(m) { m = normGroup_(m); return MAPS[m] ? m : Object.keys(MAPS)[0]; }
+/* The group as the script knows it: 15-18 or 11-14, whatever dash it was typed with. A sheet reads a
+   typed 11-14 as a date (14 November, or the 11th of a 14th month nowhere): the group is read back out of it. */
+function normGroup_(g) {
+  if (isDate_(g)) {
+    const md = Utilities.formatDate(g, tz_(), 'M-d'), dm = Utilities.formatDate(g, tz_(), 'd-M');
+    return MAPS[md] ? md : MAPS[dm] ? dm : md;
+  }
+  return String(g === null || g === undefined ? '' : g).trim().replace(/[–—]/g, '-').replace(/\s+/g, '');
+}
+function isDate_(v) { return Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v); }
+/* A date typed into a cell is midnight in the spreadsheet's own time zone. */
+function tz_() {
+  try { return ss_().getSpreadsheetTimeZone() || Session.getScriptTimeZone(); } catch (err) { return Session.getScriptTimeZone(); }
+}
+/* The maps this sheet serves: those with a student of their group in Students. Every group's sheet
+   runs this same file, and a sheet gets its Completed and Tasks tabs only for its own map. */
+function activeMaps_() {
+  const seen = {};
+  students_().forEach(function (s) { if (MAPS[s.group]) seen[s.group] = true; });
+  return Object.keys(MAPS).filter(function (m) { return seen[m]; });
+}
+function isActive_(map) { return activeMaps_().indexOf(map) >= 0; }
+/* The map meant when a request or a row names none: this sheet's own. */
+function mapId_(m) {
+  m = normGroup_(m);
+  if (MAPS[m]) return m;
+  const mine = activeMaps_();
+  return mine.length ? mine[0] : Object.keys(MAPS)[0];
+}
+function noGroupYet_() {
+  return 'No student has a Group yet: write ' + Object.keys(MAPS).join(' or ') + ' in the Group column of Students, then run this again.';
+}
 
 /* 12 знаков из 30: без O, I, L, U, 0 и 1, чтобы не путать при чтении вслух. */
 function newKey_() {
@@ -496,13 +545,24 @@ function checksSheet_() {
       sh.getRange(2, C.student + 1, 999, 1).setDataValidation(
         SpreadsheetApp.newDataValidation().requireValueInRange(names.getRange('A2:A500'), true).setAllowInvalid(true).build());
     }
-    sh.getRange(2, C.id + 1, 999, 1).setNumberFormat('@');
+    textColumns_(sh);
     sh.getRange(1, 1).setNote('One row = one task of one student on one goal.\n' +
       'To record a check yourself: fill Student, Goal (e.g. U3.K1) and Status. Leave Task empty for the goal’s standard check, ' +
       'or write your own task for this student. The rest fills in by itself.\n' +
       'Status: planned → done (trainer or student) → checked (by you) | redo.');
     sh.setColumnWidth(C.task + 1, 320); sh.setColumnWidth(C.link + 1, 200); sh.setColumnWidth(C.work + 1, 200); sh.setColumnWidth(C.note + 1, 260);
   } catch (err) { /* оформление не обязательно */ }
+  return sh;
+}
+
+/* Task id and Map are kept as text: an id like 1e5 is not a number, and the map 11-14 is not 14 November.
+   (Where a row was written before this, the map is still read back out of the date.) */
+function textColumns_(sh) {
+  try {
+    const below = Math.max(sh.getMaxRows() - 1, 1);
+    sh.getRange(2, C.id + 1, below, 1).setNumberFormat('@');
+    sh.getRange(2, C.map + 1, below, 1).setNumberFormat('@');
+  } catch (err) {}
   return sh;
 }
 
@@ -547,7 +607,7 @@ function fillChecks_() {
     if (!GOAL_RE.test(goal)) return;
     const st = studentByName_(student);
     let map = normGroup_(v[C.map]);
-    if (!MAPS[map]) map = st && MAPS[st.group] ? st.group : Object.keys(MAPS)[0];
+    if (!MAPS[map]) map = st && MAPS[st.group] ? st.group : mapId_('');
     const before = JSON.stringify(v);
     v[C.map] = map; v[C.goal] = goal;
     let id = String(v[C.id] || '').trim();
@@ -599,7 +659,7 @@ function catalog_(map, fresh) {
   let cat = fetchCatalog_(map);
   if (cat) {
     cache.put(ck, JSON.stringify(cat), 600);
-    try { mirrorCatalog_(map, cat); } catch (err) {}
+    try { if (isActive_(map) || ss_().getSheetByName(tasksName_(map))) mirrorCatalog_(map, cat); } catch (err) {}
     return cat;
   }
   cat = readMirror_(map);
@@ -688,7 +748,7 @@ function cellLine_(r, tz) {
   let s = mark + ' ' + (r.way || 'task') + (what ? ': ' + what : '');
   if (r.status === 'planned') return s + ' (planned)';
   if (r.status === 'redo') return s + ' (redo)';
-  if (r.when instanceof Date) s += ' · ' + Utilities.formatDate(r.when, tz, 'd MMM');
+  if (isDate_(r.when)) s += ' · ' + Utilities.formatDate(r.when, tz, 'd MMM');
   if (r.score !== '') s += ' · ' + r.score + '/10';
   return s;
 }
@@ -839,8 +899,10 @@ function classView_(map) {
   const cache = cache_();
   const hit = cache.get(classKey_(map));
   if (hit) { try { return JSON.parse(hit); } catch (err) {} }
+  const none = { ok: true, v: V, map: map, covered: [], now: [] };
+  if (!isActive_(map) && !ss_().getSheetByName(completedName_(map))) return none;     // another group's map: nothing here to tell
   const cat = catalog_(map, false);
-  if (!cat) return { ok: true, v: V, map: map, covered: [], now: [] };
+  if (!cat) return none;
   const studs = studentsOf_(map);
   const sh = ss_().getSheetByName(completedName_(map));
   const view = classPublic_(map, classStates_(cat, studs.length, tally_(map, studs).goal, sh ? readTaught_(sh).marks : {}));
@@ -915,7 +977,7 @@ function findRow_(sh, name) {
 }
 
 function isoDate_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  if (isDate_(v)) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   return String(v || '');
 }
 

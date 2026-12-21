@@ -17,20 +17,25 @@ const ROOT = path.resolve(__dirname, '..', '..');
 /* Two or three groups of digits with - / . , or spaces between them, of which one can be a month
    and the next a day in either order: wider than any one locale, so that a risky text is caught
    whatever the sheet's country is. "15-18" is not a date anywhere; "11-14" and "3, 4, 6" are. */
-function looksLikeDate(s) {
+function dateOf(s) {
   const t = s.split(/\s*[-\/.,]\s*|\s+/);
-  if (t.length < 2 || t.length > 3 || !t.every(x => /^\d{1,4}$/.test(x))) return false;
+  if (t.length < 2 || t.length > 3 || !t.every(x => /^\d{1,4}$/.test(x))) return null;
   const n = t.map(Number), md = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31;
-  if (t.length === 3 && t[0].length === 4) return md(n[1], n[2]);
-  return md(n[0], n[1]) || md(n[1], n[0]);
+  if (t.length === 3 && t[0].length === 4) return md(n[1], n[2]) ? new Date(n[0], n[1] - 1, n[2]) : null;
+  const y = t.length === 3 ? (n[2] < 100 ? 2000 + n[2] : n[2]) : new Date().getFullYear();
+  if (md(n[0], n[1])) return new Date(y, n[0] - 1, n[1]);        /* month first, as a sheet set to the United States reads it */
+  if (md(n[1], n[0])) return new Date(y, n[1] - 1, n[0]);
+  return null;
 }
+const looksLikeDate = s => dateOf(s) !== null;
 /* -> [what the cell holds, whether a text became a date] */
 function cellIn(v, fmt) {
   if (v === undefined || v === null) return ['', false];
   if (typeof v !== 'string' || fmt === '@') return [v, false];
   const s = v.trim();
   if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) return [Number(s), false];
-  if (looksLikeDate(s)) return [new Date(2006, 2, 4), true];
+  const d = dateOf(s);
+  if (d) return [d, true];
   return [v, false];
 }
 
@@ -120,6 +125,8 @@ function formatDate(d, tz, fmt) {
   const p = n => String(n).padStart(2, '0');
   if (fmt === 'yyyy-MM-dd') return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   if (fmt === 'd MMM') return d.getDate() + ' ' + M[d.getMonth()];
+  if (fmt === 'M-d') return (d.getMonth() + 1) + '-' + d.getDate();
+  if (fmt === 'd-M') return d.getDate() + '-' + (d.getMonth() + 1);
   throw new Error('mock formatDate: unknown format ' + fmt);
 }
 
@@ -130,6 +137,7 @@ function load(opts) {
   load.all.push(env);
   const book = {
     getSheetByName: n => sheets[n] || null,
+    getSpreadsheetTimeZone: () => 'Asia/Jerusalem',
     insertSheet: n => { sheets[n] = new Sheet(n, env); order.push(n); return sheets[n]; },
     addMenu: (name, items) => { log.menus.push({ name, items }); },
     toast: (msg, title) => { log.toasts.push(msg); }
@@ -166,7 +174,7 @@ function load(opts) {
   /* what the script itself does (as opposed to the test filling a sheet the way a teacher types) */
   const script = f => { const was = env.inScript; env.inScript = true; try { return f(); } finally { env.inScript = was; } };
   const g = {
-    fetchMode: opts.fetch, sheets, log, cache, ctx, turned: env.turned,
+    fetchMode: opts.fetch, sheets, order, log, cache, ctx, turned: env.turned,
     raw: params => script(() => parse(vm.runInContext('doGet', ctx)({ parameter: params }))),
     get: params => g.raw(params).json,
     post: body => script(() => parse(vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify(body) } })).json),

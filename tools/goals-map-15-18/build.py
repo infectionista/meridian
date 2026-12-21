@@ -495,6 +495,9 @@ def js(obj):
 data = {'units': UNITS, 'nodes': nodes, 'edges': edges, 'trails': TRAILS}
 cfg = {
     'map': MAP_ID, 'ages': '15–18', 'bridgesOn': BRIDGES_ON_AT_START, 'progressUrl': PROGRESS_URL,
+    # Until 21 Dec 2026 this map kept a student's personal link under this name; since then every
+    # map keeps its own (meridian-me-<map>). A device that still has the old record is moved over.
+    'legacyMe': 'meridian-me',
     'sibling': {'href': 'goals-map-11-14.html', 'long': '🧭 Need the basics? Science Map 11–14', 'short': '🧭 Map 11–14'},
     'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids),
                'links': sum(1 for e in edges if e['s'] not in student_ids and e['t'] not in student_ids)},

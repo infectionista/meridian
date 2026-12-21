@@ -55,15 +55,18 @@ def pages():
 
 
 def catalogue_slugs():
-    """file name -> the slug under which the 15-18 map's task list expects that trainer."""
+    """file name -> the slug under which the task lists of the two maps expect that trainer.
+    A trainer can hang on both maps; the lists must then call it by one name."""
     out = {}
-    cat = json.loads((ROOT / 'tasks-15-18.json').read_text(encoding='utf-8'))
-    for g in cat['goals']:
-        for t in g['tasks']:
-            if not t['id'].startswith('t:') or 'url' not in t:
-                continue
-            path = urllib.parse.urlparse(t['url']).path.strip('/')
-            out[path or 'index.html'] = t['id'][2:]
+    for name in ('tasks-15-18.json', 'tasks-11-14.json'):
+        cat = json.loads((ROOT / name).read_text(encoding='utf-8'))
+        for g in cat['goals']:
+            for t in g['tasks']:
+                if not t['id'].startswith('t:') or 'url' not in t:
+                    continue
+                path = urllib.parse.urlparse(t['url']).path.strip('/') or 'index.html'
+                assert out.get(path, t['id'][2:]) == t['id'][2:], f'{path}: the two task lists call this trainer by different names'
+                out[path] = t['id'][2:]
     return out
 
 
@@ -150,11 +153,11 @@ def main():
             detail = '' if good else f' [nothing without identity: {ok_none}; built-in address: {ok_plain}; own sheet: {ok_other}; refused addresses that got through: {bad}; fallback: {ok_tag}; errors: {errors[:1]}]'
             check(good, f'{name} ("{slug}"): no identity, nothing sent; a plain identity goes to the built-in address; an identity with its own sheet goes to that sheet, also by the script-tag fallback; {len(BAD)} improper addresses are ignored' + detail)
             if name in want:
-                check(slug == want[name], f'{name}: it reports as "{slug}", the name under which the 15-18 task list expects it ("{want[name]}")')
+                check(slug == want[name], f'{name}: it reports as "{slug}", the name under which the task lists of the maps expect it ("{want[name]}")')
             ctx.close()
         br.close()
     missing = sorted(set(want) - {p.name for p in listed})
-    check(not missing, f'every trainer in the 15-18 task list is a page that reports ({missing or "all " + str(len(want))})')
+    check(not missing, f'every trainer in the task lists of the 15-18 and 11-14 maps is a page that reports ({missing or "all " + str(len(want))})')
     print(f'\n{count} checks, failures: {len(fails)}')
     sys.exit(1 if fails else 0)
 
