@@ -272,3 +272,56 @@ ol.glist li b { font-size: 13.5px; }
 .g-C { border-left-color: var(--orange-deep); } .chip.grp.g-C { background: var(--orange-soft); color: var(--orange-deep); border-color: var(--orange-deep); }
 .g-D { border-left-color: var(--amber); }     .chip.grp.g-D { background: #FFF3C4; color: var(--amber-ink); border-color: var(--amber); }
 .g-E { border-left-color: var(--leaf); }      .chip.grp.g-E { background: var(--leaf-soft); color: #3D6B14; border-color: var(--leaf); }
+
+/* ---------- a sheet of answered questions ---------- */
+
+ol.qas { list-style: none; margin: 0; padding: 0; }
+ol.qas li { margin: 0 0 16px; }
+h4.qhead { margin: 0 0 4px; max-width: 80ch; }
+h4.qhead .vt { font-size: 13.5px; font-weight: 700; white-space: normal; }
+.askline { margin: 6px 0 8px; max-width: 80ch; }
+.askline .src { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 2px; }
+.askline .vt { font-weight: 700; white-space: normal; }
+.csrc { display: block; font-size: 11.5px; color: var(--fg-dim); margin-top: 4px; }
+ol.pcs.rep.bare { list-style: none; padding-left: 0; }
+ol.pcs.rep.bare li .vt { font-weight: 700; white-space: normal; }
+
+/* wolves: the pack, the count, the web, the pair, the collars, the trail */
+.steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.pick {
+  text-align: left; cursor: pointer; font: 600 13px/1.35 var(--ui); color: var(--fg);
+  background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; max-width: 100%;
+}
+.pick:hover:not(:disabled) { border-color: var(--violet); }
+.pick.on { background: var(--violet-soft); border-color: var(--violet); }
+.pick.seen { border-color: var(--mint-deep); }
+.pick.right { background: var(--mint); border-color: var(--mint-deep); }
+.pick.wrong { background: var(--pink-soft); border-color: var(--pink-deep); }
+.pick:disabled { cursor: default; opacity: .75; }
+.pick b { display: block; font-size: 15px; }
+.pick .vt { font-size: 12px; }
+.said { list-style: none; margin: 10px 0 0; padding: 0; max-width: 760px; }
+.said li { margin: 0 0 8px; padding: 9px 12px; border-radius: 10px; background: var(--panel-2); font-size: 14px; }
+.said li b.h { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 2px; }
+.said q.iq { background: #fff; }
+.cnt { color: var(--mint-deep); font-weight: 700; }
+.wolf circle { stroke-width: 2; }
+.axis { font: 600 10px var(--ui); fill: #7A8699; }
+.cell { font: 700 10.5px var(--mono); text-anchor: middle; }
+table.tally { border-collapse: collapse; font-size: 13.5px; margin: 10px 0 4px; }
+table.tally th, table.tally td { padding: 5px 14px 5px 0; text-align: left; border-top: 1px solid var(--line); }
+table.tally tr:first-child th { border-top: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); }
+ol.trailrows { list-style: none; margin: 10px 0 0; padding: 0; max-width: 800px; }
+ol.trailrows li { margin: 0 0 8px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); }
+.trow { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
+.trow:disabled { cursor: default; }
+ol.trailrows li.cur { border-color: var(--violet); background: var(--violet-soft); }
+ol.trailrows li .tq { font-weight: 700; font-size: 13.5px; }
+ol.trailrows li .tm { display: inline-block; margin-top: 4px; }
+ol.trailrows li .tb { display: block; margin-top: 6px; font-size: 13px; color: var(--fg-dim); }
+ol.trailrows li .tb b { color: var(--fg); }
+ol.trailrows li .tb a { color: var(--violet); font-weight: 600; }
+.mods { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 4px; max-width: 800px; }
+@media (max-width: 640px) {
+  .steps { display: grid; }
+}

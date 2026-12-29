@@ -35,6 +35,15 @@ SHEETS = {s['id']: s for s in json.loads((REPO / 'tools/goals-map/student-statio
 TRAILS_FILE = REPO / 'tools/goals-map-15-18/invention-trails.json'
 if TRAILS_FILE.exists():
     SHEETS.update({t['id']: dict(t, is_trail=True) for t in json.loads(TRAILS_FILE.read_text(encoding='utf-8'))})
+# and so are the sheets of answered questions (15-18): a stage per answer
+ANSWERS_FILE = REPO / 'tools/goals-map-15-18/student-answers.json'
+if ANSWERS_FILE.exists():
+    SHEETS.update({a['id']: dict(a, is_answers=True) for a in json.loads(ANSWERS_FILE.read_text(encoding='utf-8'))})
+# the 15-18 map as its generator has it: the ten modules in the order of the units, and the name of every goal
+MAP_SRC = (REPO / 'tools/goals-map-15-18/build.py').read_text(encoding='utf-8')
+MAP_MODULES = re.findall(r"^ *\d+: +\{'name':'([^']+)', *'deep'", MAP_SRC, re.M)
+MAP_GOALS = {c: a or b for c, a, b in re.findall(r"'(U\d+\.[KAC]\d+)':(?:'([^']*)'|\"([^\"]*)\")",
+                                                 MAP_SRC[MAP_SRC.index('KID = {'):MAP_SRC.index('EMOJI = {')])}
 MODULE_WORDS = ['Energy for life', 'Matter & particles', 'Chemical reactions', 'Cells & microscopy',
                 'Ecosystems — food webs', 'Ecosystems — tree of life', 'Ecosystems — pollinators',
                 'Genes & evolution', 'Human body & health', 'Reproduction', 'Thinking like a scientist']
@@ -49,6 +58,9 @@ VERDICTS = {
     'U6.S6': ['shown', 'shown'],
     # everything in the CRISPR sentence is on the screen in plain words before the player moves
     'crispr': ['half shown', 'half shown'],
+    # a sheet of answers has no sentence: the same stage sets the twelve numbers of the sheet against the counts
+    'wolves': ['close', 'does not match', 'matches the count', 'matches the count', 'close', 'matches the count',
+               'close', 'matches the count', 'matches the count', 'no count found', 'close', 'matches the count'],
 }
 fails = []
 
@@ -69,7 +81,17 @@ def moves_of(sheet):
     return {m['card']: m['text'] for m in revs[-1]['moves']} if revs else {}
 
 
+def title_of(sheet):
+    """The name a page goes by: the author's name for the station or the trail, or the title of a sheet of answers."""
+    return sheet['title'] if sheet.get('is_answers') else sheet['A']['name']
+
+
 def corpus(sheet):
+    if sheet.get('is_answers'):
+        parts = [sheet['title'], sheet['intro']]
+        for x in sheet['qa']:
+            parts += [f"{x['n']}. {x['q']}", x['a']]
+        return [norm(x) for x in parts if x]
     if sheet.get('is_trail'):
         parts = list(sheet['A'].values()) + list(sheet['C'].values())
         for st in sheet['stations']:
@@ -176,6 +198,45 @@ WALKS = {
         ('act', 'q3', 1), ('text', 'that cuts DNA'), 'locked',
         ('act', 'after'), ('text', 'stays in one piece'), ('seam', 'strand'), ('shot', 'missing-after'), 'next',
     ],
+    # a sheet of answered questions (15-18): a stage per answer, then the numbers; the trail stage is walked in AFTER_CHECK
+    'wolves': [
+        ('text', 'They are not eight mistakes'), ('text', 'One real slip'), ('text', 'This is what the project is for'),
+        ('text', 'The sheet has no title'), ('shot', 'sheet'), 'next',
+        # 1 · the pack: four sizes, then the two questions (each answered wrong first)
+        'locked', ('act', 'size', 0), ('text', 'with 2 wolves, 50% of a kill each'), ('act', 'size', 1), ('act', 'size', 2), 'locked', ('noact', 'qa'),
+        ('act', 'size', 3), ('text', '4 / 4 tried'), ('text', '3.3% of a kill each'), ('shot', 'pack-30'), 'locked',
+        ('act', 'qa', 2), ('text', 'Look at the bar again'), ('noact', 'qb'), 'locked', ('act', 'qa', 0), ('text', 'Half a kill each'),
+        ('act', 'qb', 3), ('text', 'third paragraph'), 'locked', ('act', 'qb', 1), ('seam', 'four'), ('shot', 'pack-done', 'full'), 'next',
+        # 2 · the count: the three numbers over the chart, then how long a wolf lives
+        'locked', ('noact', 'life'), ('act', 'start'), ('text', '14 came in January 1995'), ('act', 'peak'), ('text', '174, at the end of 2003'), 'locked',
+        ('act', 'band'), ('text', '80 at the lowest and 124 at the highest'), ('text', 'which is 17 years'), ('text', 'there were 171'), ('shot', 'count-three'), 'locked',
+        ('act', 'life'), ('text', 'twelve and a half'), ('seam', 'fear'), ('shot', 'count-life', 'full'), 'next',
+        # 3 · the food web: the prey, the wolves out and back, ten kills — and the way back to the card of stage 1
+        'locked', ('noact', 'serve'), ('shot', 'web-start'), ('act', 'prey', 0), ('text', 'Tap the other one too'), ('act', 'prey', 1), ('seam', 'taught'), 'locked',
+        ('act', 'out'), ('text', 'four dots have become eight'), ('noact', 'serve'), ('shot', 'web-out'), 'locked',
+        ('act', 'out'), ('act', 'serve'), ('text', 'at least six'), ('text', 'a quarter of four'), ('shot', 'web-kills', 'last'), ('shot', 'web-served', 'full'),
+        ('act', 'go'), ('text', 'Why four, and not two?'), 'next', 'next', ('text', 'This is the piece stage 1 was missing'), 'next',
+        # 4 · the pair: either choice of head meets the other answer; then the numbers, then ten years
+        'locked', ('noact', 'num'), ('act', 'head', 2), ('text', 'Answer 1 says so'), ('seam', 'head'), ('act', 'head', 0), ('text', 'Answer 4 allows it'), ('shot', 'pair-head'), 'locked',
+        ('act', 'num'), ('text', 'keeps on going up numerically'), 'locked', ('act', 'years'), ('text', 'one year of the ten'), ('shot', 'pair-years', 'last'), ('shot', 'pair-done', 'full'), 'next',
+        # 5 · males and females: the rule tried on 26 collared wolves, the scales, the two notebooks
+        'locked', ('noact', 'weigh'), ('shot', 'sex-blank'), ('act', 'coat1'), ('text', 'thirteen grey males, thirteen black females'), ('shot', 'sex-sheet'), 'locked',
+        ('act', 'coat2'), ('text', 'The rule fits 10 of the 26'), ('seam', 'coat'), ('shot', 'sex-real'), 'locked',
+        ('act', 'weigh'), ('text', '22% heavier'), 'locked', ('act', 'def'), ('text', 'It matches'), 'locked',
+        ('act', 'hunt'), ('text', 'It does not match'), ('seam', 'hunt'), ('shot', 'sex-done', 'full'), 'next',
+    ],
+}
+
+# What comes between the part-by-part stage and the report, where a station file puts a stage of its own there.
+# Modules are tapped by their place in the list of the map: 2 Molecular genetics, 3 Division & inheritance,
+# 5 Evolution & ecology, 6 Microbes & body systems, 9 Thinking like a scientist.
+AFTER_CHECK = {
+    'wolves': [
+        'locked', ('noact', 'tagain'), ('act', 'tmod', 5), ('act', 'tmod', 6), ('act', 'tmod', 5), 'locked', ('act', 'tmod', 3), ('act', 'tmod', 2),
+        ('shot', 'trail-picked', 'full'), ('act', 'tsel', 0), ('act', 'tmod', 9), ('act', 'tcmp'), ('text', 'SAME AS YOURS'),
+        ('text', 'You put 4 of your five answers outside Evolution & ecology; the builder, 4.'), ('goals',), ('seam', 'trail'),
+        ('shot', 'trail-done', 'full'), 'next',
+    ],
 }
 
 
@@ -224,6 +285,30 @@ def lichen_extras(pg, sid, stages):
     check('Nowhere in this version' in pg.locator('#stageBody').inner_text(), f'{sid}: with no card left, the report says the builder got stuck nowhere')
     check('No card is waiting' in pg.locator('#handState').inner_text(), f'{sid}: with no card left, the hand-in notice says so')
     check(pg.locator('#sheetOut').input_value().splitlines()[2] == 'No stuck points in this version.', f'{sid}: with no card left, the hand-in says so on its third line')
+
+
+def answers_extras(pg, sid, sheet, stages):
+    """What only a sheet of answered questions has. Called on the report stage of a page that was started over."""
+    out = pg.locator('#sheetOut').input_value().splitlines()
+    check(out[0] == f"ANSWERS CHECK — {sheet['title']} ({sid})" and out[1] == f"The trainer was built from the answers to {len(sheet['qa'])} questions, exactly as written.",
+          f'{sid}: the hand-in says in its first two lines what the page was built from')
+    marks = [ln for ln in out if ln.startswith(' - "')]
+    check(len(marks) == len(VERDICTS[sid]) and all('me: not marked; builder: ' + v in ln for ln, v in zip(marks, VERDICTS[sid])),
+          f'{sid}: an unmarked hand-in lists all {len(VERDICTS[sid])} checked parts with the builder’s verdict on each')
+    check('WHAT I CHOSE ON THE WAY' in out and sum(1 for ln in out if ' — the builder: ' in ln) == len(sheet['qa']),
+          f'{sid}: the hand-in carries the choices made on the way, one line per answer for the modules')
+    # the stage before the report is locked until its own task is done, and the part-by-part stage keeps its place among the others
+    last = len(stages) - 1
+    pg.evaluate('n => window.__T.go(n)', last - 1)
+    check(not pg.locator('#btnNext').is_enabled(), f'{sid}: the stage before the report is locked on a fresh page')
+    pg.evaluate('n => window.__T.go(n)', stages.index(pg.evaluate('CHECK().key')))
+    rows = pg.evaluate("() => [...document.querySelectorAll('.covtable tr')].map(tr => [tr.querySelector('.cpart .vt').textContent, tr.querySelector('.csrc').textContent])")
+    answers = {f"Answer {x['n']}": x['a'] for x in sheet['qa']}
+    check(len(rows) == len(VERDICTS[sid]) and all(t in answers[src] for t, src in rows),
+          f'{sid}: every checked part stands in the answer it says it was cut from')
+    order = [(int(src.split()[1]), answers[src].index(t)) for t, src in rows]
+    check(order == sorted(order), f'{sid}: the checked parts come in the order they stand on the sheet')
+    pg.evaluate('n => window.__T.go(n)', last)
 
 
 def typed_start_check(pg, sid, seam):
@@ -313,7 +398,7 @@ def run(only=None):
             if not page_file.exists() or sid not in WALKS:
                 print(f'-- {sid}: no page or no walk yet, skipped')
                 continue
-            print(f"== {sid} · {sheet['A']['name']} ==")
+            print(f"== {sid} · {title_of(sheet)} ==")
             pg = br.new_page(viewport={'width': 1180, 'height': 900})
             errors = []
             pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -322,16 +407,26 @@ def run(only=None):
             pg.goto('file://' + str(page_file))
             pg.wait_for_selector('#stageBody')
 
-            check(pg.locator('h1').inner_text().strip() == norm(sheet['A']['name']), f'{sid}: the page title is the station name, verbatim')
+            check(pg.locator('h1').inner_text().strip() == norm(title_of(sheet)), f'{sid}: the page title is the station name, verbatim')
             data = pg.evaluate('SHEET')
-            if sheet.get('is_trail'):
+            if sheet.get('is_answers'):
+                check(data['kind'] == 'answers' and [(x['n'], x['q'], x['a']) for x in data['qa']] == [(x['n'], x['q'], x['a']) for x in sheet['qa']]
+                      and data['intro'] == sheet['intro'], f"{sid}: the page carries the {len(sheet['qa'])} questions and answers exactly as stored")
+                shown = pg.evaluate("() => [...document.querySelectorAll('ol.qas li')].map(li => [li.querySelector('h4 .vt').textContent, li.querySelector('.sq .vt').textContent])")
+                check(shown == [[f"{x['n']}. {x['q']}", x['a']] for x in sheet['qa']], f'{sid}: the sheet stage shows every question and every answer whole, character for character')
+                check(data['modules'] == MAP_MODULES and len(MAP_MODULES) == 10, f'{sid}: the modules a player can choose are the ten of the map, in its order')
+            elif sheet.get('is_trail'):
                 shown = [st['module'] for st in sheet['stations']]
                 check(all(m in pg.content() for m in shown), f'{sid}: every station names its module ({sorted(set(shown))})')
             else:
                 check('modules' not in json.dumps(data) and '"mod"' not in json.dumps(data), f'{sid}: no module choice in the page data')
             stages = pg.evaluate('window.__T.stages()')
             seams = pg.evaluate('window.__T.seams()')
-            check(stages[0] == 'sheet' and stages[-2:] == ['sentence', 'report'], f'{sid}: stages run sheet … sentence, report ({len(stages)})')
+            ck = pg.evaluate('CHECK().key')         # the part-by-part stage: the sentence, or what the station file checks instead
+            if sid in AFTER_CHECK:
+                check(stages[0] == 'sheet' and stages[-1] == 'report' and ck in stages[1:-2], f'{sid}: stages run sheet … {ck} … report ({len(stages)})')
+            else:
+                check(ck == 'sentence' and stages[0] == 'sheet' and stages[-2:] == ['sentence', 'report'], f'{sid}: stages run sheet … sentence, report ({len(stages)})')
             # a page that sorts its cards into groups must sort every one of them, exactly once
             groups = pg.evaluate('window.__T.groups()')
             if groups:
@@ -347,69 +442,78 @@ def run(only=None):
 
             shots, met = [], set()
             vt_check(pg, sid, 'sheet stage')
-            for op in WALKS[sid]:
-                kind = op if isinstance(op, str) else op[0]
-                if kind == 'next':
-                    vt_check(pg, sid, f"stage {pg.evaluate('window.__S().stage')}")
-                    check(pg.locator('#btnNext').is_enabled(), f"{sid}: Next opens once stage {pg.evaluate('window.__S().stage')} is done")
-                    pg.click('#btnNext')
-                elif kind == 'locked':
-                    check(not pg.locator('#btnNext').is_enabled(), f"{sid}: Next is locked at this point of stage {pg.evaluate('window.__S().stage')}")
-                elif kind == 'act':
-                    click_act(pg, op[1], op[2] if len(op) > 2 else 0)
-                elif kind == 'seam':
-                    ok = pg.locator(f'#stageBody [data-seam="{op[1]}"]').count() == 1
-                    check(ok, f'{sid}: seam "{op[1]}" is on screen')
-                    met.add(op[1])
-                    typed_start_check(pg, sid, op[1])
-                    pg.fill(f'#note-{op[1]}', f'Test answer for {op[1]}.')
-                elif kind == 'settled':
-                    card = pg.locator(f'#stageBody [data-settled="{op[1]}"]')
-                    got = card.evaluate(ANSWER_IN) if card.count() == 1 else None
-                    check(got == moves_of(sheet)[op[1]], f'{sid}: the settled card "{op[1]}" is on screen and carries the author\'s answer, character for character')
-                elif kind == 'nosettled':
-                    check(pg.locator(f'#stageBody [data-settled="{op[1]}"]').count() == 0, f'{sid}: the settled card "{op[1]}" is not shown yet')
-                elif kind == 'held':
-                    held = pg.locator('#stageHost .held').count() == 1
-                    strip = pg.locator('#stageHost .card.stage > .sq').count() == 1
-                    check(held == op[1] and strip != op[1], f"{sid}: the sheet line of this stage is {'held back' if op[1] else 'shown'}")
-                elif kind == 'noact':
-                    check(pg.locator(f'#stageBody [data-act="{op[1]}"]').count() == 0, f'{sid}: "{op[1]}" cannot be tapped yet')
-                elif kind == 'text':
-                    check(op[1] in pg.locator('#stageBody').inner_text(), f'{sid}: stage shows "{op[1][:50]}"')
-                elif kind == 'notext':
-                    check(op[1] not in pg.locator('#stageBody').inner_text(), f'{sid}: stage does not show "{op[1][:50]}"')
-                elif kind == 'type':
-                    pg.fill(op[1], op[2])
-                elif kind == 'drag':
-                    box = pg.locator('#pole').bounding_box()
-                    k = pg.locator('#stageBody svg').bounding_box()['width'] / 680
-                    cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
-                    pg.mouse.move(cx, cy)
-                    pg.mouse.down()
-                    pg.mouse.move(cx + op[1] * k / 2, cy + op[2] * k / 2, steps=5)
-                    pg.mouse.move(cx + op[1] * k, cy + op[2] * k, steps=5)
-                    pg.mouse.up()
-                    pg.wait_for_timeout(600)
-                elif kind == 'shot':
-                    pg.wait_for_timeout(1500)   # let the little animations finish
-                    f = SHOTS / f"{sid}-{op[1]}.png"
-                    scenes = pg.locator('#stageBody .scene')
-                    pick = scenes.last if len(op) > 2 and op[2] == 'last' else scenes.first
-                    target = pick if scenes.count() and op[1] != 'sheet' else pg.locator('#stageHost')
-                    target.screenshot(path=str(f))
-                    shots.append(f)
-                    if len(op) > 2 and op[2] == 'full':
-                        pg.locator('#stageHost').screenshot(path=str(SHOTS / f"{sid}-{op[1]}-full.png"))
-                else:
-                    raise SystemExit(f'unknown op {op}')
+
+            def walk(ops):
+                for op in ops:
+                    kind = op if isinstance(op, str) else op[0]
+                    if kind == 'next':
+                        vt_check(pg, sid, f"stage {pg.evaluate('window.__S().stage')}")
+                        check(pg.locator('#btnNext').is_enabled(), f"{sid}: Next opens once stage {pg.evaluate('window.__S().stage')} is done")
+                        pg.click('#btnNext')
+                    elif kind == 'locked':
+                        check(not pg.locator('#btnNext').is_enabled(), f"{sid}: Next is locked at this point of stage {pg.evaluate('window.__S().stage')}")
+                    elif kind == 'act':
+                        click_act(pg, op[1], op[2] if len(op) > 2 else 0)
+                    elif kind == 'seam':
+                        ok = pg.locator(f'#stageBody [data-seam="{op[1]}"]').count() == 1
+                        check(ok, f'{sid}: seam "{op[1]}" is on screen')
+                        met.add(op[1])
+                        typed_start_check(pg, sid, op[1])
+                        pg.fill(f'#note-{op[1]}', f'Test answer for {op[1]}.')
+                    elif kind == 'settled':
+                        card = pg.locator(f'#stageBody [data-settled="{op[1]}"]')
+                        got = card.evaluate(ANSWER_IN) if card.count() == 1 else None
+                        check(got == moves_of(sheet)[op[1]], f'{sid}: the settled card "{op[1]}" is on screen and carries the author\'s answer, character for character')
+                    elif kind == 'nosettled':
+                        check(pg.locator(f'#stageBody [data-settled="{op[1]}"]').count() == 0, f'{sid}: the settled card "{op[1]}" is not shown yet')
+                    elif kind == 'held':
+                        held = pg.locator('#stageHost .held').count() == 1
+                        strip = pg.locator('#stageHost .card.stage > .sq').count() == 1
+                        check(held == op[1] and strip != op[1], f"{sid}: the sheet line of this stage is {'held back' if op[1] else 'shown'}")
+                    elif kind == 'noact':
+                        check(pg.locator(f'#stageBody [data-act="{op[1]}"]').count() == 0, f'{sid}: "{op[1]}" cannot be tapped yet')
+                    elif kind == 'text':
+                        check(op[1] in pg.locator('#stageBody').inner_text(), f'{sid}: stage shows "{op[1][:50]}"')
+                    elif kind == 'notext':
+                        check(op[1] not in pg.locator('#stageBody').inner_text(), f'{sid}: stage does not show "{op[1][:50]}"')
+                    elif kind == 'type':
+                        pg.fill(op[1], op[2])
+                    elif kind == 'drag':
+                        box = pg.locator('#pole').bounding_box()
+                        k = pg.locator('#stageBody svg').bounding_box()['width'] / 680
+                        cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                        pg.mouse.move(cx, cy)
+                        pg.mouse.down()
+                        pg.mouse.move(cx + op[1] * k / 2, cy + op[2] * k / 2, steps=5)
+                        pg.mouse.move(cx + op[1] * k, cy + op[2] * k, steps=5)
+                        pg.mouse.up()
+                        pg.wait_for_timeout(600)
+                    elif kind == 'shot':
+                        pg.wait_for_timeout(1500)   # let the little animations finish
+                        f = SHOTS / f"{sid}-{op[1]}.png"
+                        scenes = pg.locator('#stageBody .scene')
+                        pick = scenes.last if len(op) > 2 and op[2] == 'last' else scenes.first
+                        target = pick if scenes.count() and op[1] != 'sheet' else pg.locator('#stageHost')
+                        target.screenshot(path=str(f))
+                        shots.append(f)
+                        if len(op) > 2 and op[2] == 'full':
+                            pg.locator('#stageHost').screenshot(path=str(SHOTS / f"{sid}-{op[1]}-full.png"))
+                    elif kind == 'goals':
+                        # the goals of the map that the page points to: each link carries the goal's code and its name on the map
+                        links = pg.evaluate("() => [...document.querySelectorAll('#stageBody ol.trailrows a')].map(a => [a.getAttribute('href').split('#')[1], a.textContent])")
+                        check(len(links) == len(sheet['qa']) and all(MAP_GOALS.get(c) == t for c, t in links),
+                              f'{sid}: every goal the page points to is a goal of the map, under the name the map gives it ({links})')
+                    else:
+                        raise SystemExit(f'unknown op {op}')
+
+            walk(WALKS[sid])
 
             # ---- the sentence stage ----
-            check(pg.evaluate('window.__T.stages()[window.__S().stage]') == 'sentence', f'{sid}: the walk ends at the sentence stage')
+            check(pg.evaluate('window.__T.stages()[window.__S().stage]') == ck, f'{sid}: the walk ends at the {ck} stage')
             n = pg.locator('.covtable tr').count()
             check(not pg.locator('[data-act="compare"]').is_enabled(), f'{sid}: Compare is locked until every part is marked')
             for i in range(n):
-                pg.locator(f'.covtable tr >> nth={i}').locator('button', has_text='I saw it').click()
+                pg.locator(f'.covtable tr >> nth={i}').locator('button[data-v="y"]').click()
             pg.click('[data-act="compare"]')
             check(pg.locator('.covtable .chip').count() == n, f'{sid}: the builder gives a verdict on each of the {n} parts')
             if sid in VERDICTS:
@@ -419,9 +523,11 @@ def run(only=None):
                 met.add(sm)
                 typed_start_check(pg, sid, sm)
                 pg.fill(f'#note-{sm}', f'Test answer for {sm}.')
-            vt_check(pg, sid, 'sentence stage')
-            pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-sentence.png'))
+            vt_check(pg, sid, f'{ck} stage')
+            pg.locator('#stageHost').screenshot(path=str(SHOTS / f'{sid}-{ck}.png'))
             pg.click('#btnNext')
+            if sid in AFTER_CHECK:
+                walk(AFTER_CHECK[sid])
 
             # ---- the report ----
             body = pg.locator('#stageBody').inner_text()
@@ -430,10 +536,10 @@ def run(only=None):
             check(pg.locator('ul.seamlist li.unseen').count() == 0, f'{sid}: the report lists no unseen seam')
             check('Test answer for' in body, f'{sid}: the report shows the answers typed on the way')
             out = pg.locator('#sheetOut').input_value()
-            check(sheet['A']['name'] in out and 'Test answer for' in out, f'{sid}: the hand-in text carries the station name and the answers')
-            n_items = len(sheet['stations'] if sheet.get('is_trail') else sheet['pieces'])
+            check(title_of(sheet) in out and 'Test answer for' in out, f'{sid}: the hand-in text carries the station name and the answers')
+            n_items = len(sheet['qa'] if sheet.get('is_answers') else sheet['stations'] if sheet.get('is_trail') else sheet['pieces'])
             check(pg.locator('ol.pcs.rep li').count() == n_items,
-                  f"{sid}: the report lists every {'station' if sheet.get('is_trail') else 'piece'}")
+                  f"{sid}: the report lists every {'question' if sheet.get('is_answers') else 'station' if sheet.get('is_trail') else 'piece'}")
             counted = 'Questions answered' if groups else 'Stuck points answered'
             check(out.splitlines()[2] == f'{counted}: {len(seams)} of {len(seams)}', f'{sid}: the hand-in says on its third line that every card was answered')
             check('Ready to hand in' in pg.locator('#handState').inner_text(), f'{sid}: the report says the hand-in is complete')
@@ -447,7 +553,8 @@ def run(only=None):
 
             # ---- what must never be on the page ----
             everything = pg.content()
-            leaked = [w for w in MODULE_WORDS if w in everything]
+            # (a sheet of answers is asked which module of its own map each answer leans on: those ten names are meant to be there)
+            leaked = [w for w in MODULE_WORDS if w in everything and not (sheet.get('is_answers') and w in MAP_MODULES)]
             check(not leaked, f'{sid}: no module name anywhere in the page ({leaked})')
 
             # ---- answers survive a reload; Start over clears them ----
@@ -467,6 +574,8 @@ def run(only=None):
                 lichen_extras(pg, sid, stages)
             if sid == 'U6.S6':
                 typed_start_extras(pg, sid, stages, [('go', 1), ('act', 'gate')], 'moves')
+            if sheet.get('is_answers'):
+                answers_extras(pg, sid, sheet, stages)
             check(not errors, f'{sid}: no console errors ({errors[:2]})')
             pg.close()
 

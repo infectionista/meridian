@@ -608,9 +608,23 @@ function goalHtml(n) {
     <p class="goal">${esc(n.text)}</p>
     ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${watchHtml(n)}${connHtml(n)}`;
 }
-/* Student work on the map comes in two kinds of sheet. Either way the text is shown exactly as it was handed in. */
+/* Student work on the map comes in three kinds of sheet. Whichever it is, the text is shown exactly as it was handed in. */
 const sheetRow = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
-function stationHtml(n) { return n.sheet.kind === 'trail' ? trailStationHtml(n) : builtStationHtml(n); }
+function stationHtml(n) {
+  return n.sheet.kind === 'trail' ? trailStationHtml(n) : n.sheet.kind === 'answers' ? answersStationHtml(n) : builtStationHtml(n);
+}
+/* a station built from a student's answers to questions the teacher set (the 15-18 map): the questions, each with its answer */
+function answersStationHtml(n) {
+  const s = n.sheet;
+  return `<div class="chips">${unitChip(n)}<span class="chip stu">✏️ Student work</span></div>
+    <h3>${n.emoji} ${esc(s.title)}</h3>
+    <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.qa.length} questions. The text is exactly as it was handed in — nothing has been corrected.</p>
+    ${s.trainer ? `<div class="rsec"><h4>The trainer</h4>
+      <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">amber cards put the builder's questions about the sheet</span></a></div>` : ''}
+    ${s.intro ? `<div class="rsec"><h4>How the sheet begins</h4><p class="ans">${esc(s.intro)}</p></div>` : ''}
+    ${s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p><p class="ans">${esc(x.a)}</p></div>`).join('')}
+    ${connHtml(n)}${stationWatchHtml(n)}`;
+}
 /* a station made in Build a Station (the 11-14 map): the whole sheet */
 function builtStationHtml(n) {
   const s = n.sheet, row = sheetRow;
@@ -865,7 +879,9 @@ const HAY = DATA.nodes.map(n => ({
   vids: (n.watch || []).map(w => ({ t: w.t, s: (w.t + ' ' + w.m).toLowerCase() })),      /* a goal is also found by a video it carries: its title or who made it */
   body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' +
     (n.strand === 'N' ? n.started + ' ' + n.who.join(' ') : n.strand !== 'S' ? ''
-    : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
+    : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention
+    : n.sheet.kind === 'answers' ? n.sheet.qa.map(x => x.q + ' ' + x.a).join(' ')
+    : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
 }));
 let qPick = 0, qList = [];
 function runSearch() {

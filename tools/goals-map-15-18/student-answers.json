@@ -1,0 +1,38 @@
+[
+ {
+  "id": "wolves",
+  "node": "U6.S6",
+  "anchor": "U6.K4",
+  "trainer": "station-yellowstone-wolf-project",
+  "title": "Yellowstone wolf project",
+  "title_from": "the name of the file",
+  "intro": "This is answering questions about the wolf population  I answer the present day, of course, but the short history is that in the first half of the 1900s, there was no population due to eradication due to humans. But in 1995, the U.S. government wanted to reintroduce wolves to Yellowstone with the Yellowstone Wolf Project, and most of this information relates to that.",
+  "qa": [
+   {
+    "n": 1,
+    "q": "Who are the wolves, their social structure, and how they live usually? How they keep their territory?",
+    "a": "Wolves in Yellowstone are gray wolves. They descend from two groups of around 13 that got moved in during the Yellowstone reintroduction project in 1995. Plus, some that have wandered into Yellowstone since then. These two groups came from Canada. They were several packs, each of around two. The packs were so small because outside of Yellowstone, they get hunted almost constantly,  so wolves are very stressed and unable to actually stay anywhere for a long time, so they never get packs bigger than two.\n\nTheir structure starts out with a head breeding pair of a pack who are equal, and everybody else is under them. These are usually family units, as they start out with one male and one female separating from two packs and beginning to breed with each other to form their own pack.\n\nWe’ve seen packs as large as 30 wolves, but wolves have the best nutritional life in packs of around four for elk hunting and eight for buffalo hunting.  As larger numbers may be much better for defense, but when you have smaller numbers, when you kill something, everybody gets a very large share and doesn’t have to eat for several days.  Which causes much less starving in smaller packs, while large packs will have many more very hungry wolves.\nThis is why most large packs spend most of their time split up into smaller groups patrolling the territory and will occasionally meet up instead of all patrolling around together.\n."
+   },
+   {
+    "n": 2,
+    "q": "What’s the case with the wolves in Yellowstone (their population)? Why they are so scared of humans?",
+    "a": "The wolves’ population in Yellowstone started out of two groups of 13. With breeding and with some wolves moving into Yellowstone, the peak was around 180, but for the last 19 years. The population seemed to be stable now, bouncing up and down  between 80 and 120\n\nThe wolf population in Yellowstone are scared of humans due to originally being transported from a Canadian population that’s constantly hunted, just like the rest of the wolves in North America outside of a few refuges. The interesting fact about the Yellowstone wolves is that there are so many humans in Yellowstone that the wolves don’t get used to humans, but they are not completely terrified. You actually have a pretty good chance of seeing one, unlike in other parts of North America where you have a practically 0% chance of ever seeing one just by wandering around."
+   },
+   {
+    "n": 3,
+    "q": "What is the place in the food web of Yellowstone and what is the matter they are hunting for coyotes and why do that and what they eat?",
+    "a": "The wolves are. carnivores, so they’ll eat basically any dead things they find.\n the adult wolves specifically hunt bison and elk.\n\nAn interesting fact about wolves is that they’ll only hunt what their parents taught them to hunt.\n\nThey’ll also hunt coyotes  cause coyotes are their competition.The main effect of this is that with no wolves, the coyote population doubles. And these coyotes, with no problems, eat a lot of foxes because coyotes naturally eat foxes.So it makes the fox population go down.\n\nWolves contribute to the food chain accidentally. Their kills are eaten by all types of scavenger birds, especially crows. Crows actually follow a circle around the park, just looking at common wolf kill sites to eat what the wolves kill. The wolf kills are also stolen by bears. Wolves, in less than 50% of cases actually get to finish their meals due to the fact that bears steal more than 50% of their kills.\nAnd of course, their kills get eaten by bugs and small organisms."
+   },
+   {
+    "n": 4,
+    "q": "Their style of breeding and pack arrangement?",
+    "a": "Wolf packs are ranged into two groups the breeding pair and everybody else\n\nThe breeding pair is the only breeding pair in the pack. In 90% of years.\nOne of the two wolves in the breeding pair is the head pair. Of the pack. It’s regardless of sex.\n\nThe rest of the pack is ordered in a line, like most mammals are, from top to bottom of importance. Whoever’s the top of that group is third, and then it keeps on going up numerically.\n\nWolves also only breed once a year."
+   },
+   {
+    "n": 5,
+    "q": "Sex differences",
+    "a": "The sexual dimorphism of wolves is that the gray wolf males are actually gray. Well, the females are as black as the night.\n\nThe size difference is that the males are 20%  bigger than the females.\n\nThe males are better at defending because they’re bigger and stronger, but the females are much better at hunting because they’re a lot faster and less bulky."
+   }
+  ]
+ }
+]

@@ -7,12 +7,16 @@ here and rerun.
 
     python3 tools/stations/build.py
 
-Two kinds of sheet are built, by the same engine and into the same shape of
+Three kinds of sheet are built, by the same engine and into the same shape of
 page:
 - Build a Station (11-14, ecosystems), from ../goals-map/student-stations.json;
 - the Invention Trail project (15-18, molecular genetics), from
   ../goals-map-15-18/invention-trails.json — a trail of four to six stations,
-  one or two of which the author chose to become the trainer.
+  one or two of which the author chose to become the trainer;
+- a sheet of answered questions (15-18), from
+  ../goals-map-15-18/student-answers.json — the teacher set numbered questions,
+  the student wrote an answer under each, and the answers are built into a
+  trainer as if they were its instruction: a stage per answer.
 
 A page is: the shared trainer stylesheet (cut out of copycode.html, so the
 look stays in step with the other trainers) + station.css + engine.js + the
@@ -37,6 +41,13 @@ SITE = 'https://meridian-one-jet.vercel.app/'
 STATIONS = json.loads((HERE.parent / 'goals-map' / 'student-stations.json').read_text(encoding='utf-8'))
 TRAILS_FILE = HERE.parent / 'goals-map-15-18' / 'invention-trails.json'
 TRAILS = json.loads(TRAILS_FILE.read_text(encoding='utf-8')) if TRAILS_FILE.exists() else []
+ANSWERS_FILE = HERE.parent / 'goals-map-15-18' / 'student-answers.json'
+ANSWERS = json.loads(ANSWERS_FILE.read_text(encoding='utf-8')) if ANSWERS_FILE.exists() else []
+# The ten modules of the 15-18 map, in the order of its units, read out of the map's own generator
+# (importing it would build the map). A sheet of answers is asked which module each answer leans on.
+MAP_MODULES = re.findall(r"^ *\d+: +\{'name':'([^']+)', *'deep'",
+                         (HERE.parent / 'goals-map-15-18' / 'build.py').read_text(encoding='utf-8'), re.M)
+assert len(MAP_MODULES) == 10 and len(set(MAP_MODULES)) == 10, f'the 15-18 map should name ten modules: {MAP_MODULES}'
 
 # The station file that turns each sheet into stages.
 STATION_SRC = {
@@ -47,6 +58,7 @@ STATION_SRC = {
     'U6.S5': 's5_ant_patrol.js',
     'U6.S6': 's6_rabbits.js',
     'crispr': 't1_crispr.js',
+    'wolves': 'a1_wolves.js',
 }
 
 # How each author separated the things the player does. These only split the
@@ -139,6 +151,32 @@ def public_trail(tr):
         'lines': split_lines(tr['id'], C['actions']),
         'version': 1,
     }
+
+
+def public_answers(an):
+    """What a page is given of one sheet of answered questions: all of it.
+
+    The sheet is the teacher's questions with the student's answers under them.
+    Each answer is one line of the instruction (`lines`), so a stage is built
+    from each, in the order of the questions.
+    """
+    qa = [{k: x[k] for k in ('n', 'q', 'a')} for x in an['qa']]
+    assert [x['n'] for x in qa] == list(range(1, len(qa) + 1)), f"{an['id']}: the questions are not numbered 1..n"
+    return {
+        'id': an['id'],
+        'kind': 'answers',
+        'title': an['title'],
+        'intro': an['intro'],
+        'qa': qa,
+        'lines': [x['a'] for x in qa],
+        'modules': MAP_MODULES,
+        'version': 1,
+    }
+
+
+def title_of(raw):
+    """The name a page goes by: its author's name for the station or the trail, or the title of a sheet of answers."""
+    return raw['title'] if 'qa' in raw else raw['A']['name']
 
 
 def revision_of(st):
@@ -260,16 +298,36 @@ CHROME = {
                       f'<a href="{SITE}aimthescissors.html">Aim the Scissors</a>'),
         'otherslabel': 'The other trails',
     },
+    'answers': {
+        'unit': 'Evolution &amp; ecology',
+        'chip': 'U6 &middot; evolution &amp; ecology',
+        'lede': ('A student in the class was given a set of questions to explore and wrote down the answers. '
+                 'This trainer was built from those answers <b>exactly as written</b>, as if they were the '
+                 'instruction for a trainer: nothing was corrected and nothing was added without saying so. '
+                 'Where a question came up while building it, the builder did not answer it alone &mdash; it is '
+                 'put to you on an <b>amber card</b>. The first stage says how many there are and what kind. '
+                 'Changing a line and defending a line count the same.'),
+        'loghead': 'The questions about your sheet',
+        'footlinks': ('Part of the Meridian map: '
+                      f'<a href="{SITE}goals-map-15-18.html">Science Map 15&ndash;18</a> &middot; '
+                      f'<a href="{SITE}tracethetrait.html">Trace the Trait</a>'),
+        'otherslabel': 'Other student work on this map',
+    },
 }
+
+# Which sheets a page names in its foot as "the others". A trail names the other trails, a station
+# the other stations; a sheet of answers names all the student work of its map, trails included.
+OTHERS_OF = {'station': ('station',), 'trail': ('trail',), 'answers': ('trail', 'answers')}
 
 
 def build():
     built = []
     jobs = ([('station', st, public_sheet) for st in STATIONS if st.get('trainer')] +
-            [('trail', tr, public_trail) for tr in TRAILS if tr.get('trainer')])
+            [('trail', tr, public_trail) for tr in TRAILS if tr.get('trainer')] +
+            [('answers', an, public_answers) for an in ANSWERS if an.get('trainer')])
     titles = {}
     for kind, raw, _ in jobs:
-        titles[raw['id']] = raw['A']['name']
+        titles[raw['id']] = title_of(raw)
     for kind, raw, to_sheet in jobs:
         sid, slug = raw['id'], raw['trainer']
         assert re.fullmatch(r'station-[a-z0-9-]+', slug), f'{sid}: bad slug {slug!r}'
@@ -278,8 +336,8 @@ def build():
             print(f'  skipped {sid}: {src.name} is not written yet')
             continue
         others = ' &middot; '.join(
-            f'<a href="{SITE}{o["trainer"]}.html">{esc(o["A"]["name"])}</a>'
-            for k, o, _ in jobs if k == kind and o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
+            f'<a href="{SITE}{o["trainer"]}.html">{esc(title_of(o))}</a>'
+            for k, o, _ in jobs if k in OTHERS_OF[kind] and o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
         sheet = to_sheet(raw)
         revised = sheet['version'] > 1
         badge = f"version {sheet['version']}, built exactly as written" if revised else 'built exactly as written'
@@ -290,7 +348,7 @@ def build():
                 .replace('__BADGE__', badge)
                 .replace('__REVNOTE__', revnote)
                 .replace('__STYLE__', BASE_STYLE + EXTRA_STYLE)
-                .replace('__TITLE__', esc(raw['A']['name']))
+                .replace('__TITLE__', esc(title_of(raw)))
                 .replace('__UNIT__', CHROME[kind]['unit'])
                 .replace('__CHIP__', CHROME[kind]['chip'])
                 .replace('__LEDE__', CHROME[kind]['lede'])
@@ -316,6 +374,10 @@ def build():
                 assert not st_piece['mod'] or st_piece['mod'] not in page, f"{sid}: the module label of a piece leaked into the page ({st_piece['mod']})"
             assert raw['A']['modules'] not in page, f'{sid}: the claimed modules leaked into the page'
             assert 'Energy for life' not in page, f'{sid}: a module name leaked into the page'
+        elif kind == 'answers':
+            # every question and every answer reaches the page whole
+            for x in raw['qa']:
+                assert js(x['q'])[1:-1] in page and js(x['a'])[1:-1] in page, f"{sid}: question {x['n']} did not reach the page whole"
         else:
             # the other way about: the project asks for a station per module, so each one is named
             for s in sheet['stations']:

@@ -35,11 +35,12 @@ SHOTS = pathlib.Path(tempfile.gettempdir()) / 'goals-map-15-18-shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 LAYOUT = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 PRIZES = json.loads((HERE / 'nobel-prizes.json').read_text(encoding='utf-8'))
+ANSWERS = json.loads((HERE / 'student-answers.json').read_text(encoding='utf-8'))     # sheets of answered questions: one station each
 PRIZE_ID = {p['year']: f"U{p['unit']}.N{p['year']}" for p in PRIZES}
 VIDEOS = json.loads((HERE / 'videos.json').read_text(encoding='utf-8'))
 LEVEL = {'start': 'Simpler', 'deep': 'Deeper'}
 PREFIX = 'Nobel Prize for the Idea How To'
-N_ALL = 68 + 5 + len(PRIZES)                    # goals, student stations, Nobel Prizes
+N_ALL = 68 + 6 + len(PRIZES)                    # goals, student stations (five of a trail, one sheet of answers), Nobel Prizes
 IN_UNIT = lambda u: sum(1 for p in PRIZES if p['unit'] == u)
 PORT = 8791
 fails = []
@@ -119,9 +120,9 @@ with sync_playwright() as p:
     # =========================== A. the map for any visitor ===========================
     pg = open_page(br)
     n_nodes = pg.evaluate('DATA.nodes.length')
-    check(len(PRIZES) == 118 and n_nodes == N_ALL == 191 and pg.locator('.node').count() == 191,
-          f'191 marks on the map: 68 goals, 5 student stations and 118 Nobel Prizes ({n_nodes})')
-    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 5 student stations · 118 Nobel Prizes · 59 videos and courses',
+    check(len(PRIZES) == 118 and n_nodes == N_ALL == 192 and pg.locator('.node').count() == 192,
+          f'192 marks on the map: 68 goals, 6 student stations and 118 Nobel Prizes ({n_nodes})')
+    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 6 student stations · 118 Nobel Prizes · 59 videos and courses',
           'the count line keeps the curriculum numbers and counts the prizes and the videos apart from the goals')
 
     # nothing moves: every node sits where layout.json says, at once and two seconds later
@@ -193,7 +194,7 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelectorAll('.node.dim').length") == 0 and pg.evaluate('location.hash') == '', 'pressing it again returns to the whole map')
 
     # bridges: off when the page opens, shown for the goal you select, all of them on demand
-    check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'unit') == 60, 'no bridge is drawn when the map opens; all 60 in-unit links are')
+    check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'unit') == 61, 'no bridge is drawn when the map opens; all 61 in-unit links are (55 between goals, 6 to student stations)')
     check(pg.evaluate(VIS, 'nobel') == 0 and pg.evaluate("document.querySelectorAll('g.edge.nobel').length") == 118,
           'the 118 links between a goal and its prize are not drawn until one of the two is picked')
     check(pg.locator('#btnCross').get_attribute('aria-pressed') == 'false', 'the Bridges button starts unpressed')
@@ -239,6 +240,22 @@ with sync_playwright() as p:
         pg.evaluate("id => __map.select('node', id)", sid)
         txt = pg.evaluate(PANEL)
         sheet = pg.evaluate('id => DATA.nodes.find(n => n.id === id).sheet', sid)
+        if sheet['kind'] == 'answers':
+            # a sheet of answered questions: the whole sheet, word for word as it is stored, and its trainer
+            stored = next(a for a in ANSWERS if a['node'] == sid)
+            shown = pg.evaluate("[...document.querySelectorAll('#panelBody .ans')].map(e => e.textContent)")
+            asked = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec p.goal')].map(e => e.textContent)")
+            ok = ('STUDENT WORK' in txt and 'nothing has been corrected' in txt and 'BUILDS ON' in txt
+                  and shown == [stored['intro']] + [x['a'] for x in stored['qa']] and asked == [x['q'] for x in stored['qa']]
+                  and pg.locator('#panelBody h3').inner_text().endswith(stored['title'])
+                  and [h.rsplit('/', 1)[-1] for h in pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).map(a => a.getAttribute('href'))")]
+                      == [stored['trainer'] + '.html']
+                  and (REPO / (stored['trainer'] + '.html')).exists())
+            check(ok, f'{sid}: the station panel carries the whole sheet of answers character for character, the trainer link and the goal it hangs from')
+            hub = pg.evaluate("id => DATA.edges.filter(e => e.t === id || e.s === id).map(e => [e.s, e.type])", sid)
+            check(hub == [[stored['anchor'], 'unit']] and not any(sid in t['steps'] for t in pg.evaluate('DATA.trails')),
+                  f"{sid}: it hangs from {stored['anchor']} inside its own unit, has no bridge, and stands on no trail")
+            continue
         ok = ('STUDENT WORK' in txt and sheet['trail']['name'] in txt and sheet['station']['what'] in txt
               and sheet['station']['module'] in txt and 'nothing has been corrected' in txt
               and pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).length") == 1 and 'BUILDS ON' in txt)
@@ -376,8 +393,8 @@ with sync_playwright() as p:
     off = pg.evaluate("""({ pressed: document.getElementById('nchip').getAttribute('aria-pressed'),
       marks: [...document.querySelectorAll('.node')].filter(g => getComputedStyle(g).display !== 'none').length,
       plates: [...document.querySelectorAll('.terr-plate')].filter(g => getComputedStyle(g).display !== 'none').length, scale: __map.scale() })""")
-    check(off['pressed'] == 'false' and off['marks'] == 73 and off['plates'] == 0 and off['scale'] > wide * 1.2,
-          f"the chip hides the prizes and their shelves: 73 marks stay, and the map of goals fills the canvas as it did before ({wide:.2f} → {off['scale']:.2f})")
+    check(off['pressed'] == 'false' and off['marks'] == 74 and off['plates'] == 0 and off['scale'] > wide * 1.2,
+          f"the chip hides the prizes and their shelves: 74 marks stay, and the map of goals fills the canvas as it did before ({wide:.2f} → {off['scale']:.2f})")
     pg.click('.uchip[data-u="8"]')
     pg.wait_for_timeout(700)
     check(pg.evaluate("document.querySelectorAll('.node.lit').length") == 8 + 36 and not pg.evaluate('__map.far()'), 'a unit chip then flies to the goals alone')
@@ -537,12 +554,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700)
     check(pg.evaluate('__map.S.sel.id') == 'U1.K3' and pg.locator('#watch').is_visible(), 'a row there opens the goal with its videos')
     st = {}
-    for sid in ('U8.S3', 'U3.S4', 'U3.S5', 'U6.S1'):
+    for sid in ('U8.S3', 'U3.S4', 'U3.S5', 'U6.S1', 'U6.S6'):
         pg.evaluate(f"__map.select('node', '{sid}')")
         st[sid] = pg.evaluate(STW)
     check(st['U8.S3']['rows'] == ['U8.K3', 'U8.C1'] and st['U8.S3']['fold'] == [] and st['U3.S4']['rows'] == st['U3.S5']['rows'] == ['U3.K1', 'U3.K2', 'U3.K3']
-          and st['U3.S4']['fold'] == ['For the whole unit: 4 courses and libraries'] and st['U6.S1'] is None,
-          'the other stations likewise, each by its own unit; the station in unit 6, which has no videos, shows no such section')
+          and st['U3.S4']['fold'] == ['For the whole unit: 4 courses and libraries'] and st['U6.S1'] is None and st['U6.S6'] is None,
+          'the other stations likewise, each by its own unit; the two stations in unit 6, which has no videos, show no such section')
     pg.evaluate("__map.select('node', 'U8.N1911')")
     check(pg.locator('#watch').count() == 0 and pg.locator('#stWatch').count() == 0, 'a prize keeps its own "Watch and read" and gets nothing from this layer')
     pg.evaluate("__map.select(null)")
@@ -586,6 +603,9 @@ with sync_playwright() as p:
     pg.fill('#q', 'crispr')
     pg.wait_for_timeout(200)
     check(len(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")) >= 5, 'student stations are found too')
+    pg.fill('#q', 'coyote')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U6.S6'], 'a word that stands only in a student’s answers finds that station')
     pg.fill('#q', 'pcr')
     pg.wait_for_timeout(200)
     check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U3.K3', 'U3.N1993'], 'a word of a discovery finds the goal and the prize for it')
@@ -835,7 +855,7 @@ with sync_playwright() as p:
     ph.tap('.uchip[data-u="6"]')
     ph.wait_for_timeout(800)
     names = ph.evaluate("[...document.querySelectorAll('.node.lit:not(.nobel) text.lbl')].map(t => [getComputedStyle(t).display, t.getBoundingClientRect().height])")
-    check(len(names) == 9 and all(d != 'none' and h >= 11 for d, h in names), 'a chip tap flies to the unit and draws the names of its goals and station at a readable size')
+    check(len(names) == 10 and all(d != 'none' and h >= 11 for d, h in names), 'a chip tap flies to the unit and draws the names of its goals and its two stations at a readable size')
     check(ph.locator('.node.nobel.lit').count() == IN_UNIT(6) == 3, 'the three prizes of the unit are lit with it')
     ph.evaluate("__map.select('node', 'U6.K2', true)")
     ph.wait_for_timeout(800)

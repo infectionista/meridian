@@ -22,6 +22,10 @@ MAP_ID = '15-18'
 # Invention Trail sheets handed in by students (add_trail.py puts them here).
 TRAILS_FILE = HERE / 'invention-trails.json'
 STUDENT_TRAILS = json.loads(TRAILS_FILE.read_text(encoding='utf-8')) if TRAILS_FILE.exists() else []
+# Sheets of answered questions (add_answers.py puts them here): the teacher set numbered questions, the
+# student wrote an answer under each. Such a sheet stands on the map as one station, with its trainer.
+ANSWERS_FILE = HERE / 'student-answers.json'
+STUDENT_ANSWERS = json.loads(ANSWERS_FILE.read_text(encoding='utf-8')) if ANSWERS_FILE.exists() else []
 
 # Cross-unit bridges are hidden when this map opens (Oksana, 17 Dec 2026), as on
 # the 11-14 map: the ten units read as ten clusters first. The button in the
@@ -47,6 +51,12 @@ MODULE_UNIT = {
 # A few stations will want a goal of their own rather than their unit's hub.
 STATION_ANCHOR = {
     ('crispr', 5): ('U3.K2', 'Repair is this goal: typos, fixes and the mending that follows a break.'),
+}
+
+# A sheet of answers is one station. Which goal it hangs from is in its record (add_answers.py);
+# the sentence that says why is the builder's, and stands here.
+ANSWERS_WHY = {
+    'wolves': 'The station rests on who eats whom in an ecosystem, and on what people did to it.',
 }
 
 wb = openpyxl.load_workbook(HERE / 'Learning_goals_15-18_classroom.xlsx', data_only=True)
@@ -420,6 +430,30 @@ for tr in STUDENT_TRAILS:
                                f"{len(steps)} borrowed pieces it stands on, one per module",
                        'steps': steps})
 
+# ---- sheets of answered questions ---------------------------------------------------
+# One station per sheet, in the unit its record names, hung from one goal of that unit. It is
+# not on any trail: the answers stand under one heading, and laying them out as a trail across
+# the map is the part of the project its author has still to do. The text is shown exactly as
+# handed in. Station numbers run on across all student work of this map (S1-S5 are the first trail).
+for an in STUDENT_ANSWERS:
+    sid, hub, slug = an['node'], an['anchor'], an.get('trainer')
+    unit = int(sid[1:sid.index('.')])
+    assert any(n['id'] == hub and n['unit'] == unit and n['strand'] in 'KAC' for n in nodes), f"{an['id']}: {hub} is not a goal of unit {unit}"
+    assert all(n['id'] != sid for n in nodes), f"{an['id']}: the node {sid} is taken"
+    assert an['id'] in ANSWERS_WHY, f"{an['id']}: say in ANSWERS_WHY why the station hangs from {hub}"
+    assert an['title'].strip() and an['qa'] and all(x['q'].strip() and x['a'].strip() for x in an['qa']), f"{an['id']}: an empty field"
+    page = {'t': f"{an['title']} — the trainer built from the answers", 'u': SITE + slug + '.html', 'k': 'trainer'} if slug else None
+    nodes.append({
+        'id': sid, 'unit': unit, 'strand': 'S', 'emoji': '✏️',
+        'label': an['title'], 'formal': f"A student's answers to {len(an['qa'])} questions", 'text': an['intro'],
+        'evidence': '',
+        'sheet': {'kind': 'answers', 'title': an['title'], 'intro': an['intro'],
+                  'qa': [{k: x[k] for k in ('n', 'q', 'a')} for x in an['qa']],
+                  'trainer': page},
+        'links': [page] if page else [],
+    })
+    edges.append(E(hub, sid, 'unit', f"Student station, built from a student's answers to the questions that were set. {ANSWERS_WHY[an['id']]}"))
+
 # ---- Nobel Prizes in Chemistry ---------------------------------------------------
 # One node per prize (nobel-prizes.json), in the unit where the discovery changed the
 # most, hung from one goal of that unit with a sentence that says why. A prize is not
@@ -568,8 +602,9 @@ for t in TRAILS:
         assert s in ids, f"trail {t['id']}: unknown step {s}"
 print('trails:', len(TRAILS))
 
-# every station on this map belongs to an Invention Trail; the page draws no other kind
-assert all(n['sheet']['kind'] == 'trail' for n in nodes if n['strand'] == 'S')
+# every station on this map is a station of an Invention Trail or a sheet of answered questions;
+# the page draws no other kind here
+assert all(n['sheet']['kind'] in ('trail', 'answers') for n in nodes if n['strand'] == 'S')
 
 # ---- the catalogue of checks, published next to the map -------------------------
 # No student data in it. The progress script (tools/progress/Code.gs) reads this
