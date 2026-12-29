@@ -486,6 +486,40 @@ for unit, sh in SHELVES.items():
         plates.append({'u': unit, 'x': sh['xs'][0] - SHELF_DX / 2, 'y': sh['y0'] - 26,
                        'w': SHELF_DX * len(sh['xs']), 'h': (rows_ - 1) * SHELF_DY + 72})
 
+# ---- videos and courses ----------------------------------------------------------
+# videos.json: what to watch for a goal, or for a whole unit. Each one carries its level:
+#   'start'  simpler: for a first look, needs no background; the place to begin
+#   'deep'   a deeper level: a university lecture, a long film, a full course
+# A goal shows its own videos, simpler ones first; every goal of a unit also offers what
+# is there for the whole unit (courses, libraries). A video is not a check and not a task:
+# nothing is recorded on it, and it is not in the catalogue of checks.
+VIDEO_FILE = HERE / 'videos.json'
+VIDEOS = json.loads(VIDEO_FILE.read_text(encoding='utf-8')) if VIDEO_FILE.exists() else []
+WATCH_LEVELS = ('start', 'deep')
+WATCH_KINDS = ('video', 'lecture', 'course', 'library')
+watch_goal, watch_unit = {}, {}
+assert len({v['u'] for v in VIDEOS}) == len(VIDEOS), 'videos.json: one address twice'
+for v in VIDEOS:
+    assert v['level'] in WATCH_LEVELS, f"{v['t']}: level is 'start' (simpler) or 'deep' (a deeper level)"
+    assert v['kind'] in WATCH_KINDS, f"{v['t']}: kind is one of {WATCH_KINDS}"
+    assert v['t'].strip() and v['by'].strip() and re.match(r'^https://', v['u']), f"{v['t']}: a title, a source and an https address"
+    assert v.get('goals') or v.get('units'), f"{v['t']}: name the goals or the units it is for"
+    item = {'t': v['t'], 'u': v['u'], 'k': v['kind'], 'lv': v['level'], 'm': ' · '.join(x for x in (v['by'], v.get('len')) if x)}
+    if v.get('note'):
+        item['n'] = v['note']
+    for g in v.get('goals', []):
+        assert g in goal_by_id, f"{v['t']}: {g} is not a goal of this map"
+        watch_goal.setdefault(g, []).append(item)
+    for u in v.get('units', []):
+        assert u in UNITS, f"{v['t']}: there is no unit {u}"
+        watch_unit.setdefault(u, []).append(item)
+by_level = lambda items: sorted(items, key=lambda w: WATCH_LEVELS.index(w['lv']))      # simpler first; the order of the file within a level
+for n in nodes:
+    if n['id'] in watch_goal:
+        n['watch'] = by_level(watch_goal[n['id']])
+for u, items in watch_unit.items():
+    UNITS[u]['watch'] = by_level(items)
+
 # validation
 ids = {n['id'] for n in nodes}
 assert GOAL_COUNT == 68, f'expected 68 goals, got {GOAL_COUNT}'
@@ -573,7 +607,7 @@ cfg = {
     # map keeps its own (meridian-me-<map>). A device that still has the old record is moved over.
     'legacyMe': 'meridian-me',
     'sibling': {'href': 'goals-map-11-14.html', 'long': '🧭 Need the basics? Science Map 11–14', 'short': '🧭 Map 11–14'},
-    'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids), 'nobel': len(nobel_ids),
+    'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids), 'nobel': len(nobel_ids), 'watch': len(VIDEOS),
                'links': sum(1 for e in edges if e['type'] != 'nobel' and e['s'] not in student_ids and e['t'] not in student_ids)},
     'nobel': {'prefix': NOBEL_PREFIX} if nobel_ids else None,
 }

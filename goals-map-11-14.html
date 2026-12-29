@@ -31,6 +31,7 @@
   --orange-deep: #D95B12;
   --amber:       #7A5B00;
   --nobel:       #14151C;
+  --video:       #D92D20;
   --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
 }
@@ -66,6 +67,7 @@ h1 .hi { color: var(--violet); }
 }
 .qr:hover, .qr.on { background: var(--violet-soft); }
 .qr small { display: block; font-weight: 500; color: var(--fg-dim); font-size: 11.5px; }
+.qr small.via { color: #B42318; }
 .qnone { padding: 9px 11px; font-size: 12.5px; color: var(--fg-dim); }
 .tools { display: flex; gap: 7px; align-items: center; margin-left: auto; flex-wrap: wrap; }
 .ghost {
@@ -92,7 +94,12 @@ h1 .hi { color: var(--violet); }
   background: var(--nobel); color: #fff; cursor: pointer; white-space: nowrap; transition: opacity .12s;
 }
 .nchip.off { background: var(--panel); color: var(--nobel); opacity: .55; }
-.nchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.nchip:focus-visible, .vchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.vchip {
+  font: 600 11.5px/1 var(--ui); border-radius: 999px; padding: 6px 10px; border: 1.5px solid var(--video);
+  background: var(--panel); color: var(--video); cursor: pointer; white-space: nowrap;
+}
+.vchip:hover, .vchip[aria-expanded="true"] { background: var(--video); color: #fff; }
 .uchip.here::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- canvas ---------- */
@@ -172,6 +179,9 @@ h1 .hi { color: var(--violet); }
 .badge-link.k-assignment .core { fill: var(--orange-deep); }
 .badge-link.k-assignment .halo { stroke: var(--orange-deep); }
 .badge-link.k-assignment:hover .core { fill: #b34a0e; }
+.badge-link.k-video .core { fill: var(--video); }
+.badge-link.k-video .halo { stroke: var(--video); animation: none; opacity: .3; }      /* a quiet badge: a goal that has only videos */
+.badge-link.k-video:hover .core { fill: #B42318; }
 .badge-link .halo { fill: none; stroke: var(--violet); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: haloPulse 2.2s ease-out infinite; }
 @keyframes haloPulse { 0% { transform: scale(.7); opacity: .55; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
 
@@ -275,6 +285,19 @@ h1 .hi { color: var(--violet); }
 .lnk.vid { color: #fff; background: var(--nobel); border-color: var(--nobel); }
 .lnk.vid:hover { background: #2B2E3B; }
 .lnk.vid .k { color: #C9CBD6; }
+/* videos of a goal: mint for the simpler ones, deep violet for the deeper level */
+.lnk.lv-start { color: #075E50; background: #EEFBF6; border-color: var(--mint-deep); }
+.lnk.lv-start:hover { background: #DBF6EC; }
+.lnk.lv-deep { color: #3A1D8F; background: #FFFFFF; border-color: #3A1D8F; }
+.lnk.lv-deep:hover { background: #F4F0FF; }
+.lnk .k b.lv { font-weight: 800; color: #fff; border-radius: 4px; padding: 1px 5px; }
+.lnk.lv-start .k b.lv { background: var(--mint-deep); }
+.lnk.lv-deep .k b.lv { background: #3A1D8F; }
+.lnk .nt { display: block; font: 500 11.5px/1.4 var(--ui); color: var(--fg-dim); margin-top: 4px; }
+#panel p.lvh, details.more > summary { font: 700 12px/1.3 var(--ui); color: var(--fg); margin: 10px 0 4px; }
+details.more > summary { cursor: pointer; }
+details.more > summary:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 4px; }
+.pop p.vu { margin: 12px 0 6px; }
 .lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
 
 /* how a goal is shown */
@@ -386,6 +409,7 @@ h1 .hi { color: var(--violet); }
   </div>
 
   <div class="pop" id="popTrails" hidden></div>
+  <div class="pop" id="popVideos" hidden></div>
   <div class="pop" id="popHelp" hidden>
     <h4>How to read this map</h4>
     <p>Every learning goal of the course is one mark on the map. Its colour is its unit, its shape is its kind:</p>
@@ -409,6 +433,9 @@ h1 .hi { color: var(--violet); }
     </div>
     <div class="keyrow" id="stuKey" hidden>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station: a student's own work, text unedited</span>
+    </div>
+    <div class="keyrow" id="vidKey" hidden>
+      <span><svg width="20" height="20"><circle cx="10" cy="10" r="8" fill="#D92D20" stroke="#fff" stroke-width="1.5"/><text x="10" y="13.6" text-anchor="middle" font-size="9" fill="#fff">▶</text></svg>Videos sit in the card of a goal, each marked with its level: <b>Simpler</b> is for a first look and needs no background, so start there; <b>Deeper</b> is a university lecture, a long film or a full course. Simpler ones come first. The chip <b>Videos</b> lists where they are, unit by unit.</span>
     </div>
     <div class="keyrow" id="nobKey" hidden>
       <span><svg width="38" height="18"><rect x="1" y="1" width="36" height="16" rx="8" fill="#14151C"/><text x="19" y="12.2" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#fff">1993</text></svg>Nobel Prize in Chemistry, the same colour in every unit: the idea in one line, a short video and the laureates’ own lectures. Each stands on a shelf beside the unit where it changed the most, in order of years. The chip <b>Nobel Prizes</b> hides or shows them.</span>
@@ -638,7 +665,7 @@ const linkLine = linkSel.append('path').attr('class', e => 'link ' + e.type)
   .attr('stroke', e => e.type === 'unit' ? DATA.units[e.a.unit].deep : null);
 const linkHit = linkSel.append('path').attr('class', 'linkhit')
   .on('click', (ev, e) => { ev.stopPropagation(); select('edge', e.eid); });
-const KIND_GLYPH = { trainer: '⚡', slides: '▶', reading: '≡', assignment: '✎' };
+const KIND_GLYPH = { trainer: '⚡', slides: '▶', reading: '≡', assignment: '✎', video: '▶' };
 const kGlyph = l => KIND_GLYPH[l.k] || '⚡';
 const kClass = l => 'badge-link k-' + (l.k || 'trainer');
 const edgeBadge = linkSel.filter(e => e.links.length).append('a')
@@ -685,17 +712,21 @@ nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.strand ===
 const tick = nodeSel.append('g').attr('class', 'tick').attr('transform', 'translate(-14,13)');
 tick.append('circle').attr('r', 6);
 tick.append('text').attr('y', 2.9).text('✓');
-const nodeBadge = nodeSel.filter(n => n.links.length).append('a')
-  .attr('href', n => n.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
-  .attr('class', n => kClass(n.links[0])).attr('transform', 'translate(14,-14)')
+/* What the badge of a mark opens: its first material; where a goal has only videos, the first of them
+   (the simpler ones come first). The number beside it counts materials and videos together. */
+const firstRes = n => n.links[0] || (n.watch && n.watch.length ? { u: n.watch[0].u, t: n.watch[0].t, k: 'video' } : null);
+const resCount = n => n.links.length + (n.watch ? n.watch.length : 0);
+const nodeBadge = nodeSel.filter(n => firstRes(n)).append('a')
+  .attr('href', n => firstRes(n).u).attr('target', '_blank').attr('rel', 'noopener')
+  .attr('class', n => kClass(firstRes(n))).attr('transform', 'translate(14,-14)')
   .on('click', ev => ev.stopPropagation());
-nodeBadge.append('title').text(n => 'Open: ' + n.links[0].t + (n.links.length > 1 ? ` (+${n.links.length - 1} more: select the goal)` : ''));
+nodeBadge.append('title').text(n => (n.links.length ? 'Open: ' : 'Watch: ') + firstRes(n).t + (resCount(n) > 1 ? ` (+${resCount(n) - 1} more: select the goal)` : ''));
 nodeBadge.append('circle').attr('class', 'halo').attr('r', 12);
 nodeBadge.append('circle').attr('class', 'core').attr('r', 9);
-nodeBadge.append('text').attr('y', 3.6).attr('text-anchor', 'middle').attr('font-size', '10px').attr('fill', '#fff').text(n => kGlyph(n.links[0]));
-nodeBadge.filter(n => n.links.length > 1).append('circle').attr('cx', 8).attr('cy', 7).attr('r', 5.5).attr('fill', '#fff').attr('stroke', 'var(--line)').attr('stroke-width', 1);
-nodeBadge.filter(n => n.links.length > 1).append('text').attr('x', 8).attr('y', 9.6).attr('text-anchor', 'middle')
-  .attr('font-size', '7.5px').attr('font-weight', '700').attr('fill', 'var(--fg)').text(n => n.links.length);
+nodeBadge.append('text').attr('y', 3.6).attr('text-anchor', 'middle').attr('font-size', '10px').attr('fill', '#fff').text(n => kGlyph(firstRes(n)));
+nodeBadge.filter(n => resCount(n) > 1).append('circle').attr('cx', 8).attr('cy', 7).attr('r', n => resCount(n) > 9 ? 6.5 : 5.5).attr('fill', '#fff').attr('stroke', 'var(--line)').attr('stroke-width', 1);
+nodeBadge.filter(n => resCount(n) > 1).append('text').attr('x', 8).attr('y', 9.6).attr('text-anchor', 'middle')
+  .attr('font-size', '7.5px').attr('font-weight', '700').attr('fill', 'var(--fg)').text(n => resCount(n));
 
 function edgeCtl(e) {
   const sx = e.a.x, sy = e.a.y, tx = e.b.x, ty = e.b.y;
@@ -1001,13 +1032,50 @@ function resHtml(links, heading) {
   return `<div class="rsec"><h4>${heading}</h4>${links.map(l =>
     `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}<span class="k">${esc(l.k)}</span></a>`).join('')}</div>`;
 }
+/* Videos and courses. Each carries its level: "Simpler" is for a first look and needs no background, the place to start;
+   "Deeper" is a university lecture, a long film or a full course. Simpler ones always come first. */
+const LEVEL = { start: 'Simpler', deep: 'Deeper' };
+function watchRow(w) {
+  return okUrl(w.u) ? `<a class="lnk lv-${w.lv}" href="${esc(w.u)}" target="_blank" rel="noopener">${esc(w.t)}<span class="k"><b class="lv">${LEVEL[w.lv]}</b> · ${esc(w.k)}${w.m ? ' · ' + esc(w.m) : ''}</span>${w.n ? `<span class="nt">${esc(w.n)}</span>` : ''}</a>` : '';
+}
+/* what the materials of a whole unit are called: by what they are, so that one course is not "1 course or library" */
+function wholeLabel(ws) {
+  const lib = ws.filter(w => w.k === 'library').length, crs = ws.length - lib;
+  const word = !lib ? (crs === 1 ? 'course' : 'courses') : !crs ? (lib === 1 ? 'library' : 'libraries') : 'courses and libraries';
+  return `For the whole unit: ${ws.length} ${word}`;
+}
+/* how many of each level, in words: "7 simpler · 10 deeper" */
+function tally(ws) {
+  const a = ws.filter(w => w.lv === 'start').length, d = ws.length - a;
+  return [a ? a + ' simpler' : '', d ? d + ' deeper' : ''].filter(Boolean).join(' · ');
+}
+/* what one unit has to watch: its goals that carry videos, each a row that opens the goal, then what is for the unit as a whole */
+function unitWatchHtml(u) {
+  const goals = DATA.nodes.filter(n => String(n.unit) === String(u) && n.watch), whole = DATA.units[u].watch || [];
+  return goals.map(n => `<button class="trow" type="button" data-go="${n.id}">${n.emoji} ${esc(n.label)}<small>${esc(n.formal)} · ${tally(n.watch)}</small></button>`).join('') +
+    (whole.length ? `<details class="more"><summary>${wholeLabel(whole)}</summary>${whole.map(watchRow).join('')}</details>` : '');
+}
+function watchHtml(n) {
+  const mine = n.watch || [], unit = DATA.units[n.unit].watch || [];
+  if (!mine.length && !unit.length) return '';
+  const start = mine.filter(w => w.lv === 'start'), deep = mine.filter(w => w.lv === 'deep');
+  let h = `<div class="rsec" id="watch"><h4>Videos</h4>`;
+  if (start.length) h += `<p class="lvh">Start here: simpler</p>${start.map(watchRow).join('')}`;
+  /* a long list of deeper ones stays folded until it is asked for */
+  if (deep.length) h += deep.length > 4 && start.length
+    ? `<details class="more" id="wDeep"><summary>Go deeper: ${deep.length} more at a deeper level</summary>${deep.map(watchRow).join('')}</details>`
+    : `<p class="lvh">Go deeper: a deeper level</p>${deep.map(watchRow).join('')}`;
+  /* what serves the unit as a whole stands in the card of each of its goals, folded */
+  if (unit.length) h += `<details class="more" id="wUnit"><summary>${wholeLabel(unit)}</summary>${unit.map(watchRow).join('')}</details>`;
+  return h + `</div>`;
+}
 function goalHtml(n) {
   const inWays = new Set(n.ways.filter(w => w.u).map(w => w.u));
   return `<div class="chips">${unitChip(n)}<span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${STRAND[n.strand]}</span>${CLASS.chip(n.id)}</div>
     <h3>${n.emoji} ${esc(n.label)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
     <p class="goal">${esc(n.text)}</p>
-    ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${connHtml(n)}`;
+    ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${watchHtml(n)}${connHtml(n)}`;
 }
 /* Student work on the map comes in two kinds of sheet. Either way the text is shown exactly as it was handed in. */
 const sheetRow = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
@@ -1048,7 +1116,13 @@ function trailStationHtml(n) {
     <div class="rsec"><h4>The station that becomes a trainer</h4>
       <p class="ev">${esc(s.which)}</p>
       ${s.trainer ? `<a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">${st.chosen ? 'this station is one of the two it is built from' : 'amber cards mark where the sheet did not fit together'}</span></a>` : ''}</div>
-    ${connHtml(n)}`;
+    ${connHtml(n)}${stationWatchHtml(n)}`;
+}
+/* A student station carries no videos of its own: its text is the student's. Under it, apart from the sheet,
+   stand the videos of the unit the station was placed in, each list one step away. */
+function stationWatchHtml(n) {
+  const rows = unitWatchHtml(n.unit);
+  return rows ? `<div class="rsec" id="stWatch"><h4>Videos in this unit</h4><p class="ev">What the map offers to watch for unit ${n.unit}, ${esc(DATA.units[n.unit].name)}. It is not part of the student's sheet. Pick a goal to see its list.</p>${rows}</div>` : '';
 }
 /* a Nobel Prize in Chemistry: the idea, a short video, the laureates' own lectures, and the goal it stands by */
 function nobelHtml(n) {
@@ -1218,6 +1292,24 @@ $('popTrails').addEventListener('click', ev => { const b = ev.target.closest('[d
 $('btnTrails').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popTrails'); });
 $('btnHelp').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popHelp'); });
 $('btnMe').addEventListener('click', ev => { ev.stopPropagation(); renderMe(); togglePop('popMe'); });
+/* The Videos chip, after the units and the prizes: the legend of the video badge and the index of what there is to watch,
+   unit by unit and goal by goal, with the number of simpler and of deeper ones. A row opens the goal's card. */
+if (CFG.counts.watch) {
+  const b = document.createElement('button');
+  b.className = 'vchip'; b.id = 'vchip'; b.type = 'button';
+  b.textContent = `▶ Videos · ${CFG.counts.watch}`;
+  b.title = 'Videos and courses: where they are on the map';
+  b.setAttribute('aria-expanded', 'false');
+  b.addEventListener('click', ev => { ev.stopPropagation(); togglePop('popVideos'); });
+  $('units').appendChild(b);
+  POPS.popVideos = 'vchip';
+  $('popVideos').innerHTML = '<h4>Videos</h4><p>What there is to watch, unit by unit. <b>Simpler</b> is for a first look and needs no background: start there. <b>Deeper</b> is a university lecture, a long film or a full course. Pick a goal to see its list.</p>' +
+    unitIds.map(u => {
+      const U = DATA.units[u], rows = unitWatchHtml(u);
+      return rows ? `<p class="vu"><span class="chip" style="background:${U.soft};color:${U.deep}">Unit ${u} · ${esc(U.name)}</span></p>${rows}` : '';
+    }).join('');
+  $('popVideos').addEventListener('click', ev => { const r = ev.target.closest('[data-go]'); if (r) { closePops(); select('node', r.dataset.go, true); } });
+}
 Object.keys(POPS).forEach(p => $(p).addEventListener('click', ev => ev.stopPropagation()));
 document.addEventListener('click', ev => { if (!ev.target.closest('.pop') && !ev.target.closest('.tools')) closePops(); });
 
@@ -1239,7 +1331,9 @@ function toast(msg, ms) {
 
 const HAY = DATA.nodes.map(n => ({
   n, head: (n.label + ' ' + (n.formal || '') + ' ' + n.id).toLowerCase(),
-  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' + (n.strand === 'N' ? n.started + ' ' + n.who.join(' ') : n.strand !== 'S' ? ''
+  vids: (n.watch || []).map(w => ({ t: w.t, s: (w.t + ' ' + w.m).toLowerCase() })),      /* a goal is also found by a video it carries: its title or who made it */
+  body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' +
+    (n.strand === 'N' ? n.started + ' ' + n.who.join(' ') : n.strand !== 'S' ? ''
     : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
 }));
 let qPick = 0, qList = [];
@@ -1251,16 +1345,21 @@ function runSearch() {
   const words = q.split(/\s+/);
   const scored = [];
   HAY.forEach(h => {
-    const inHead = words.every(w => h.head.includes(w)), inAll = words.every(w => h.head.includes(w) || h.body.includes(w));
+    const inHead = words.every(w => h.head.includes(w)), inOwn = words.every(w => h.head.includes(w) || h.body.includes(w));
     if (inHead) scored.push([h.n.label.toLowerCase().startsWith(q) || h.n.id.toLowerCase() === q ? 0 : 1, h.n]);
-    else if (inAll) scored.push([2, h.n]);
+    else if (inOwn) scored.push([2, h.n]);
+    else if (h.vids.length && words.every(w => h.head.includes(w) || h.body.includes(w) || h.vids.some(v => v.s.includes(w)))) {
+      /* found through a video: the row names the one that holds most of the words */
+      const hit = v => words.filter(w => v.s.includes(w)).length;
+      scored.push([3, h.n, h.vids.reduce((a, v) => hit(v) > hit(a) ? v : a).t]);
+    }
   });
   scored.sort((a, b) => a[0] - b[0]);
   qList = scored.map(x => x[1]);
   S.hits = new Set(qList.map(n => n.id));
   qPick = 0;
   box.innerHTML = qList.length
-    ? qList.slice(0, 8).map((n, i) => `<button class="qr${i === 0 ? ' on' : ''}" type="button" data-go="${n.id}">${n.emoji} ${esc(n.label)}<small>${n.id} · ${esc(n.strand === 'S' ? 'Student station' : n.formal)}</small></button>`).join('') +
+    ? scored.slice(0, 8).map(([, n, via], i) => `<button class="qr${i === 0 ? ' on' : ''}" type="button" data-go="${n.id}">${n.emoji} ${esc(n.label)}<small>${n.id} · ${esc(n.strand === 'S' ? 'Student station' : n.formal)}</small>${via ? `<small class="via">▶ ${esc(via)}</small>` : ''}</button>`).join('') +
       (qList.length > 8 ? `<div class="qnone">${qList.length - 8} more are lit on the map.</div>` : '')
     : '<div class="qnone">No goal matches. Try another word.</div>';
   box.hidden = false;
@@ -1594,9 +1693,10 @@ if (CFG.sibling) {
   a.querySelector('.short').textContent = CFG.sibling.short;
 }
 $('counts').textContent = `${CFG.counts.goals} goals · ${CFG.counts.links} links` + (CFG.counts.stations ? ` · ${CFG.counts.stations} student stations` : '') +
-  (CFG.counts.nobel ? ` · ${CFG.counts.nobel} Nobel Prizes` : '');
+  (CFG.counts.nobel ? ` · ${CFG.counts.nobel} Nobel Prizes` : '') + (CFG.counts.watch ? ` · ${CFG.counts.watch} videos and courses` : '');
 $('stuKey').hidden = !CFG.counts.stations;
 $('nobKey').hidden = !CFG.counts.nobel;
+$('vidKey').hidden = !CFG.counts.watch;
 
 /* How wide a name is: for a prize, the wider of its two lines. */
 function nameWidth(el, n) {

@@ -6,7 +6,9 @@
 Part A opens the built page as any visitor does, first with the progress script as it
 is in the sheet today (version 1, which has no class view), then with a class view to
 draw. It also walks the layer of Nobel Prizes in Chemistry: 118 marks in one colour
-of their own, on shelves beside the units, each with its video and lectures. Part B gives the page a personal link and lets it talk to the real progress
+of their own, on shelves beside the units, each with its video and lectures; and the layer of
+videos and courses from the doc on classes of substances: 59 of them on goals and on whole units,
+each marked Simpler or Deeper. Part B gives the page a personal link and lets it talk to the real progress
 script, Code.gs, run locally by Node behind a stand-in for Google's services
 (tools/progress/mock_server.js): nothing leaves this machine and no Google account is
 involved.
@@ -34,6 +36,8 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 LAYOUT = json.loads((HERE / 'layout.json').read_text(encoding='utf-8'))
 PRIZES = json.loads((HERE / 'nobel-prizes.json').read_text(encoding='utf-8'))
 PRIZE_ID = {p['year']: f"U{p['unit']}.N{p['year']}" for p in PRIZES}
+VIDEOS = json.loads((HERE / 'videos.json').read_text(encoding='utf-8'))
+LEVEL = {'start': 'Simpler', 'deep': 'Deeper'}
 PREFIX = 'Nobel Prize for the Idea How To'
 N_ALL = 68 + 5 + len(PRIZES)                    # goals, student stations, Nobel Prizes
 IN_UNIT = lambda u: sum(1 for p in PRIZES if p['unit'] == u)
@@ -117,8 +121,8 @@ with sync_playwright() as p:
     n_nodes = pg.evaluate('DATA.nodes.length')
     check(len(PRIZES) == 118 and n_nodes == N_ALL == 191 and pg.locator('.node').count() == 191,
           f'191 marks on the map: 68 goals, 5 student stations and 118 Nobel Prizes ({n_nodes})')
-    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 5 student stations · 118 Nobel Prizes',
-          'the count line keeps the curriculum numbers and counts the prizes apart from the goals')
+    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 5 student stations · 118 Nobel Prizes · 59 videos and courses',
+          'the count line keeps the curriculum numbers and counts the prizes and the videos apart from the goals')
 
     # nothing moves: every node sits where layout.json says, at once and two seconds later
     pos = "() => Object.fromEntries([...document.querySelectorAll('.node')].map(g => [g.__data__.id, g.getAttribute('transform')]))"
@@ -237,7 +241,7 @@ with sync_playwright() as p:
         sheet = pg.evaluate('id => DATA.nodes.find(n => n.id === id).sheet', sid)
         ok = ('STUDENT WORK' in txt and sheet['trail']['name'] in txt and sheet['station']['what'] in txt
               and sheet['station']['module'] in txt and 'nothing has been corrected' in txt
-              and pg.locator('#panelBody a.lnk').count() == 1 and 'BUILDS ON' in txt)
+              and pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).length") == 1 and 'BUILDS ON' in txt)
         check(ok, f'{sid}: the station panel carries the trail, the station row, the trainer link and the goal it hangs from')
     pg.evaluate("__map.select(null)")
 
@@ -390,6 +394,182 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     check(abs(pg.evaluate('__map.scale()') - wide) < .01, 'and Fit shows the whole map with its shelves again')
 
+    # ---- videos and courses: what the doc on classes of substances lists, laid on goals and on whole units,
+    # ---- each marked with its level, the simpler ones first
+    by_level = lambda vs: sorted(vs, key=lambda v: v['level'] != 'start')          # simpler first, the order of the file kept
+    item = lambda v: dict({'t': v['t'], 'u': v['u'], 'k': v['kind'], 'lv': v['level'], 'm': ' · '.join(x for x in (v['by'], v.get('len')) if x)},
+                          **({'n': v['note']} if v.get('note') else {}))
+    ON_GOAL, ON_UNIT = {}, {}
+    for v in VIDEOS:
+        for g in v.get('goals', []):
+            ON_GOAL.setdefault(g, []).append(v)
+        for u in v.get('units', []):
+            ON_UNIT.setdefault(str(u), []).append(v)
+    ON_GOAL = {g: by_level(vs) for g, vs in ON_GOAL.items()}
+    ON_UNIT = {u: by_level(vs) for u, vs in ON_UNIT.items()}
+    count = lambda vs, lv: sum(v['level'] == lv for v in vs)
+    tally = lambda vs: ' · '.join(f"{count(vs, lv)} {word}" for lv, word in (('start', 'simpler'), ('deep', 'deeper')) if count(vs, lv))
+    whole = lambda vs: 'For the whole unit: %d %s' % (len(vs), (
+        ('course' if len(vs) == 1 else 'courses') if all(v['kind'] != 'library' for v in vs)
+        else ('library' if len(vs) == 1 else 'libraries') if all(v['kind'] == 'library' for v in vs) else 'courses and libraries'))
+    check(len(VIDEOS) == 59 and count(VIDEOS, 'start') == 29 and count(VIDEOS, 'deep') == 30 and len({v['u'] for v in VIDEOS}) == 59
+          and all(v.get('goals') or v.get('units') for v in VIDEOS),
+          'the file holds 59 videos and courses, each address once, each laid on a goal or on a unit, each with its level: 29 simpler and 30 deeper')
+    yt = re.compile(r'^https://www\.youtube\.com/watch\?v=[\w-]{11}$')
+    check(all(bool(yt.match(v['u'])) == (v['kind'] in ('video', 'lecture')) == ('len' in v) and v['u'].startswith('https://') for v in VIDEOS),
+          'every video and lecture is a YouTube address and says how long it runs; the courses and libraries are pages of their own')
+    got = pg.evaluate("""({ goals: Object.fromEntries(DATA.nodes.filter(n => n.watch).map(n => [n.id, n.watch])),
+      units: Object.fromEntries(Object.entries(DATA.units).filter(([u, v]) => v.watch).map(([u, v]) => [u, v.watch])),
+      order: DATA.nodes.filter(n => n.watch).map(n => [String(n.unit), n.id, n.formal]), strands: [...new Set(DATA.nodes.filter(n => n.watch).map(n => n.strand))],
+      names: Object.fromEntries(Object.entries(DATA.units).map(([u, v]) => [u, v.name])), all: DATA.nodes.filter(n => 'KAC'.includes(n.strand)).map(n => [n.id, String(n.unit)]) })""")
+    check(got['goals'] == {g: [item(v) for v in vs] for g, vs in ON_GOAL.items()} and len(ON_GOAL) == 17,
+          'the page carries them on 17 goals exactly as the file says, with the simpler ones first')
+    check(got['units'] == {u: [item(v) for v in vs] for u, vs in ON_UNIT.items()} and sorted(ON_UNIT) == ['1', '2', '3', '5', '7'],
+          'and the full courses and the libraries on five units as wholes')
+    check(set(got['strands']) <= set('KAC'), 'no student station and no prize carries a video of this layer')
+    FORMAL = {g: f for _, g, f in got['order']}
+    IN_ORDER = [g for u in got['names'] for uu, g, _ in got['order'] if uu == u]          # as the list shows them: unit by unit
+
+    # the chip and its list
+    chip = pg.evaluate("""(() => { const c = document.getElementById('vchip');
+      return [c.textContent, c.previousElementSibling.id, c.getAttribute('aria-expanded'), getComputedStyle(c).color,
+        [...new Set([...document.querySelectorAll('.badge-link.k-video .core')].map(e => getComputedStyle(e).fill))]]; })()""")
+    check(chip[:3] == ['▶ Videos · 59', 'nchip', 'false'], 'after the chip of the prizes stands the chip of the videos, with their number')
+    check(chip[3] not in taken and chip[3] != nob['fills'][0] and chip[4] == [chip[3]],
+          f'it has a colour that no unit, goal, station or prize uses, {chip[3]}, and the video badge on a goal has the same')
+    pg.click('#vchip')
+    pop = pg.locator('#popVideos')
+    heads = [h.upper() for h in pop.locator('p.vu').all_inner_texts()]
+    rows = pg.evaluate("[...document.querySelectorAll('#popVideos .trow')].map(b => [b.dataset.go, b.querySelector('small').textContent])")
+    check(pop.is_visible() and pg.locator('#vchip').get_attribute('aria-expanded') == 'true'
+          and heads == [f"UNIT {u} · {got['names'][u]}".upper() for u in ('1', '2', '3', '5', '7', '8')],
+          f'the chip opens a list with the six units that have something to watch ({len(heads)})')
+    check([r[0] for r in rows] == IN_ORDER and all(t == f'{FORMAL[g]} · {tally(ON_GOAL[g])}' for g, t in rows) and ['U1.K2', 'Biomolecules & protein structure · 7 simpler · 10 deeper'] in rows,
+          'under each unit stand its goals that have videos, each saying how many are simpler and how many deeper')
+    check('Simpler' in pop.inner_text() and 'Deeper' in pop.inner_text() and 'start there' in pop.inner_text(), 'the list begins by saying what the two levels mean')
+    folds = pop.locator('details.more > summary').all_inner_texts()
+    check(folds == [whole(ON_UNIT[u]) for u in ('1', '2', '3', '5', '7')] == ['For the whole unit: 8 courses and libraries', 'For the whole unit: 1 library',
+          'For the whole unit: 4 courses and libraries', 'For the whole unit: 1 course', 'For the whole unit: 1 course'],
+          'and, folded, what serves the unit as a whole, called by what it is')
+    pop.locator('details.more > summary').first.click()
+    ROWS = """sel => [...document.querySelectorAll(sel)].map(a => ({ u: a.getAttribute('href'), t: a.childNodes[0].textContent, k: a.querySelector('.k').textContent,
+      lv: a.querySelector('b.lv').textContent, cls: a.className, nt: (a.querySelector('.nt') || {}).textContent || '', out: a.target === '_blank' && a.rel === 'noopener',
+      seen: a.checkVisibility() }))"""
+    same = lambda rows, vs: len(rows) == len(vs) and all(
+        r['u'] == v['u'] and r['t'] == v['t'] and r['k'] == f"{LEVEL[v['level']]} · {v['kind']} · {item(v)['m']}" and r['lv'] == LEVEL[v['level']]
+        and f"lv-{v['level']}" in r['cls'].split() and r['nt'] == v.get('note', '') and r['out'] for r, v in zip(rows, vs))
+    urows = pg.evaluate(ROWS, '#popVideos details.more:first-of-type a.lnk')
+    check(same(urows, ON_UNIT['1']) and all(r['seen'] for r in urows) and urows[0]['lv'] == 'Simpler' and urows[-1]['lv'] == 'Deeper' and urows[1]['nt'].startswith('Lectures 2–6'),
+          'unfolded, the eight of unit 1: the simpler library first, each row with its level, its kind, who made it and a line on what it is')
+    pg.screenshot(path=str(SHOTS / 'a11-videos-list.png'))
+    pg.keyboard.press('Escape')
+    check(pop.is_hidden() and pg.locator('#vchip').get_attribute('aria-expanded') == 'false', 'Escape closes the list')
+    pg.click('#vchip')
+    pg.click('#popVideos .trow[data-go="U5.K1"]')
+    pg.wait_for_timeout(700)
+    check(pg.evaluate('__map.S.sel.id') == 'U5.K1' and pop.is_hidden() and pg.locator('#watch').is_visible(), 'a row of the list opens the card of its goal and closes the list')
+
+    # the card of a goal: its videos under "Videos", simpler first, a long tail of deeper ones folded
+    CARD = """() => { const rows = """ + ROWS + """, w = document.getElementById('watch'), d = document.getElementById('wDeep'), un = document.getElementById('wUnit');
+      return { own: rows('#watch > a.lnk, #wDeep a.lnk'), unit: rows('#wUnit a.lnk'), heads: w ? [...w.querySelectorAll(':scope > p.lvh, #wDeep > summary')].map(e => e.textContent) : [],
+        fold: d ? d.open : null, usum: un ? un.querySelector('summary').textContent : '', uopen: un ? un.open : null,
+        h4: [...document.querySelectorAll('#panelBody h4')].map(h => h.textContent) }; }"""
+    pg.evaluate("__map.select('node', 'U1.K2')")
+    c = pg.evaluate(CARD)
+    check(same(c['own'], ON_GOAL['U1.K2']) and [r['lv'] for r in c['own']] == ['Simpler'] * 7 + ['Deeper'] * 10,
+          'The same four moves lists its 17: seven simpler ones, then ten deeper ones')
+    check(c['heads'] == ['Start here: simpler', 'Go deeper: 10 more at a deeper level'] and c['fold'] is False
+          and [r['seen'] for r in c['own']] == [True] * 7 + [False] * 10, 'the simpler ones are in view under "Start here"; the ten deeper ones wait folded under "Go deeper"')
+    check(c['h4'].index('Videos') == c['h4'].index('Materials') + 1 and c['h4'].index('Videos') < c['h4'].index('Builds on'),
+          f"the videos come after the checks and the materials and before the links to other goals ({c['h4']})")
+    pg.click('#wDeep > summary')
+    c = pg.evaluate(CARD)
+    check(c['fold'] is True and all(r['seen'] for r in c['own']), 'a press on "Go deeper" unfolds them')
+    pills = pg.evaluate("""[...document.querySelectorAll('#watch > a.lnk b.lv, #wDeep a.lnk b.lv')].map(b => [b.textContent, getComputedStyle(b).backgroundColor, getComputedStyle(b.closest('a')).backgroundColor])""")
+    look = {w: {(bg, card) for t, bg, card in pills if t == w} for w in ('Simpler', 'Deeper')}
+    check(len(look['Simpler']) == len(look['Deeper']) == 1 and look['Simpler'] != look['Deeper'],
+          'the level is written on every row as a word, Simpler or Deeper, and the two also differ in colour')
+    pg.screenshot(path=str(SHOTS / 'a12-videos-card.png'))
+    bad = []
+    for g, u in got['all']:                                    # every goal of the map, with or without videos
+        pg.evaluate(f"__map.select('node', '{g}')")
+        c = pg.evaluate(CARD)
+        vs, us = ON_GOAL.get(g, []), ON_UNIT.get(u, [])
+        a, d = count(vs, 'start'), count(vs, 'deep')
+        heads = (['Start here: simpler'] if a else []) + ([f'Go deeper: {d} more at a deeper level'] if d > 4 and a else ['Go deeper: a deeper level'] if d else [])
+        if not (same(c['own'], vs) and same(c['unit'], us) and c['heads'] == heads and c['fold'] == (False if d > 4 and a else None)
+                and c['usum'] == (whole(us) if us else '') and c['uopen'] == (False if us else None) and ('Videos' in c['h4']) == bool(vs or us)):
+            bad.append(g)
+    check(not bad and len(got['all']) == 68, f'every one of the 68 goals shows exactly its own videos and, folded, those of its unit; a goal with neither has no "Videos" heading ({bad})')
+    pg.evaluate("__map.select('node', 'U8.K3')")
+    c = pg.evaluate(CARD)
+    check(c['heads'] == ['Go deeper: a deeper level'] and [r['lv'] for r in c['own']] == ['Deeper', 'Deeper'] and all(r['seen'] for r in c['own']) and c['usum'] == '',
+          'a goal with two deeper ones and no simpler one says so and shows them unfolded')
+    pg.evaluate("__map.select('node', 'U1.A3')")
+    c = pg.evaluate(CARD)
+    check(c['own'] == [] and c['heads'] == [] and c['usum'] == 'For the whole unit: 8 courses and libraries' and c['h4'].count('Videos') == 1,
+          'a goal with no video of its own still offers the courses and libraries of its unit')
+
+    # the badge on the map
+    badges = pg.evaluate("""[...document.querySelectorAll('.node')].filter(g => g.querySelector('a.badge-link')).map(g => { const a = g.querySelector('a.badge-link'), n = g.__data__, t = a.querySelectorAll('text');
+      return { id: n.id, cls: a.getAttribute('class'), href: a.getAttribute('href'), shown: t.length > 1 ? +t[1].textContent : 1, links: n.links.map(l => l.u), tip: a.querySelector('title').textContent }; })""")
+    B = {b['id']: b for b in badges}
+    only = sorted(g for g in ON_GOAL if not B[g]['links'])
+    check(only == ['U1.A1', 'U1.A2', 'U1.K1', 'U2.K1', 'U5.K3', 'U7.A3', 'U7.K3', 'U8.C1', 'U8.K3']
+          and all('k-video' in B[g]['cls'] and B[g]['href'] == ON_GOAL[g][0]['u'] and B[g]['tip'].startswith('Watch: ' + ON_GOAL[g][0]['t']) for g in only),
+          'nine goals that had nothing to open now have a video badge; it opens their first video, a simpler one where there is one')
+    check(all('k-video' not in B[g]['cls'] and B[g]['href'] == B[g]['links'][0] for g in ON_GOAL if B[g]['links']) and sum('k-video' in b['cls'] for b in badges) == 9,
+          'a goal that already had a trainer, slides or a reading keeps its own badge')
+    check(all(B[g]['shown'] == len(B[g]['links']) + len(vs) for g, vs in ON_GOAL.items()) and B['U1.K2']['shown'] == 21,
+          'the small number on a badge counts the videos together with the other materials (21 on The same four moves)')
+
+    # a student station: its text stays the student's; under it stand the videos of the unit it was placed in
+    STW = """(() => { const w = document.getElementById('stWatch'); return w ? { text: w.innerText, rows: [...w.querySelectorAll('.trow')].map(b => b.dataset.go),
+      fold: [...w.querySelectorAll('summary')].map(s => s.textContent), last: w === document.getElementById('panelBody').lastElementChild, h4: w.querySelector('h4').textContent } : null; })()"""
+    pg.evaluate("__map.select('node', 'U1.S2')")
+    st = pg.evaluate(STW)
+    check(st and st['h4'] == 'Videos in this unit' and st['rows'] == [g for g in IN_ORDER if g.startswith('U1.')] and st['fold'] == ['For the whole unit: 8 courses and libraries'] and st['last'],
+          'the station in unit 1 ends with "Videos in this unit": the five goals of the unit that have videos, and the unit’s courses, folded')
+    check("not part of the student's sheet" in st['text'] and 'What the map offers to watch for unit 1, Biomolecules & enzymes' in st['text']
+          and 'nothing has been corrected' in pg.evaluate(PANEL),
+          'said to be the map’s offer and no part of the sheet, which is still shown as it was handed in')
+    pg.click('#stWatch .trow[data-go="U1.K3"]')
+    pg.wait_for_timeout(700)
+    check(pg.evaluate('__map.S.sel.id') == 'U1.K3' and pg.locator('#watch').is_visible(), 'a row there opens the goal with its videos')
+    st = {}
+    for sid in ('U8.S3', 'U3.S4', 'U3.S5', 'U6.S1'):
+        pg.evaluate(f"__map.select('node', '{sid}')")
+        st[sid] = pg.evaluate(STW)
+    check(st['U8.S3']['rows'] == ['U8.K3', 'U8.C1'] and st['U8.S3']['fold'] == [] and st['U3.S4']['rows'] == st['U3.S5']['rows'] == ['U3.K1', 'U3.K2', 'U3.K3']
+          and st['U3.S4']['fold'] == ['For the whole unit: 4 courses and libraries'] and st['U6.S1'] is None,
+          'the other stations likewise, each by its own unit; the station in unit 6, which has no videos, shows no such section')
+    pg.evaluate("__map.select('node', 'U8.N1911')")
+    check(pg.locator('#watch').count() == 0 and pg.locator('#stWatch').count() == 0, 'a prize keeps its own "Watch and read" and gets nothing from this layer')
+    pg.evaluate("__map.select(null)")
+    pg.click('#btnHelp')
+    key = pg.locator('#vidKey')
+    check(key.is_visible() and all(w in key.inner_text() for w in ('Simpler', 'Deeper', 'Videos')), 'the "?" explains the video badge and the two levels')
+    pg.keyboard.press('Escape')
+
+    # on a phone: the chip is in the row of chips, the list fits the canvas, the card keeps the level words
+    ph = open_page(br, w=390, h=844, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ph.evaluate("document.getElementById('vchip').scrollIntoView({ inline: 'end' })")
+    ph.tap('#vchip')
+    ph.wait_for_timeout(300)
+    fit = ph.evaluate("""(() => { const p = document.getElementById('popVideos').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect();
+      return [p.left >= s.left && p.right <= s.right && p.top >= s.top && p.bottom <= s.bottom + 1, document.documentElement.scrollWidth - document.documentElement.clientWidth]; })()""")
+    check(ph.locator('#popVideos').is_visible() and fit[0] and fit[1] <= 0, 'on a phone the chip opens the list inside the canvas, with no sideways scroll')
+    ph.tap('#popVideos .trow[data-go="U7.K3"]')
+    ph.wait_for_timeout(800)
+    ph.evaluate("document.getElementById('watch').scrollIntoView({ block: 'start' })")
+    c = ph.evaluate(CARD)
+    check(ph.evaluate('__map.S.sel.id') == 'U7.K3' and same(c['own'], ON_GOAL['U7.K3']) and c['heads'] == ['Start here: simpler', 'Go deeper: a deeper level']
+          and all(r['seen'] for r in c['own']) and c['usum'] == 'For the whole unit: 1 course',
+          'and a tap on a goal opens its card: two simpler, two deeper, each with its level in words, and the course for the unit')
+    ph.screenshot(path=str(SHOTS / 'a13-videos-phone.png'))
+    check(ph.errors == [], f'no console errors on the phone ({ph.errors})')
+    ph.close()
+
     # search
     pg.fill('#q', 'osmo')
     pg.wait_for_timeout(250)
@@ -414,8 +594,23 @@ with sync_playwright() as p:
     check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U8.N1911', 'U8.N1935'], 'the name of a laureate finds the prizes: Marie Curie in 1911, Irène Joliot-Curie in 1935')
     pg.fill('#q', 'nobel')
     pg.wait_for_timeout(200)
-    check(pg.locator('#qres .qr').count() == 8 and '110 more are lit on the map' in pg.locator('#qres').inner_text() and pg.locator('.node.nobel.lit').count() == 118,
-          '"nobel" lights all 118 prizes and lists the first eight')
+    top8 = pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")
+    check(len(top8) == 8 and all('.N' in g for g in top8) and '112 more are lit on the map' in pg.locator('#qres').inner_text() and pg.locator('.node.nobel.lit').count() == 118,
+          '"nobel" lights all 118 prizes and lists eight of them first')
+    check(sorted(pg.evaluate("[...__map.S.hits].filter(id => !id.includes('.N'))")) == ['U3.K3', 'U8.C1'],
+          'and with them the two goals that carry a video made by the Nobel Prize itself')
+    VIA = "[...document.querySelectorAll('#qres .qr')].map(b => [b.dataset.go, (b.querySelector('.via') || {}).textContent || ''])"
+    pg.fill('#q', 'amoeba')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate(VIA) == [['U1.K1', '▶ Properties of Water'], ['U1.K2', '▶ Biomolecules (Updated 2023)'], ['U1.K3', '▶ Enzymes (Updated)'], ['U1.A1', '▶ Enzymes (Updated)'], ['U2.K2', '▶ Inside the Cell Membrane']]
+          and pg.evaluate('__map.S.hits.size') == 5, 'who made a video finds the goals that carry it, and each row names the video')
+    pg.fill('#q', 'alphafold')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate(VIA) == [['U1.K2', '▶ AlphaFold: The making of a scientific breakthrough']], 'a word of a video’s title finds its goal')
+    pg.fill('#q', 'glycolysis')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate(VIA) == [['U5.K1', ''], ['U5.N1907', ''], ['U5.N1929', ''], ['U5.K3', '▶ Glycolysis']],
+          'a goal found by its own words comes first and names no video; one found only through a video comes after')
     pg.fill('#q', 'zzzz')
     pg.wait_for_timeout(200)
     check('No goal matches' in pg.locator('#qres').inner_text(), 'nothing found is said in words')

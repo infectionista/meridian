@@ -31,6 +31,7 @@
   --orange-deep: #D95B12;
   --amber:       #7A5B00;
   --nobel:       #14151C;
+  --video:       #D92D20;
   --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
 }
@@ -66,6 +67,7 @@ h1 .hi { color: var(--violet); }
 }
 .qr:hover, .qr.on { background: var(--violet-soft); }
 .qr small { display: block; font-weight: 500; color: var(--fg-dim); font-size: 11.5px; }
+.qr small.via { color: #B42318; }
 .qnone { padding: 9px 11px; font-size: 12.5px; color: var(--fg-dim); }
 .tools { display: flex; gap: 7px; align-items: center; margin-left: auto; flex-wrap: wrap; }
 .ghost {
@@ -92,7 +94,12 @@ h1 .hi { color: var(--violet); }
   background: var(--nobel); color: #fff; cursor: pointer; white-space: nowrap; transition: opacity .12s;
 }
 .nchip.off { background: var(--panel); color: var(--nobel); opacity: .55; }
-.nchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.nchip:focus-visible, .vchip:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.vchip {
+  font: 600 11.5px/1 var(--ui); border-radius: 999px; padding: 6px 10px; border: 1.5px solid var(--video);
+  background: var(--panel); color: var(--video); cursor: pointer; white-space: nowrap;
+}
+.vchip:hover, .vchip[aria-expanded="true"] { background: var(--video); color: #fff; }
 .uchip.here::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- canvas ---------- */
@@ -172,6 +179,9 @@ h1 .hi { color: var(--violet); }
 .badge-link.k-assignment .core { fill: var(--orange-deep); }
 .badge-link.k-assignment .halo { stroke: var(--orange-deep); }
 .badge-link.k-assignment:hover .core { fill: #b34a0e; }
+.badge-link.k-video .core { fill: var(--video); }
+.badge-link.k-video .halo { stroke: var(--video); animation: none; opacity: .3; }      /* a quiet badge: a goal that has only videos */
+.badge-link.k-video:hover .core { fill: #B42318; }
 .badge-link .halo { fill: none; stroke: var(--violet); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: haloPulse 2.2s ease-out infinite; }
 @keyframes haloPulse { 0% { transform: scale(.7); opacity: .55; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
 
@@ -275,6 +285,19 @@ h1 .hi { color: var(--violet); }
 .lnk.vid { color: #fff; background: var(--nobel); border-color: var(--nobel); }
 .lnk.vid:hover { background: #2B2E3B; }
 .lnk.vid .k { color: #C9CBD6; }
+/* videos of a goal: mint for the simpler ones, deep violet for the deeper level */
+.lnk.lv-start { color: #075E50; background: #EEFBF6; border-color: var(--mint-deep); }
+.lnk.lv-start:hover { background: #DBF6EC; }
+.lnk.lv-deep { color: #3A1D8F; background: #FFFFFF; border-color: #3A1D8F; }
+.lnk.lv-deep:hover { background: #F4F0FF; }
+.lnk .k b.lv { font-weight: 800; color: #fff; border-radius: 4px; padding: 1px 5px; }
+.lnk.lv-start .k b.lv { background: var(--mint-deep); }
+.lnk.lv-deep .k b.lv { background: #3A1D8F; }
+.lnk .nt { display: block; font: 500 11.5px/1.4 var(--ui); color: var(--fg-dim); margin-top: 4px; }
+#panel p.lvh, details.more > summary { font: 700 12px/1.3 var(--ui); color: var(--fg); margin: 10px 0 4px; }
+details.more > summary { cursor: pointer; }
+details.more > summary:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 4px; }
+.pop p.vu { margin: 12px 0 6px; }
 .lnk .k { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); display: block; margin-top: 2px; }
 
 /* how a goal is shown */
@@ -386,6 +409,7 @@ h1 .hi { color: var(--violet); }
   </div>
 
   <div class="pop" id="popTrails" hidden></div>
+  <div class="pop" id="popVideos" hidden></div>
   <div class="pop" id="popHelp" hidden>
     <h4>How to read this map</h4>
     <p>Every learning goal of the course is one mark on the map. Its colour is its unit, its shape is its kind:</p>
@@ -409,6 +433,9 @@ h1 .hi { color: var(--violet); }
     </div>
     <div class="keyrow" id="stuKey" hidden>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#FFFBEA" stroke="#B8860B" stroke-width="2" stroke-dasharray="3 2.5"/></svg>✏️ Student station: a student's own work, text unedited</span>
+    </div>
+    <div class="keyrow" id="vidKey" hidden>
+      <span><svg width="20" height="20"><circle cx="10" cy="10" r="8" fill="#D92D20" stroke="#fff" stroke-width="1.5"/><text x="10" y="13.6" text-anchor="middle" font-size="9" fill="#fff">▶</text></svg>Videos sit in the card of a goal, each marked with its level: <b>Simpler</b> is for a first look and needs no background, so start there; <b>Deeper</b> is a university lecture, a long film or a full course. Simpler ones come first. The chip <b>Videos</b> lists where they are, unit by unit.</span>
     </div>
     <div class="keyrow" id="nobKey" hidden>
       <span><svg width="38" height="18"><rect x="1" y="1" width="36" height="16" rx="8" fill="#14151C"/><text x="19" y="12.2" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#fff">1993</text></svg>Nobel Prize in Chemistry, the same colour in every unit: the idea in one line, a short video and the laureates’ own lectures. Each stands on a shelf beside the unit where it changed the most, in order of years. The chip <b>Nobel Prizes</b> hides or shows them.</span>

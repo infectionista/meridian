@@ -125,6 +125,9 @@ with sync_playwright() as p:
     pg = open_page(br)
     check(pg.evaluate('DATA.nodes.length') == 66 and pg.locator('.node').count() == 66, '66 marks on the map: 60 goals and 6 student stations')
     check(pg.locator('#counts').text_content() == '60 goals · 75 links · 6 student stations', 'the count line keeps the curriculum numbers')
+    check(pg.evaluate("DATA.nodes.every(n => !n.watch) && Object.values(DATA.units).every(u => !u.watch)") and pg.locator('#vchip').count() == 0
+          and pg.locator('#popVideos .trow').count() == 0 and pg.locator('#vidKey').is_hidden() and pg.locator('.badge-link.k-video').count() == 0,
+          'the videos of the 15-18 map are not here: no chip, no list, no video badge, no line about levels behind the "?"')
     check(pg.locator('.node .shape.student').count() == 6, 'six dashed student shapes are drawn')
     check(pg.evaluate("document.getElementById('q').placeholder") == 'Find a goal: osmosis, U3.K1, malaria…', 'the search field gives this map’s own examples')
     check(pg.locator('#sibling').is_hidden(), 'no link to another map in the toolbar, as before')
