@@ -592,10 +592,8 @@ function watchHtml(n) {
   const start = mine.filter(w => w.lv === 'start'), deep = mine.filter(w => w.lv === 'deep');
   let h = `<div class="rsec" id="watch"><h4>Videos</h4>`;
   if (start.length) h += `<p class="lvh">Start here: simpler</p>${start.map(watchRow).join('')}`;
-  /* a long list of deeper ones stays folded until it is asked for */
-  if (deep.length) h += deep.length > 4 && start.length
-    ? `<details class="more" id="wDeep"><summary>Go deeper: ${deep.length} more at a deeper level</summary>${deep.map(watchRow).join('')}</details>`
-    : `<p class="lvh">Go deeper: a deeper level</p>${deep.map(watchRow).join('')}`;
+  /* no folding: the build keeps the list of one goal short (MAX_WATCH in build.py) */
+  if (deep.length) h += `<p class="lvh">Go deeper: a deeper level</p>${deep.map(watchRow).join('')}`;
   /* what serves the unit as a whole stands in the card of each of its goals, folded */
   if (unit.length) h += `<details class="more" id="wUnit"><summary>${wholeLabel(unit)}</summary>${unit.map(watchRow).join('')}</details>`;
   return h + `</div>`;
@@ -781,7 +779,8 @@ function renderTrailBar() {
   const t = trailById(S.trail.id), i = S.trail.i, n = t.steps.length;
   bar.hidden = false;
   $('tbName').textContent = t.name;
-  $('tbDesc').textContent = t.desc;
+  /* a trail may carry a line for each stop, as the tour of the map does: at a stop it takes the place of the trail's story */
+  $('tbDesc').textContent = (i >= 0 && t.notes && t.notes[i]) || t.desc;
   $('tbPos').textContent = i < 0 ? `${n} stops` : `Stop ${i + 1} of ${n} · ${nodeById.get(t.steps[i]).label}`;
   $('tbPrev').disabled = i < 0;
   $('tbNext').disabled = i >= n - 1;
@@ -836,6 +835,8 @@ $('popTrails').innerHTML = '<h4>Trails</h4><p>One story across the map, stop by 
 $('popTrails').addEventListener('click', ev => { const b = ev.target.closest('[data-trail]'); if (b) startTrail(b.dataset.trail); });
 $('btnTrails').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popTrails'); });
 $('btnHelp').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popHelp'); });
+/* a map that has a tour of itself offers it at the top of the "?" box */
+if (trailById('tour')) { $('tourGo').hidden = false; $('tourGo').addEventListener('click', () => startTrail('tour')); }
 $('btnMe').addEventListener('click', ev => { ev.stopPropagation(); renderMe(); togglePop('popMe'); });
 /* The Videos chip, after the units and the prizes: the legend of the video badge and the index of what there is to watch,
    unit by unit and goal by goal, with the number of simpler and of deeper ones. A row opens the goal's card. */

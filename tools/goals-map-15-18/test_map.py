@@ -461,7 +461,7 @@ with sync_playwright() as p:
     check(pop.is_visible() and pg.locator('#vchip').get_attribute('aria-expanded') == 'true'
           and heads == [f"UNIT {u} · {got['names'][u]}".upper() for u in ('1', '2', '3', '5', '7', '8')],
           f'the chip opens a list with the six units that have something to watch ({len(heads)})')
-    check([r[0] for r in rows] == IN_ORDER and all(t == f'{FORMAL[g]} · {tally(ON_GOAL[g])}' for g, t in rows) and ['U1.K2', 'Biomolecules & protein structure · 7 simpler · 10 deeper'] in rows,
+    check([r[0] for r in rows] == IN_ORDER and all(t == f'{FORMAL[g]} · {tally(ON_GOAL[g])}' for g, t in rows) and ['U1.K2', 'Biomolecules & protein structure · 3 simpler · 4 deeper'] in rows,
           'under each unit stand its goals that have videos, each saying how many are simpler and how many deeper')
     check('Simpler' in pop.inner_text() and 'Deeper' in pop.inner_text() and 'start there' in pop.inner_text(), 'the list begins by saying what the two levels mean')
     folds = pop.locator('details.more > summary').all_inner_texts()
@@ -493,15 +493,14 @@ with sync_playwright() as p:
         h4: [...document.querySelectorAll('#panelBody h4')].map(h => h.textContent) }; }"""
     pg.evaluate("__map.select('node', 'U1.K2')")
     c = pg.evaluate(CARD)
-    check(same(c['own'], ON_GOAL['U1.K2']) and [r['lv'] for r in c['own']] == ['Simpler'] * 7 + ['Deeper'] * 10,
-          'The same four moves lists its 17: seven simpler ones, then ten deeper ones')
-    check(c['heads'] == ['Start here: simpler', 'Go deeper: 10 more at a deeper level'] and c['fold'] is False
-          and [r['seen'] for r in c['own']] == [True] * 7 + [False] * 10, 'the simpler ones are in view under "Start here"; the ten deeper ones wait folded under "Go deeper"')
+    check(same(c['own'], ON_GOAL['U1.K2']) and [r['lv'] for r in c['own']] == ['Simpler'] * 3 + ['Deeper'] * 4,
+          'The same four moves lists seven: three simpler ones, then four deeper ones (it had seventeen until 29 Dec 2026, which was too many)')
+    check({g: len(ON_GOAL[g]) for g in ('U1.A2', 'U2.K2', 'U8.K3', 'U8.C1')} == {'U1.A2': 3, 'U2.K2': 5, 'U8.K3': 3, 'U8.C1': 5} and max(len(vs) for vs in ON_GOAL.values()) == 7,
+          'the other ten stand on the goals next to it, and no goal carries more than seven')
+    check(c['heads'] == ['Start here: simpler', 'Go deeper: a deeper level'] and c['fold'] is None and all(r['seen'] for r in c['own']),
+          'the simpler ones stand under "Start here", the deeper ones under "Go deeper", and nothing is folded away')
     check(c['h4'].index('Videos') == c['h4'].index('Materials') + 1 and c['h4'].index('Videos') < c['h4'].index('Builds on'),
           f"the videos come after the checks and the materials and before the links to other goals ({c['h4']})")
-    pg.click('#wDeep > summary')
-    c = pg.evaluate(CARD)
-    check(c['fold'] is True and all(r['seen'] for r in c['own']), 'a press on "Go deeper" unfolds them')
     pills = pg.evaluate("""[...document.querySelectorAll('#watch > a.lnk b.lv, #wDeep a.lnk b.lv')].map(b => [b.textContent, getComputedStyle(b).backgroundColor, getComputedStyle(b.closest('a')).backgroundColor])""")
     look = {w: {(bg, card) for t, bg, card in pills if t == w} for w in ('Simpler', 'Deeper')}
     check(len(look['Simpler']) == len(look['Deeper']) == 1 and look['Simpler'] != look['Deeper'],
@@ -513,15 +512,15 @@ with sync_playwright() as p:
         c = pg.evaluate(CARD)
         vs, us = ON_GOAL.get(g, []), ON_UNIT.get(u, [])
         a, d = count(vs, 'start'), count(vs, 'deep')
-        heads = (['Start here: simpler'] if a else []) + ([f'Go deeper: {d} more at a deeper level'] if d > 4 and a else ['Go deeper: a deeper level'] if d else [])
-        if not (same(c['own'], vs) and same(c['unit'], us) and c['heads'] == heads and c['fold'] == (False if d > 4 and a else None)
+        heads = (['Start here: simpler'] if a else []) + (['Go deeper: a deeper level'] if d else [])
+        if not (same(c['own'], vs) and same(c['unit'], us) and c['heads'] == heads and c['fold'] is None
                 and c['usum'] == (whole(us) if us else '') and c['uopen'] == (False if us else None) and ('Videos' in c['h4']) == bool(vs or us)):
             bad.append(g)
     check(not bad and len(got['all']) == 68, f'every one of the 68 goals shows exactly its own videos and, folded, those of its unit; a goal with neither has no "Videos" heading ({bad})')
     pg.evaluate("__map.select('node', 'U8.K3')")
     c = pg.evaluate(CARD)
-    check(c['heads'] == ['Go deeper: a deeper level'] and [r['lv'] for r in c['own']] == ['Deeper', 'Deeper'] and all(r['seen'] for r in c['own']) and c['usum'] == '',
-          'a goal with two deeper ones and no simpler one says so and shows them unfolded')
+    check(c['heads'] == ['Go deeper: a deeper level'] and [r['lv'] for r in c['own']] == ['Deeper'] * 3 and all(r['seen'] for r in c['own']) and c['usum'] == '',
+          'a goal with three deeper ones and no simpler one says so')
     pg.evaluate("__map.select('node', 'U1.A3')")
     c = pg.evaluate(CARD)
     check(c['own'] == [] and c['heads'] == [] and c['usum'] == 'For the whole unit: 8 courses and libraries' and c['h4'].count('Videos') == 1,
@@ -537,8 +536,8 @@ with sync_playwright() as p:
           'nine goals that had nothing to open now have a video badge; it opens their first video, a simpler one where there is one')
     check(all('k-video' not in B[g]['cls'] and B[g]['href'] == B[g]['links'][0] for g in ON_GOAL if B[g]['links']) and sum('k-video' in b['cls'] for b in badges) == 9,
           'a goal that already had a trainer, slides or a reading keeps its own badge')
-    check(all(B[g]['shown'] == len(B[g]['links']) + len(vs) for g, vs in ON_GOAL.items()) and B['U1.K2']['shown'] == 21,
-          'the small number on a badge counts the videos together with the other materials (21 on The same four moves)')
+    check(all(B[g]['shown'] == len(B[g]['links']) + len(vs) for g, vs in ON_GOAL.items()) and B['U1.K2']['shown'] == 11,
+          'the small number on a badge counts the videos together with the other materials (11 on The same four moves)')
 
     # a student station: its text stays the student's; under it stand the videos of the unit it was placed in
     STW = """(() => { const w = document.getElementById('stWatch'); return w ? { text: w.innerText, rows: [...w.querySelectorAll('.trow')].map(b => b.dataset.go),
@@ -626,7 +625,7 @@ with sync_playwright() as p:
           and pg.evaluate('__map.S.hits.size') == 5, 'who made a video finds the goals that carry it, and each row names the video')
     pg.fill('#q', 'alphafold')
     pg.wait_for_timeout(200)
-    check(pg.evaluate(VIA) == [['U1.K2', '▶ AlphaFold: The making of a scientific breakthrough']], 'a word of a video’s title finds its goal')
+    check(pg.evaluate(VIA) == [['U8.C1', '▶ AlphaFold: The making of a scientific breakthrough']], 'a word of a video’s title finds its goal')
     pg.fill('#q', 'glycolysis')
     pg.wait_for_timeout(200)
     check(pg.evaluate(VIA) == [['U5.K1', ''], ['U5.N1907', ''], ['U5.N1929', ''], ['U5.K3', '▶ Glycolysis']],
@@ -639,7 +638,9 @@ with sync_playwright() as p:
 
     # trails: a walk
     pg.click('#btnTrails')
-    check(pg.locator('#popTrails .trow').count() == 7 and 'One letter, one parasite, one equation' in pg.locator('#popTrails').inner_text(), 'the Trails list names all seven, each with its story line')
+    check(pg.locator('#popTrails .trow').count() == 8 and 'One letter, one parasite, one equation' in pg.locator('#popTrails').inner_text(), 'the Trails list names all eight, each with its story line')
+    check(pg.locator('#popTrails .trow').first.get_attribute('data-trail') == 'tour' and 'How to use this map' in pg.locator('#popTrails .trow').first.inner_text(),
+          'the first of them is the tour of the map itself')
     pg.click('#popTrails [data-trail="sickle"]')
     pg.wait_for_timeout(800)
     tb = pg.locator('#trailbar')
@@ -677,6 +678,33 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelectorAll('.classlayer *').length") == 0 and pg.locator('#zNow').is_hidden()
           and pg.evaluate("document.querySelectorAll('.node.cl-covered, .node.cl-now').length") == 0 and pg.evaluate("localStorage.getItem('meridian-class-15-18')") is None,
           'the script in the sheet today has no class view: no class layer is drawn and no Now button is shown')
+    # the tour of the map: a trail that has a line of its own for every stop
+    tour = pg.evaluate("DATA.trails.find(t => t.id === 'tour')")
+    pg.click('#btnHelp')
+    check(pg.locator('#tourGo').is_visible() and 'tour' in pg.locator('#tourGo').inner_text(), 'the "?" box begins with an offer of the tour')
+    pg.click('#tourGo')
+    pg.wait_for_timeout(800)
+    check(pg.evaluate('__map.S.trail && __map.S.trail.id') == 'tour' and pg.locator('#popHelp').is_hidden() and pg.locator('#tbDesc').text_content() == tour['desc']
+          and pg.locator('#tbPos').text_content() == '6 stops', 'a press starts it: the bar names the tour and says what it will show')
+    said = []
+    for _ in tour['steps']:
+        pg.click('#tbNext')
+        pg.wait_for_timeout(700)
+        said.append([pg.evaluate('__map.S.sel.id'), pg.locator('#tbDesc').text_content()])
+    check(said == [[s, n] for s, n in zip(tour['steps'], tour['notes'])] and len(set(tour['notes'])) == len(tour['steps']) == 6 and pg.locator('#tbNext').is_disabled(),
+          'at each of the six stops the card of the stop opens and the bar says that stop’s own line')
+    kinds = pg.evaluate("ids => ids.map(id => { const n = DATA.nodes.find(n => n.id === id); return [n.strand, n.links.map(l => l.k).join(), (n.watch || []).length, DATA.edges.filter(e => e.t === id && e.type !== 'nobel').length, DATA.edges.filter(e => e.s === id && e.type !== 'nobel').length]; })", tour['steps'])
+    check([k[0] for k in kinds] == ['K', 'K', 'K', 'A', 'C', 'S'] and 'trainer' in kinds[1][1] and kinds[2][1] == '' and kinds[2][2] > 0 and kinds[3][3] > 0 and kinds[3][4] > 0
+          and {pg.evaluate("id => DATA.nodes.find(n => n.id === id).unit", s) for s in tour['steps']} == {1},
+          'and the stops are what their lines say: a circle, a mark with a trainer badge, one with a video badge alone, a square with a goal before and after it, a diamond, a student station, all in unit 1')
+    pg.evaluate('__map.endTrail()')
+    pg.evaluate("__map.startTrail('sickle')")
+    pg.wait_for_timeout(700)
+    pg.click('#tbNext')
+    pg.wait_for_timeout(700)
+    check(pg.locator('#tbDesc').text_content() == pg.evaluate("DATA.trails.find(t => t.id === 'sickle').desc"), 'a trail without such lines keeps its story on the bar at every stop')
+    pg.evaluate('__map.endTrail()')
+    pg.evaluate("__map.select(null)")
     check(not pg.errors, f'no console errors ({pg.errors[:2]})')
     pg.close()
 

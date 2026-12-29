@@ -132,6 +132,20 @@ EMOJI = {
 }
 
 TRAILS = [
+ # The tour of the map itself: not a story of the course but a walk through one unit that says, stop by stop,
+ # what the signs mean and where things are. 'notes' holds one line per stop; the trail bar shows it at that stop
+ # in place of the story. The stops are chosen for what they show: a circle, a trainer badge, a video badge,
+ # a square with a goal before and after it, a diamond, a student station.
+ {'id':'tour','name':'🧭 How to use this map','desc':'A two-minute tour of one unit: what a mark is, how you show a goal, where the videos are',
+  'steps':['U1.K2','U1.K3','U1.K1','U1.A1','U1.C1','U1.S2'],
+  'notes':[
+   'Every mark is one goal of the course. Its card says what you will be able to do: “I can…”. A circle is a Knowledge goal.',
+   '“How to show it” lists the ways to prove a goal. A badge opens what is attached to it: ⚡ is a trainer to work through.',
+   'A red ▶ means videos. In the card, start with one marked Simpler; go on to Deeper when you want more.',
+   'A square is an Application goal: something you do. “Builds on” and “Leads to” take you to the goals around it.',
+   'A diamond is a Creation goal: something you make yourself. A unit runs from knowing to doing to making.',
+   'A dashed circle is a student’s own work, shown as it was handed in. That is the tour: press × and explore.',
+  ]},
  {'id':'molecule','name':'🧱 The Molecule Trail','desc':'Chemistry becomes biology: from atoms to the four families of life',
   'steps':['U8.K1','U8.K2','U8.K3','U1.K1','U1.K2','U8.C1']},
  {'id':'code','name':'🧬 The Code Trail','desc':'From a strand of DNA to a courtroom gel',
@@ -548,6 +562,10 @@ for v in VIDEOS:
         assert u in UNITS, f"{v['t']}: there is no unit {u}"
         watch_unit.setdefault(u, []).append(item)
 by_level = lambda items: sorted(items, key=lambda w: WATCH_LEVELS.index(w['lv']))      # simpler first; the order of the file within a level
+# Oksana, 29 Dec 2026: seventeen on one goal was too many. A longer list is split between the goals it serves.
+MAX_WATCH = 8
+for g, items in watch_goal.items():
+    assert len(items) <= MAX_WATCH, f'{g}: {len(items)} videos on one goal; keep it to {MAX_WATCH} and move the rest to the goals next to it'
 for n in nodes:
     if n['id'] in watch_goal:
         n['watch'] = by_level(watch_goal[n['id']])
@@ -600,6 +618,7 @@ assert units_used == set(UNITS), 'unit mismatch: ' + str(units_used ^ set(UNITS)
 for t in TRAILS:
     for s in t['steps']:
         assert s in ids, f"trail {t['id']}: unknown step {s}"
+    assert 'notes' not in t or len(t['notes']) == len(t['steps']), f"trail {t['id']}: one note for each stop"
 print('trails:', len(TRAILS))
 
 # every station on this map is a station of an Invention Trail or a sheet of answered questions;
