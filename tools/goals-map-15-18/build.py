@@ -57,6 +57,7 @@ STATION_ANCHOR = {
 # the sentence that says why is the builder's, and stands here.
 ANSWERS_WHY = {
     'wolves': 'The station rests on who eats whom in an ecosystem, and on what people did to it.',
+    'hiv': 'The station rests on a virus that lives in the cells of the body’s own defence.',
 }
 
 wb = openpyxl.load_workbook(HERE / 'Learning_goals_15-18_classroom.xlsx', data_only=True)

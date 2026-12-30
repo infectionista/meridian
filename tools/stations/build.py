@@ -59,6 +59,7 @@ STATION_SRC = {
     'U6.S6': 's6_rabbits.js',
     'crispr': 't1_crispr.js',
     'wolves': 'a1_wolves.js',
+    'hiv': 'a2_hiv.js',
 }
 
 # How each author separated the things the player does. These only split the
@@ -160,8 +161,11 @@ def public_answers(an):
     Each answer is one line of the instruction (`lines`), so a stage is built
     from each, in the order of the questions.
     """
-    qa = [{k: x[k] for k in ('n', 'q', 'a')} for x in an['qa']]
+    # `blocks` is there when the sheet came with formatting: the paragraphs of the answer, each with its kind
+    qa = [{k: x[k] for k in ('n', 'q', 'a', 'blocks') if k in x} for x in an['qa']]
     assert [x['n'] for x in qa] == list(range(1, len(qa) + 1)), f"{an['id']}: the questions are not numbered 1..n"
+    for x in qa:
+        assert 'blocks' not in x or '\n\n'.join(b['t'] for b in x['blocks']) == x['a'], f"{an['id']}: answer {x['n']} and its paragraphs differ"
     return {
         'id': an['id'],
         'kind': 'answers',
@@ -299,8 +303,7 @@ CHROME = {
         'otherslabel': 'The other trails',
     },
     'answers': {
-        'unit': 'Evolution &amp; ecology',
-        'chip': 'U6 &middot; evolution &amp; ecology',
+        # the unit and the chip are those of the sheet's own station on the map: see answers_chrome()
         'lede': ('A student in the class was given a set of questions to explore and wrote down the answers. '
                  'This trainer was built from those answers <b>exactly as written</b>, as if they were the '
                  'instruction for a trainer: nothing was corrected and nothing was added without saying so. '
@@ -308,12 +311,28 @@ CHROME = {
                  'put to you on an <b>amber card</b>. The first stage says how many there are and what kind. '
                  'Changing a line and defending a line count the same.'),
         'loghead': 'The questions about your sheet',
-        'footlinks': ('Part of the Meridian map: '
-                      f'<a href="{SITE}goals-map-15-18.html">Science Map 15&ndash;18</a> &middot; '
-                      f'<a href="{SITE}tracethetrait.html">Trace the Trait</a>'),
         'otherslabel': 'Other student work on this map',
     },
 }
+
+# The trainers of the site that a sheet of answers leads on to, named in the foot of its page.
+ANSWERS_NEXT = {
+    'wolves': [('tracethetrait.html', 'Trace the Trait')],
+    'hiv': [('changetheshape.html', 'Change the Shape'), ('copycode.html', 'Copy the Code')],
+}
+
+
+def answers_chrome(an):
+    """The header and the foot of a page built from a sheet of answers: its unit is the one its station stands in."""
+    unit = int(an['node'][1:an['node'].index('.')])
+    module = MAP_MODULES[unit - 1]
+    low = module[0].lower() + module[1:]
+    return dict(CHROME['answers'],
+                unit=esc(module),
+                chip=f'U{unit} &middot; {esc(low)}',
+                footlinks=('Part of the Meridian map: '
+                           f'<a href="{SITE}goals-map-15-18.html">Science Map 15&ndash;18</a>'
+                           + ''.join(f' &middot; <a href="{SITE}{page}">{esc(name)}</a>' for page, name in ANSWERS_NEXT[an['id']])))
 
 # Which sheets a page names in its foot as "the others". A trail names the other trails, a station
 # the other stations; a sheet of answers names all the student work of its map, trails included.
@@ -339,6 +358,7 @@ def build():
             f'<a href="{SITE}{o["trainer"]}.html">{esc(title_of(o))}</a>'
             for k, o, _ in jobs if k in OTHERS_OF[kind] and o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
         sheet = to_sheet(raw)
+        chrome = answers_chrome(raw) if kind == 'answers' else CHROME[kind]
         revised = sheet['version'] > 1
         badge = f"version {sheet['version']}, built exactly as written" if revised else 'built exactly as written'
         revnote = ('\n    <p class="lede rev">This is the <b>second version</b>. The author played the first one and answered every '
@@ -349,12 +369,12 @@ def build():
                 .replace('__REVNOTE__', revnote)
                 .replace('__STYLE__', BASE_STYLE + EXTRA_STYLE)
                 .replace('__TITLE__', esc(title_of(raw)))
-                .replace('__UNIT__', CHROME[kind]['unit'])
-                .replace('__CHIP__', CHROME[kind]['chip'])
-                .replace('__LEDE__', CHROME[kind]['lede'])
-                .replace('__FOOTLINKS__', CHROME[kind]['footlinks'])
-                .replace('__OTHERSLABEL__', CHROME[kind]['otherslabel'])
-                .replace('__LOGHEAD__', CHROME[kind]['loghead'])
+                .replace('__UNIT__', chrome['unit'])
+                .replace('__CHIP__', chrome['chip'])
+                .replace('__LEDE__', chrome['lede'])
+                .replace('__FOOTLINKS__', chrome['footlinks'])
+                .replace('__OTHERSLABEL__', chrome['otherslabel'])
+                .replace('__LOGHEAD__', chrome['loghead'])
                 .replace('__SITE__', SITE)
                 .replace('__OTHERS__', others or 'none yet')
                 .replace('__ID__', js(sid))

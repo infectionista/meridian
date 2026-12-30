@@ -302,6 +302,41 @@ function trailSheet() {
   ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
+/* An answer that came with formatting (x.blocks: its paragraphs, each with its kind and with the places
+   where bold, italic and links stood) is shown as its author laid it out. The words are the sheet's;
+   a link is marked and its address shown on hover, but it is not a link here. */
+function runs(b) {
+  let out = '', at = 0;
+  (b.r || []).slice().sort((x, y) => x[0] - y[0]).forEach(([a, z, kind, href]) => {
+    const inner = esc(b.t.slice(a, z));
+    out += esc(b.t.slice(at, a)) + (kind === 'b' ? `<b>${inner}</b>` : kind === 'i' ? `<i>${inner}</i>`
+      : `<span class="lk" title="${esc(href)}">${inner}</span>`);
+    at = z;
+  });
+  return out + esc(b.t.slice(at));
+}
+function answerHtml(n) {
+  let out = '', list = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  QA(n).blocks.forEach(b => {
+    const kind = b.k === 'li' ? 'ul' : b.k === 'oli' ? 'ol' : null;
+    if (kind !== list) { close(); if (kind) { out += `<${kind} class="ansl">`; list = kind; } }
+    if (b.k === 'h') out += `<h5 class="ansh vt">${runs(b)}</h5>`;
+    else if (kind) out += `<li${b.k === 'oli' ? ` value="${b.n}"` : ''}><span class="vt">${runs(b)}</span></li>`;
+    else out += `<p class="vt">${runs(b)}</p>`;
+  });
+  close();
+  return out;
+}
+/* The same, folded under a line that says what it is: such answers run to hundreds of words, and a stage
+   needs its answer at hand without being pushed down the page by it. An opened answer stays open. */
+function answerBox(n, label) {
+  const words = ANS(n).split(/\s+/).filter(Boolean).length;
+  return `<details class="ans" data-n="${n}"${S.open && S.open[n] ? ' open' : ''}>
+    <summary><span class="ansn">${n}</span><span class="anst">${label || 'Answer ' + n}</span><span class="answ">exactly as handed in &middot; ${words} words</span></summary>
+    <div class="ansbody">${answerHtml(n)}</div></details>`;
+}
+
 /* a sheet of answered questions: how it begins, then each question with its answer */
 function answersSheet() {
   return groupKey() +
@@ -310,7 +345,7 @@ function answersSheet() {
     `<h3 class="sub">The ${SHEET.qa.length} questions, and the answers as handed in</h3>
     <ol class="qas">${SHEET.qa.map(x => `<li>
       <h4 class="qhead"><span class="vt">${x.n}. ${esc(x.q)}</span></h4>
-      ${sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>
+      ${x.blocks ? answerBox(x.n) : sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>
     ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
@@ -633,6 +668,13 @@ function boot(def) {
     }
     else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
   });
+  /* a folded answer that was opened stays open when the stage is drawn again (toggle does not bubble) */
+  document.addEventListener('toggle', ev => {
+    const d = ev.target;
+    if (!d.matches || !d.matches('details.ans')) return;
+    S.open = Object.assign({}, S.open, { [d.dataset.n]: d.open });
+    saveState();
+  }, true);
   $('#btnReset').addEventListener('click', () => {
     if (!window.confirm('Clear everything you did and wrote on this page and start again?')) return;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing stored */ }

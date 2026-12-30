@@ -325,3 +325,46 @@ ol.trailrows li .tb a { color: var(--violet); font-weight: 600; }
 @media (max-width: 640px) {
   .steps { display: grid; }
 }
+
+/* ---------- an answer that came with formatting: folded, and laid out as its author laid it out ---------- */
+
+details.ans { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); margin: 8px 0; max-width: 100%; }
+details.ans > summary { cursor: pointer; padding: 10px 12px; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+details.ans > summary::-webkit-details-marker { display: none; }
+details.ans > summary::after { content: '▸'; color: var(--violet); font-weight: 800; margin-left: 4px; }
+details.ans[open] > summary::after { content: '▾'; }
+details.ans > summary:hover { background: var(--violet-soft); border-radius: 10px; }
+.ansn { font: 800 12.5px var(--ui); color: var(--amber-ink); background: #FFF3C4; border-radius: 999px; padding: 2px 9px; }
+.anst { font-weight: 700; font-size: 13.5px; }
+.answ { font-size: 11.5px; color: var(--fg-dim); }
+.ansbody { padding: 2px 16px 12px; border-top: 1px solid var(--line); background: #fff; border-radius: 0 0 10px 10px; }
+.ansbody p.vt { margin: 10px 0; max-width: 92ch; }
+.ansbody .ansh { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: var(--fg); }
+ul.ansl, ol.ansl { margin: 6px 0; padding-left: 24px; max-width: 92ch; }
+ul.ansl li, ol.ansl li { margin: 6px 0; }
+.vt b { font-weight: 700; }
+.lk { border-bottom: 1px dotted var(--gray-letter); }
+
+/* hiv: the cell, the door, the copier, the medicines, the line of events */
+/* buttons that carry the author's own words */
+.vbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.vbtn { cursor: pointer; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; text-align: left; }
+.vbtn:hover:not(:disabled) { border-color: var(--violet); }
+.vbtn.on { background: var(--violet-soft); border-color: var(--violet); }
+.vbtn.done { background: var(--mint); border-color: var(--mint-deep); }
+.vbtn:disabled { cursor: default; opacity: .75; }
+.vbtn .vt { font-size: 12.5px; }
+ol.placed { margin: 10px 0 0; padding-left: 0; list-style: none; max-width: 760px; }
+ol.placed li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+ol.placed li:first-child { border-top: 0; }
+ol.placed .pn { font: 800 12px var(--ui); color: #fff; background: var(--amber); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
+ol.placed .psay { grid-column: 2; font-size: 13px; color: var(--fg-dim); }
+.now { margin: 12px 0 4px; padding: 10px 12px; border: 2px solid var(--violet); border-radius: 10px; background: #fff; max-width: 760px; }
+.now .src { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin-bottom: 3px; }
+.zone { fill: transparent; stroke: transparent; }
+.hot .zone { stroke: #C9B8F5; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.hot:hover .zone { fill: rgba(119, 51, 255, .07); stroke: var(--violet); }
+/* see-through, so that the line of the cell still shows under a place that is lit */
+.zone.lit, .hot .zone.lit { fill: rgba(255, 226, 120, .32); stroke: var(--amber); stroke-width: 2; stroke-dasharray: none; }
+.zone.miss, .hot .zone.miss { fill: rgba(214, 69, 69, .12); stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: none; }
+.nowhere { margin-top: 8px; }

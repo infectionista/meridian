@@ -61,6 +61,8 @@ VERDICTS = {
     # a sheet of answers has no sentence: the same stage sets the twelve numbers of the sheet against the counts
     'wolves': ['close', 'does not match', 'matches the count', 'matches the count', 'close', 'matches the count',
                'close', 'matches the count', 'matches the count', 'no count found', 'close', 'matches the count'],
+    # this sheet of answers has no sentence either: the stage checks one line of the author's own from each answer
+    'hiv': ['half shown', 'shown', 'shown', 'half shown', 'not shown'],
 }
 fails = []
 
@@ -225,6 +227,41 @@ WALKS = {
         ('act', 'weigh'), ('text', '22% heavier'), 'locked', ('act', 'def'), ('text', 'It matches'), 'locked',
         ('act', 'hunt'), ('text', 'It does not match'), ('seam', 'hunt'), ('shot', 'sex-done', 'full'), 'next',
     ],
+    # the second sheet of answers (15-18): five long answers that came with headings, lists and links; the trail stage is in AFTER_CHECK
+    'hiv': [
+        ('text', 'They are not eleven mistakes'), ('text', 'Fix in a minute'), ('text', 'Yours to decide'),
+        ('text', 'The sheet has no title'), ('text', 'exactly as handed in · 1046 words'), ('shot', 'sheet'), 'next',
+        # 1 · where each sentence happens
+        'locked', ('tap', '[data-z="nuc"]'), ('text', 'Not there'), ('shot', 'inside-miss'),
+        ('tap', '[data-z="dock"]'), ('seam', 'cd4t'), ('tap', '[data-z="ribo"]'), ('tap', '[data-z="cyto"]'), ('seam', 'ribosome'), 'locked',
+        ('tap', '[data-z="nuc"]'), ('tap', '[data-z="out"]'), 'locked', ('shot', 'inside-5'),
+        ('act', 'kill'), ('text', 'It is the whole cell'), ('seam', 'routes'), ('shot', 'inside-done', 'full'), 'next',
+        # 2 · no copy, one copy, two copies
+        'locked', ('act', 'copies', 0), ('text', 'The virus only borrows them'), ('shot', 'door-none'), 'locked',
+        ('act', 'copies', 2), ('text', 'No dock, no way in'), ('shot', 'door-two'), 'locked',
+        ('act', 'copies', 1), ('shot', 'door-one-ask'), ('act', 'g1', 0), ('text', 'Read your own line once more'), 'locked',
+        ('act', 'g1', 1), ('text', 'Your own line'), ('seam', 'anymut'), ('shot', 'door-one', 'full'), 'next',
+        # 3 · the cycle, on a sample without the stretch and then on one with it
+        'locked', ('act', 'sample', 1), ('act', 'step'), ('act', 'step'), ('text', 'The condition is not met'), ('shot', 'copy-none-cool'),
+        ('act', 'step'), ('text', 'Still no copy'), 'locked',
+        ('act', 'sample', 0), ('act', 'step'), ('shot', 'copy-heat'), ('act', 'step'), ('shot', 'copy-cool'),
+        ('act', 'step'), ('shot', 'copy-build'), ('seam', 'whichtest'), 'locked',
+        ('act', 'step'), ('act', 'step'), ('act', 'step'), ('act', 'step'), ('text', 'After thirty cycles'), 'locked',
+        ('act', 'g3', 0), ('text', 'does not add one copy'), 'locked',
+        ('act', 'g3', 3), ('text', '1,073,741,824'), ('shot', 'copy-done', 'full'), 'next',
+        # 4 · two reasons, then six headings
+        'locked', ('act', 'reason', 1), ('seam', 'copies'), 'locked', ('act', 'reason', 0), ('shot', 'freeze-start'),
+        ('tap', '[data-z="dock"]'), ('text', 'Not there. The sheet says where'), ('shot', 'freeze-miss'),
+        ('tap', '[data-z="cyto"]'), ('tap', '[data-z="cyto"]'), ('tap', '[data-z="nuc"]'), ('tap', '[data-z="out"]'), 'locked',
+        ('tap', '[data-z="none"]'), ('tap', '[data-z="none"]'), ('text', 'Six headings placed'), ('seam', 'six'),
+        ('shot', 'freeze-done', 'full'), 'next',
+        # 5 · the story in order, then who would be offered the same
+        'locked', ('tap', '[data-k="3"]'), ('text', 'Not yet'), ('tap', '[data-k="0"]'), ('tap', '[data-k="1"]'), ('tap', '[data-k="2"]'),
+        ('shot', 'berlin-3'), ('tap', '[data-k="3"]'), ('tap', '[data-k="4"]'), 'locked',
+        ('tap', '[data-k="5"]'), ('text', 'stops here'), ('seam', 'and'), 'locked',
+        ('act', 'g5', 0), ('text', 'The sheet says what the treatment costs'), 'locked',
+        ('act', 'g5', 1), ('seam', 'repeat'), ('shot', 'berlin-done', 'full'), 'next',
+    ],
 }
 
 # What comes between the part-by-part stage and the report, where a station file puts a stage of its own there.
@@ -235,6 +272,14 @@ AFTER_CHECK = {
         'locked', ('noact', 'tagain'), ('act', 'tmod', 5), ('act', 'tmod', 6), ('act', 'tmod', 5), 'locked', ('act', 'tmod', 3), ('act', 'tmod', 2),
         ('shot', 'trail-picked', 'full'), ('act', 'tsel', 0), ('act', 'tmod', 9), ('act', 'tcmp'), ('text', 'SAME AS YOURS'),
         ('text', 'You put 4 of your five answers outside Evolution & ecology; the builder, 4.'), ('goals',), ('seam', 'trail'),
+        ('shot', 'trail-done', 'full'), 'next',
+    ],
+    # 0 Biomolecules & enzymes, 1 Cells & membranes. Answer 2 is given to Division & inheritance, which its last lines lean on:
+    # a different module from the builder's, and the page says so without calling it wrong.
+    'hiv': [
+        'locked', ('noact', 'tagain'), ('act', 'tmod', 6), ('act', 'tmod', 3), ('act', 'tmod', 2), 'locked', ('act', 'tmod', 0), ('act', 'tmod', 9),
+        ('shot', 'trail-picked', 'full'), ('act', 'tcmp'), ('text', 'SAME AS YOURS'), ('text', 'DIFFERENT FROM YOURS'),
+        ('text', 'You put 4 of your five answers outside Microbes & body systems; the builder, 4.'), ('goals',), ('seam', 'trail'),
         ('shot', 'trail-done', 'full'), 'next',
     ],
 }
@@ -412,8 +457,19 @@ def run(only=None):
             if sheet.get('is_answers'):
                 check(data['kind'] == 'answers' and [(x['n'], x['q'], x['a']) for x in data['qa']] == [(x['n'], x['q'], x['a']) for x in sheet['qa']]
                       and data['intro'] == sheet['intro'], f"{sid}: the page carries the {len(sheet['qa'])} questions and answers exactly as stored")
-                shown = pg.evaluate("() => [...document.querySelectorAll('ol.qas li')].map(li => [li.querySelector('h4 .vt').textContent, li.querySelector('.sq .vt').textContent])")
-                check(shown == [[f"{x['n']}. {x['q']}", x['a']] for x in sheet['qa']], f'{sid}: the sheet stage shows every question and every answer whole, character for character')
+                # an answer that came with formatting is shown paragraph by paragraph, folded under its question; any other, whole
+                shown = pg.evaluate("""() => [...document.querySelectorAll('ol.qas > li')].map(li => {
+                    const box = li.querySelector('details.ans'), paras = box ? [...box.querySelectorAll('.ansbody .vt')] : [];
+                    const kind = e => e.tagName === 'H5' ? 'h' : e.parentElement.tagName !== 'LI' ? 'p'
+                      : e.parentElement.parentElement.tagName === 'OL' ? 'oli' + e.parentElement.value : 'li';
+                    return [li.querySelector('h4 .vt').textContent,
+                            box ? paras.map(e => e.textContent).join('\\n\\n') : li.querySelector('.sq .vt').textContent,
+                            box ? paras.map(kind) : null]; })""")
+                check([x[:2] for x in shown] == [[f"{x['n']}. {x['q']}", x['a']] for x in sheet['qa']], f'{sid}: the sheet stage shows every question and every answer whole, character for character')
+                laid = [[b['k'] + (str(b['n']) if b['k'] == 'oli' else '') for b in x['blocks']] if 'blocks' in x else None for x in sheet['qa']]
+                check([x[2] for x in shown] == laid and [x.get('blocks') for x in data['qa']] == [x.get('blocks') for x in sheet['qa']],
+                      f"{sid}: {sum(1 for x in laid if x)} of the answers came with formatting and are laid out as their author laid them out (paragraphs, headings, lists, numbers)")
+                check(all('\n\n'.join(b['t'] for b in x['blocks']) == x['a'] for x in sheet['qa'] if 'blocks' in x), f'{sid}: the stored paragraphs of an answer are its stored words')
                 check(data['modules'] == MAP_MODULES and len(MAP_MODULES) == 10, f'{sid}: the modules a player can choose are the ten of the map, in its order')
             elif sheet.get('is_trail'):
                 shown = [st['module'] for st in sheet['stations']]
@@ -454,6 +510,14 @@ def run(only=None):
                         check(not pg.locator('#btnNext').is_enabled(), f"{sid}: Next is locked at this point of stage {pg.evaluate('window.__S().stage')}")
                     elif kind == 'act':
                         click_act(pg, op[1], op[2] if len(op) > 2 else 0)
+                    elif kind == 'tap':
+                        # a place in a picture, or one of several buttons that share an action: found by its own mark
+                        loc = pg.locator('#stageBody ' + op[1]).first
+                        try:
+                            loc.click(timeout=1200)
+                        except Exception:
+                            loc.dispatch_event('click')
+                        pg.wait_for_timeout(60)
                     elif kind == 'seam':
                         ok = pg.locator(f'#stageBody [data-seam="{op[1]}"]').count() == 1
                         check(ok, f'{sid}: seam "{op[1]}" is on screen')

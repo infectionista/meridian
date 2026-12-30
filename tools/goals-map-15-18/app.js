@@ -650,13 +650,19 @@ function stationHtml(n) {
 /* a station built from a student's answers to questions the teacher set (the 15-18 map): the questions, each with its answer */
 function answersStationHtml(n) {
   const s = n.sheet;
+  /* a long sheet would run to many screens of the panel: then each answer is folded under its question */
+  const count = t => t.split(/\s+/).filter(Boolean).length;
+  const fold = s.qa.reduce((sum, x) => sum + count(x.a), 0) > 1200;
+  const answer = x => fold
+    ? `<details class="more"><summary>The answer, as handed in · ${count(x.a)} words</summary><p class="ans">${esc(x.a)}</p></details>`
+    : `<p class="ans">${esc(x.a)}</p>`;
   return `<div class="chips">${unitChip(n)}<span class="chip stu">✏️ Student work</span></div>
     <h3>${n.emoji} ${esc(s.title)}</h3>
-    <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.qa.length} questions. The text is exactly as it was handed in — nothing has been corrected.</p>
+    <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.qa.length} questions. The text is exactly as it was handed in — nothing has been corrected.${fold ? ' The answers are long, so each is folded under its question; the trainer shows them with their headings and lists.' : ''}</p>
     ${s.trainer ? `<div class="rsec"><h4>The trainer</h4>
       <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener"${mat(s.trainer.t, 'trainer')}>⚡ ${esc(s.trainer.t)}<span class="k">amber cards put the builder's questions about the sheet</span></a></div>` : ''}
     ${s.intro ? `<div class="rsec"><h4>How the sheet begins</h4><p class="ans">${esc(s.intro)}</p></div>` : ''}
-    ${s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p><p class="ans">${esc(x.a)}</p></div>`).join('')}
+    ${s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p>${answer(x)}</div>`).join('')}
     ${mineHtml(n)}${connHtml(n)}${stationWatchHtml(n)}`;
 }
 /* a station made in Build a Station (the 11-14 map): the whole sheet */
@@ -1619,6 +1625,74 @@ else {
     }
     return clashes();
   }
+  /* A cluster can be too full for the forces to seat a new node: the old nodes do not move for it,
+     and pushing it off one neighbour pushes it onto the next. Such a node (and one left in a
+     misleading spot, see below) is put instead in a free spot near the goal it hangs from.
+     What a spot must be: clear of every mark, name and Nobel shelf; not on a link of a unit; no
+     mark under its own link; and it must not pull its unit's territory over a node of another
+     unit. What it should be, and pays for in distance if it is not: off the bridges between
+     units (they are hidden until asked for), with no name under its own link (its own least of
+     all), none of its own under another, and a clear line between its name and the next. The
+     cheapest spot wins. If there is none, the node stays where it was and layout.py reports
+     the clash as before. */
+  const toLine = (px, py, a, b) => {                  /* how far a point is from the stretch a-b */
+    const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+    const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / l2)) : 0;
+    return Math.hypot(px - a.x - t * vx, py - a.y - t * vy);
+  };
+  const nameUnder = (o, a, b, lw) => {                /* does the stretch a-b run through the name of o? */
+    const half = (lw || o.lw || 54) / 2;
+    for (let k = -4; k <= 4; k++) if (toLine(o.x + half * k / 4, o.y + 29, a, b) < 9) return true;
+    return false;
+  };
+  const hubOf = n => {                                /* the goal a node with one link hangs from */
+    const mine = DATA.edges.filter(l => l.type !== 'nobel' && (l.s === n.id || l.t === n.id));
+    return mine.length === 1 ? [nodeById.get(mine[0].s === n.id ? mine[0].t : mine[0].s), mine[0]] : [null, null];
+  };
+  /* The forces can also leave a new node in a spot that is free and still reads wrong: its link runs
+     under the mark of another goal (it then looks hung from that one), or through its own name. */
+  const misleading = n => {
+    const [hub] = hubOf(n);
+    return !!hub && (nameUnder(n, hub, n) || DATA.nodes.some(o => o !== n && o !== hub && toLine(o.x, o.y, hub, n) < 24));
+  };
+  function reseat(stuck) {
+    const waiting = new Set(stuck);
+    stuck.forEach(n => {
+      const [hub, e] = hubOf(n);
+      waiting.delete(n);
+      if (!hub) return;
+      const others = DATA.nodes.filter(o => o !== n && !waiting.has(o));
+      const mine = others.filter(o => o.unit === n.unit && o.strand !== 'N').map(o => [o.x, o.y]);
+      const theirs = others.filter(o => o.unit !== n.unit && o.strand !== 'N');
+      const lines = DATA.edges.filter(l => l.type !== 'nobel' && l !== e).map(l => [nodeById.get(l.s), nodeById.get(l.t), l.type === 'cross'])
+        .filter(([a, b]) => !waiting.has(a) && !waiting.has(b));
+      const lw = (n.lw || 54) + 10, half = lw / 2;
+      let best = null;
+      for (let r = 60; r <= 320; r += 4) for (let deg = 0; deg < 360; deg += 4) {
+        const c = { x: hub.x + r * Math.cos(deg * Math.PI / 180), y: hub.y + r * Math.sin(deg * Math.PI / 180), lw };
+        if (c.x - half < 8 || c.x + half > W - 8 || c.y < 40 || c.y > H - 60) continue;
+        if (others.some(o => tooClose(c, o))) continue;
+        if ((DATA.plates || []).some(p => c.x + half > p.x - 12 && c.x - half < p.x + p.w + 12 && c.y + 42 > p.y - 12 && c.y - 22 < p.y + p.h + 12)) continue;
+        if (lines.some(([a, b, bridge]) => !bridge && toLine(c.x, c.y, a, b) < 24)) continue;
+        if (others.some(o => o !== hub && toLine(o.x, o.y, hub, c) < 24)) continue;
+        const hull = mine.length > 1 ? d3.polygonHull(mine.concat([[c.x, c.y]])) : null;
+        if (hull && theirs.some(o => d3.polygonContains(hull, [o.x, o.y]))) continue;
+        let cost = r;
+        lines.forEach(([a, b, bridge]) => {
+          if (bridge && toLine(c.x, c.y, a, b) < 24) cost += 25;
+          if (nameUnder(c, a, b, lw)) cost += bridge ? 15 : 50;
+        });
+        others.forEach(o => { if (o.strand !== 'N' && nameUnder(o, hub, c)) cost += o === hub ? 40 : 50; });
+        if (nameUnder(c, hub, c, lw)) cost += 60;                    /* a spot above its goal: the link would run through its own name */
+        others.forEach(o => {                                        /* two names one above the other, a line apart, read as one */
+          if (o.strand !== 'N' && Math.abs(c.x - o.x) < half + (o.lw || 54) / 2 && Math.abs(c.y - o.y) < 30) cost += 30;
+        });
+        if (!best || cost < best.cost) best = { x: c.x, y: c.y, cost };
+      }
+      if (best) { n.x = best.x; n.y = best.y; }
+    });
+    return clashes();
+  }
   const go = () => {
     nodeSel.select('text.lbl').each(function (n) { n.lw = nameWidth(this, n); });
     DATA.nodes.forEach(n => { n._pin = pinned(n); if (n._pin) { n.fx = n.x; n.fy = n.y; } else { delete n.x; delete n.y; } });
@@ -1636,7 +1710,10 @@ else {
       sim.tick();
       DATA.nodes.forEach(n => { if (!n._pin) { n.x = Math.max(40, Math.min(W - 40, n.x)); n.y = Math.max(40, Math.min(H - 40, n.y)); } });
     }
-    window.__layoutClash = separate();           /* [] when nothing touches; layout.py will not save anything else */
+    let clash = separate();
+    const stuck = DATA.nodes.filter(n => !n._pin && (clash.some(c => c.split('/').includes(n.id)) || misleading(n)));
+    if (stuck.length) clash = reseat(stuck);
+    window.__layoutClash = clash;                /* [] when nothing touches; layout.py will not save anything else */
     DATA.nodes.forEach(n => { delete n.fx; delete n.fy; });
     window.__layout = {};
     DATA.nodes.forEach(n => { if (n.strand !== 'N') window.__layout[n.id] = [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10]; });

@@ -626,6 +626,49 @@ ol.trailrows li .tb a { color: var(--violet); font-weight: 600; }
   .steps { display: grid; }
 }
 
+/* ---------- an answer that came with formatting: folded, and laid out as its author laid it out ---------- */
+
+details.ans { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); margin: 8px 0; max-width: 100%; }
+details.ans > summary { cursor: pointer; padding: 10px 12px; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+details.ans > summary::-webkit-details-marker { display: none; }
+details.ans > summary::after { content: '▸'; color: var(--violet); font-weight: 800; margin-left: 4px; }
+details.ans[open] > summary::after { content: '▾'; }
+details.ans > summary:hover { background: var(--violet-soft); border-radius: 10px; }
+.ansn { font: 800 12.5px var(--ui); color: var(--amber-ink); background: #FFF3C4; border-radius: 999px; padding: 2px 9px; }
+.anst { font-weight: 700; font-size: 13.5px; }
+.answ { font-size: 11.5px; color: var(--fg-dim); }
+.ansbody { padding: 2px 16px 12px; border-top: 1px solid var(--line); background: #fff; border-radius: 0 0 10px 10px; }
+.ansbody p.vt { margin: 10px 0; max-width: 92ch; }
+.ansbody .ansh { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: var(--fg); }
+ul.ansl, ol.ansl { margin: 6px 0; padding-left: 24px; max-width: 92ch; }
+ul.ansl li, ol.ansl li { margin: 6px 0; }
+.vt b { font-weight: 700; }
+.lk { border-bottom: 1px dotted var(--gray-letter); }
+
+/* hiv: the cell, the door, the copier, the medicines, the line of events */
+/* buttons that carry the author's own words */
+.vbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.vbtn { cursor: pointer; background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 12px; text-align: left; }
+.vbtn:hover:not(:disabled) { border-color: var(--violet); }
+.vbtn.on { background: var(--violet-soft); border-color: var(--violet); }
+.vbtn.done { background: var(--mint); border-color: var(--mint-deep); }
+.vbtn:disabled { cursor: default; opacity: .75; }
+.vbtn .vt { font-size: 12.5px; }
+ol.placed { margin: 10px 0 0; padding-left: 0; list-style: none; max-width: 760px; }
+ol.placed li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+ol.placed li:first-child { border-top: 0; }
+ol.placed .pn { font: 800 12px var(--ui); color: #fff; background: var(--amber); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
+ol.placed .psay { grid-column: 2; font-size: 13px; color: var(--fg-dim); }
+.now { margin: 12px 0 4px; padding: 10px 12px; border: 2px solid var(--violet); border-radius: 10px; background: #fff; max-width: 760px; }
+.now .src { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin-bottom: 3px; }
+.zone { fill: transparent; stroke: transparent; }
+.hot .zone { stroke: #C9B8F5; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.hot:hover .zone { fill: rgba(119, 51, 255, .07); stroke: var(--violet); }
+/* see-through, so that the line of the cell still shows under a place that is lit */
+.zone.lit, .hot .zone.lit { fill: rgba(255, 226, 120, .32); stroke: var(--amber); stroke-width: 2; stroke-dasharray: none; }
+.zone.miss, .hot .zone.miss { fill: rgba(214, 69, 69, .12); stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: none; }
+.nowhere { margin-top: 8px; }
+
 </style>
 </head>
 <body>
@@ -667,7 +710,7 @@ ol.trailrows li .tb a { color: var(--violet); font-weight: 600; }
 const STATION_ID = "U6.S5";
 const SLUG = "station-ant-patrol";
 const SHEET = {"id": "U6.S5", "kind": "station", "invention": "Ants in the orange trees", "purpose": "People put ants in orange trees to protect the fruit from pests and get a healthier, bigger harvest with less damage.", "pieces": [{"text": "Ants hunt the insects that eat the fruit.", "chosen": false}, {"text": "Orange trees grow fruit and leaves when warm and watered.", "chosen": true}, {"text": "Plant-eating bugs chew on leaves and oranges if nothing stops them.", "chosen": false}], "A": {"name": "Ant Patrol on Orange Trees", "what": "Introducing predatory ants into orange trees to hunt leaf-eating insects and protect the canopy.", "borrowed": "The ants are defending their own colony territory and collecting high-energy food for themselves—protein from hunting prey and sugary honeydew from sap-feeding insects—rather than guarding oranges for the grower.", "know": "Growers in southern China centuries ago clearly observed ants attacking caterpillars and moving along bamboo bridges between trees, even though modern ecology later framed the relationship in terms of food webs, energy flow, and mutualism.", "away": "You would still have the orange trees, sunlight, soil, and baseline pests, but larger leaf-chewing insects would strip more foliage while honeydew-producing insects would shift once ant patrol disappears."}, "B": {"actions": "Drag a bamboo bridge between two trees so ants can cross.", "wrong": "Tap to remove every sap-feeding insect while expecting ants to clear the tree on their own—and they see ants lose a steady sugar source, wander less energetically, and leave more leaf-chewing caterpillars behind.", "sentence": "Predatory ants protect orange trees from leaf-eating pests because they are pursuing their own food and colony needs—hunting prey for protein and collecting honeydew from sap-sucking insects—rather than working for the grower."}, "lines": ["Drag a bamboo bridge between two trees so ants can cross."], "version": 1};
-const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees", "U6.S6": "The 1859 Rabbit Escape.", "crispr": "CRISPR: The DNA Scissors", "wolves": "Yellowstone wolf project"};
+const NAMES = {"U6.S1": "The Secret of Clover Roots", "U6.S2": "Lichen", "U6.S3": "Ant's and tree", "U6.S4": "How rice grow in water ?", "U6.S5": "Ant Patrol on Orange Trees", "U6.S6": "The 1859 Rabbit Escape.", "crispr": "CRISPR: The DNA Scissors", "wolves": "Yellowstone wolf project", "hiv": "King of infections"};
 /* ==========================================================================
    Student-station trainers: shared runtime.
 
@@ -972,6 +1015,41 @@ function trailSheet() {
   ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
+/* An answer that came with formatting (x.blocks: its paragraphs, each with its kind and with the places
+   where bold, italic and links stood) is shown as its author laid it out. The words are the sheet's;
+   a link is marked and its address shown on hover, but it is not a link here. */
+function runs(b) {
+  let out = '', at = 0;
+  (b.r || []).slice().sort((x, y) => x[0] - y[0]).forEach(([a, z, kind, href]) => {
+    const inner = esc(b.t.slice(a, z));
+    out += esc(b.t.slice(at, a)) + (kind === 'b' ? `<b>${inner}</b>` : kind === 'i' ? `<i>${inner}</i>`
+      : `<span class="lk" title="${esc(href)}">${inner}</span>`);
+    at = z;
+  });
+  return out + esc(b.t.slice(at));
+}
+function answerHtml(n) {
+  let out = '', list = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  QA(n).blocks.forEach(b => {
+    const kind = b.k === 'li' ? 'ul' : b.k === 'oli' ? 'ol' : null;
+    if (kind !== list) { close(); if (kind) { out += `<${kind} class="ansl">`; list = kind; } }
+    if (b.k === 'h') out += `<h5 class="ansh vt">${runs(b)}</h5>`;
+    else if (kind) out += `<li${b.k === 'oli' ? ` value="${b.n}"` : ''}><span class="vt">${runs(b)}</span></li>`;
+    else out += `<p class="vt">${runs(b)}</p>`;
+  });
+  close();
+  return out;
+}
+/* The same, folded under a line that says what it is: such answers run to hundreds of words, and a stage
+   needs its answer at hand without being pushed down the page by it. An opened answer stays open. */
+function answerBox(n, label) {
+  const words = ANS(n).split(/\s+/).filter(Boolean).length;
+  return `<details class="ans" data-n="${n}"${S.open && S.open[n] ? ' open' : ''}>
+    <summary><span class="ansn">${n}</span><span class="anst">${label || 'Answer ' + n}</span><span class="answ">exactly as handed in &middot; ${words} words</span></summary>
+    <div class="ansbody">${answerHtml(n)}</div></details>`;
+}
+
 /* a sheet of answered questions: how it begins, then each question with its answer */
 function answersSheet() {
   return groupKey() +
@@ -980,7 +1058,7 @@ function answersSheet() {
     `<h3 class="sub">The ${SHEET.qa.length} questions, and the answers as handed in</h3>
     <ol class="qas">${SHEET.qa.map(x => `<li>
       <h4 class="qhead"><span class="vt">${x.n}. ${esc(x.q)}</span></h4>
-      ${sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>
+      ${x.blocks ? answerBox(x.n) : sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>
     ${(DEF.sheetSeams || []).map(seam).join('')}`;
 }
 
@@ -1303,6 +1381,13 @@ function boot(def) {
     }
     else if (t.dataset && t.dataset.x) { S.x[t.dataset.x] = t.value; saveState(); syncNext(); }
   });
+  /* a folded answer that was opened stays open when the stage is drawn again (toggle does not bubble) */
+  document.addEventListener('toggle', ev => {
+    const d = ev.target;
+    if (!d.matches || !d.matches('details.ans')) return;
+    S.open = Object.assign({}, S.open, { [d.dataset.n]: d.open });
+    saveState();
+  }, true);
   $('#btnReset').addEventListener('click', () => {
     if (!window.confirm('Clear everything you did and wrote on this page and start again?')) return;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nothing stored */ }

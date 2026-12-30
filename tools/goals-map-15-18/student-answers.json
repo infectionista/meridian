@@ -34,5 +34,755 @@
     "a": "The sexual dimorphism of wolves is that the gray wolf males are actually gray. Well, the females are as black as the night.\n\nThe size difference is that the males are 20%  bigger than the females.\n\nThe males are better at defending because they’re bigger and stronger, but the females are much better at hunting because they’re a lot faster and less bulky."
    }
   ]
+ },
+ {
+  "id": "hiv",
+  "node": "U7.S7",
+  "anchor": "U7.K2",
+  "trainer": "station-king-of-infections",
+  "title": "King of infections",
+  "title_from": "a phrase of answer 1",
+  "intro": "",
+  "qa": [
+   {
+    "n": 1,
+    "q": "What is HIV? How does it work? Ways of getting infected?",
+    "a": "HIV(King of infections just like Sukuna with mahoraga combined) stands for human immunodeficiency virus. Meaning it makes your immune system weaker.\n\nIf you were Gojo getting infected with HIV meant that your reverse curse technique would work worse and you would not be able to heal yourself as effectively.\n\nOnce HIV progresses enough it becomes AIDS(acquired immunodeficiency syndrome) your immune system almost stops working.\n\nHiv gets to a cell then gets inside of it by attaching to CD4T and CCR5 receptors. Possess ribosome and takes RNA. Reverse transcripts RNA into viral DNA(Evil LARP DNA)  but with itself inside of it. Then sends this viral DNA(LARP DNA) and a protein (that cuts and pastes viral dna into dna) to the nucleus where it writes itself into the main dna of the cell. Resulting in many copies of HIV being made and spread through your body. It also then kills this immune cell.\n\nThink of HIV as Ksenomorph. It grows inside of you, spreads with your help and then kills you.\n\nHow to get HIV?\nThrough unsafe intercorse with another person who is infected. Also through contact of infected blood with uninfected blood.\nSo use protection and don’t play with unknown non sterilized syringes.",
+    "blocks": [
+     {
+      "k": "p",
+      "t": "HIV(King of infections just like Sukuna with mahoraga combined) stands for human immunodeficiency virus. Meaning it makes your immune system weaker.",
+      "r": [
+       [
+        0,
+        63,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "If you were Gojo getting infected with HIV meant that your reverse curse technique would work worse and you would not be able to heal yourself as effectively."
+     },
+     {
+      "k": "p",
+      "t": "Once HIV progresses enough it becomes AIDS(acquired immunodeficiency syndrome) your immune system almost stops working."
+     },
+     {
+      "k": "p",
+      "t": "Hiv gets to a cell then gets inside of it by attaching to CD4T and CCR5 receptors. Possess ribosome and takes RNA. Reverse transcripts RNA into viral DNA(Evil LARP DNA)  but with itself inside of it. Then sends this viral DNA(LARP DNA) and a protein (that cuts and pastes viral dna into dna) to the nucleus where it writes itself into the main dna of the cell. Resulting in many copies of HIV being made and spread through your body. It also then kills this immune cell."
+     },
+     {
+      "k": "p",
+      "t": "Think of HIV as Ksenomorph. It grows inside of you, spreads with your help and then kills you."
+     },
+     {
+      "k": "p",
+      "t": "How to get HIV?\nThrough unsafe intercorse with another person who is infected. Also through contact of infected blood with uninfected blood.\nSo use protection and don’t play with unknown non sterilized syringes."
+     }
+    ]
+   },
+   {
+    "n": 2,
+    "q": "What are the genes that can protect you from getting infected by HIV?",
+    "a": "CCR5 is a cell-surface protein that acts like a molecular dock on certain immune cells (such as memory/effector T cells,macrophages, and immature dendritic cells). It helps guide where these immune cells travel in the body and how they respond to chemical signals called chemokines.\n\nCCR5 is a guide/leader for immune cells\n\nHow CCR5 Works and Gets Turned Off\n\nSwitching on: When a chemokine binds to CCR5, it triggers signals inside the cell—mainly through G proteins(specifically ones sensitive to pertussis toxin), as well as other G-protein-independent pathways—to activate the immune cell.\n\nSwitching off: After activation, the cell dials CCR5 down so it isn't overstimulated. Enzymes called GRKs tag the receptor, and beta-arrestin proteins step in to block further signaling (desensitization) and pull the receptor inside the cell (internalization).\n\nChemokines (short for chemotactic cytokines) are tiny signaling proteins released by cells to act as chemical \"breadcrumbs\" or GPS signals for the immune system.\n\nTheir main job is to control where immune cells move in the body.\n\nDucks that lead you somewhere while you collect them\n\nHow They Work\n\nThe Distress Call: When tissue is injured, infected, or inflamed, local cells pump out chemokines into the surrounding tissue and bloodstream.\n\nThe Trail: The chemokines spread outward, creating a chemical gradient—thickest right at the problem site and fainter farther away.\n\nFollowing the Scent: Passing white blood cells (like T-cells and macrophages) have matching receptors on their surface (such as CCR5). When chemokines lock onto those receptors, the immune cell senses which direction the concentration is highest and crawls directly toward the infection or injury.\n\nTwo Main Roles\n\nInflammatory chemokines: Released only during emergencies (infections, cuts, toxins) to recruit an immune response to a specific hotspot.\n\nHomeostatic chemokines: Constantly produced at low levels to handle routine housekeeping—guiding immune cells to lymph nodes, bone marrow, and tissues during normal development and daily surveillance.\n\nCCR5delta 32(mutation of CCR5)\n\nIf you have two copies of  CCR5delta 32. This  mutation of the gene CCR5 removes both strands of the gene(32 letters). Resulting in Removal of CCR5 protein from outer layer of CD4T cell.\n\nIf you have only one copy then your risks of HIV are lower then in person without mutation but not zero.\n\nCan they be passed to the next generations?\nYes, just like any other mutation etc.\nFor example if you have blond hair there is chance that your child will have it too",
+    "blocks": [
+     {
+      "k": "p",
+      "t": "CCR5 is a cell-surface protein that acts like a molecular dock on certain immune cells (such as memory/effector T cells,macrophages, and immature dendritic cells). It helps guide where these immune cells travel in the body and how they respond to chemical signals called chemokines.",
+      "r": [
+       [
+        0,
+        4,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "CCR5 is a guide/leader for immune cells"
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "How CCR5 Works and Gets Turned Off"
+     },
+     {
+      "k": "li",
+      "t": "Switching on: When a chemokine binds to CCR5, it triggers signals inside the cell—mainly through G proteins(specifically ones sensitive to pertussis toxin), as well as other G-protein-independent pathways—to activate the immune cell.",
+      "r": [
+       [
+        0,
+        13,
+        "b"
+       ],
+       [
+        97,
+        107,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Switching off: After activation, the cell dials CCR5 down so it isn't overstimulated. Enzymes called GRKs tag the receptor, and beta-arrestin proteins step in to block further signaling (desensitization) and pull the receptor inside the cell (internalization).",
+      "r": [
+       [
+        0,
+        14,
+        "b"
+       ],
+       [
+        101,
+        105,
+        "b"
+       ],
+       [
+        128,
+        141,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Chemokines (short for chemotactic cytokines) are tiny signaling proteins released by cells to act as chemical \"breadcrumbs\" or GPS signals for the immune system.",
+      "r": [
+       [
+        0,
+        10,
+        "b"
+       ],
+       [
+        22,
+        43,
+        "i"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Their main job is to control where immune cells move in the body."
+     },
+     {
+      "k": "p",
+      "t": "Ducks that lead you somewhere while you collect them"
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "How They Work"
+     },
+     {
+      "k": "oli",
+      "n": 1,
+      "t": "The Distress Call: When tissue is injured, infected, or inflamed, local cells pump out chemokines into the surrounding tissue and bloodstream.",
+      "r": [
+       [
+        0,
+        18,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "oli",
+      "n": 2,
+      "t": "The Trail: The chemokines spread outward, creating a chemical gradient—thickest right at the problem site and fainter farther away.",
+      "r": [
+       [
+        0,
+        10,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "oli",
+      "n": 3,
+      "t": "Following the Scent: Passing white blood cells (like T-cells and macrophages) have matching receptors on their surface (such as CCR5). When chemokines lock onto those receptors, the immune cell senses which direction the concentration is highest and crawls directly toward the infection or injury.",
+      "r": [
+       [
+        0,
+        20,
+        "b"
+       ],
+       [
+        128,
+        132,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "Two Main Roles"
+     },
+     {
+      "k": "li",
+      "t": "Inflammatory chemokines: Released only during emergencies (infections, cuts, toxins) to recruit an immune response to a specific hotspot.",
+      "r": [
+       [
+        0,
+        24,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Homeostatic chemokines: Constantly produced at low levels to handle routine housekeeping—guiding immune cells to lymph nodes, bone marrow, and tissues during normal development and daily surveillance.",
+      "r": [
+       [
+        0,
+        23,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "CCR5delta 32(mutation of CCR5)",
+      "r": [
+       [
+        0,
+        30,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "If you have two copies of  CCR5delta 32. This  mutation of the gene CCR5 removes both strands of the gene(32 letters). Resulting in Removal of CCR5 protein from outer layer of CD4T cell."
+     },
+     {
+      "k": "p",
+      "t": "If you have only one copy then your risks of HIV are lower then in person without mutation but not zero."
+     },
+     {
+      "k": "p",
+      "t": "Can they be passed to the next generations?\nYes, just like any other mutation etc.\nFor example if you have blond hair there is chance that your child will have it too"
+     }
+    ]
+   },
+   {
+    "n": 3,
+    "q": "What are the lab tests for this?How does it works in general?",
+    "a": "PCR (Polymerase Chain Reaction).\nNGS (Next-Generation Sequencing) & Sanger Sequencing:\nHigh-Resolution Melting\n\nCore Phases of a PCR Cycle\n\nDenaturation (~95°C): Heating separates double-stranded DNA into single strands by breaking hydrogen bonds between complementary base pairs.\n\nAnnealing (55°C–72°C): Cooling allows primers (short, single-stranded pieces of synthetic DNA, typically around 20–25 nucleotides long, that serve as starting points for building new DNA strands.) to bind complementary single-stranded template sequences, depending on primer properties.\n\nExtension (75°C–80°C): DNA polymerase extends annealed primers in the 5′ to 3′ direction to synthesize new complementary strands.\n\nCycle Limits, Inhibitors, and Purification\n\nPlateau & Efficiency Drop: Efficiency declines after 30 to 40 cycles due to depleted reagents, accumulated byproducts (such as pyrophosphate), reduced enzyme activity, product-template competition, and excessive self-annealing.\n\nCommon Inhibitors: Proteinase K (which degrades DNA polymerase and proteins), phenol, EDTA, ionic detergents, heparin, spermidine, hemoglobin, bromophenol blue, and xylene cyanol can disrupt reactions.\n\nTemplate Purification: Dialysis, ethanol precipitation, chloroform extraction, and chromatography help remove inhibitors before amplification.\n\nhttps://www.youtube.com/watch?v=a5jmdh9AnS4&t=78s\n\nThink of PCR as a copying machine with condition. If you are infected then it will copy your DNA. If not, then primers do not attach and no copying can happen.\n\nWe need to clone infected DNA of the patient because it is easier to detect if there are many DNAs. It is easier to detect ants if there are many of them.\n\nHow to Check for the CCR5 Mutation\n\nClinical genetic testing: Ask a healthcare provider or genetic counselor about targeted DNA testing (such as PCR or sequencing) using a blood sample or cheek swab. Labs like Quest Diagnostics offer DNA mutation analysis for the gene. [1, 2]\n\nConsumer DNA kits or raw data: Some direct-to-consumer genetic tests or third-party DNA analysis tools check for the delta 32 variant, though results can vary in how clearly they're reported. As noted on Quora, users have mixed opinions on consumer testing—some find it through services like 23andMe or raw data uploads, while others go through a doctor or lab. [1]",
+    "blocks": [
+     {
+      "k": "p",
+      "t": "PCR (Polymerase Chain Reaction).\nNGS (Next-Generation Sequencing) & Sanger Sequencing:\nHigh-Resolution Melting"
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "Core Phases of a PCR Cycle"
+     },
+     {
+      "k": "li",
+      "t": "Denaturation (~95°C): Heating separates double-stranded DNA into single strands by breaking hydrogen bonds between complementary base pairs.",
+      "r": [
+       [
+        0,
+        21,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Annealing (55°C–72°C): Cooling allows primers (short, single-stranded pieces of synthetic DNA, typically around 20–25 nucleotides long, that serve as starting points for building new DNA strands.) to bind complementary single-stranded template sequences, depending on primer properties.",
+      "r": [
+       [
+        0,
+        22,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Extension (75°C–80°C): DNA polymerase extends annealed primers in the 5′ to 3′ direction to synthesize new complementary strands.",
+      "r": [
+       [
+        0,
+        22,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "Cycle Limits, Inhibitors, and Purification"
+     },
+     {
+      "k": "li",
+      "t": "Plateau & Efficiency Drop: Efficiency declines after 30 to 40 cycles due to depleted reagents, accumulated byproducts (such as pyrophosphate), reduced enzyme activity, product-template competition, and excessive self-annealing.",
+      "r": [
+       [
+        0,
+        26,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Common Inhibitors: Proteinase K (which degrades DNA polymerase and proteins), phenol, EDTA, ionic detergents, heparin, spermidine, hemoglobin, bromophenol blue, and xylene cyanol can disrupt reactions.",
+      "r": [
+       [
+        0,
+        18,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Template Purification: Dialysis, ethanol precipitation, chloroform extraction, and chromatography help remove inhibitors before amplification.",
+      "r": [
+       [
+        0,
+        22,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "https://www.youtube.com/watch?v=a5jmdh9AnS4&t=78s",
+      "r": [
+       [
+        0,
+        49,
+        "a",
+        "https://www.youtube.com/watch?v=a5jmdh9AnS4&t=78s"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Think of PCR as a copying machine with condition. If you are infected then it will copy your DNA. If not, then primers do not attach and no copying can happen."
+     },
+     {
+      "k": "p",
+      "t": "We need to clone infected DNA of the patient because it is easier to detect if there are many DNAs. It is easier to detect ants if there are many of them."
+     },
+     {
+      "k": "p",
+      "t": "How to Check for the CCR5 Mutation",
+      "r": [
+       [
+        0,
+        34,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Clinical genetic testing: Ask a healthcare provider or genetic counselor about targeted DNA testing (such as PCR or sequencing) using a blood sample or cheek swab. Labs like Quest Diagnostics offer DNA mutation analysis for the gene. [1, 2]",
+      "r": [
+       [
+        0,
+        25,
+        "b"
+       ],
+       [
+        174,
+        191,
+        "a",
+        "https://testdirectory.questdiagnostics.com/test/test-detail/38956/ckr-5-gene-dna-mutation-analysis?p=r&cc=MASTER"
+       ],
+       [
+        235,
+        236,
+        "a",
+        "https://testdirectory.questdiagnostics.com/test/test-detail/38956/ckr-5-gene-dna-mutation-analysis?p=r&cc=MASTER"
+       ],
+       [
+        238,
+        239,
+        "a",
+        "https://www.quora.com/How-can-you-find-out-if-you-have-the-CCR5-gene-mutation-that-makes-you-immune-to-HIV"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Consumer DNA kits or raw data: Some direct-to-consumer genetic tests or third-party DNA analysis tools check for the delta 32 variant, though results can vary in how clearly they're reported. As noted on Quora, users have mixed opinions on consumer testing—some find it through services like 23andMe or raw data uploads, while others go through a doctor or lab. [1]",
+      "r": [
+       [
+        0,
+        30,
+        "b"
+       ],
+       [
+        204,
+        209,
+        "a",
+        "https://www.quora.com/How-can-you-find-out-if-you-have-the-CCR5-gene-mutation-that-makes-you-immune-to-HIV"
+       ],
+       [
+        363,
+        364,
+        "a",
+        "https://www.quora.com/How-can-you-find-out-if-you-have-the-CCR5-gene-mutation-that-makes-you-immune-to-HIV"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "n": 4,
+    "q": "Are there people who are infected by HIV but they will not get AIDS? Is it because of a gene or something else?",
+    "a": "There are people that are HIV infected but don’t have AIDS. There are two main reasons for this: medications and mutation.\n\nMutation:\nHIV infects CD4T cells and writes itself onto DNA. To infect them it has to attach itself to two receptors CD4 and CCR5. That’s where CCR5 delta 32 mutation comes into play. When this receptor does not work HIV can not attach itself to the cell meaning it can not reproduce and write itself into DNA of the cell.\n\nFor water manipulation in “Avatar the last airbender” to work there is supposed to be water if there is no water than it does not.\n\nMedications for HIV:\nThere are six main types (‘classes’) of antiretroviral drugs. Different classes work at different stages of the HIV lifecycle to stop it making new viruses. Generally, drugs from two (or sometimes three) classes are combined to ensure a combined attack on HIV.\n\nMany of the HIV drug combinations used today combine two or three drugs in one pill (a ‘fixed-dose’ combination). Or you may be offered a combination that consists of two drugs in one pill, accompanied by a third drug in another pill.\n\nImportant note: medications freeze HIV but do not kill it fully.\nSo if the person who showed low levels of HIV and did not infect anyone suddenly stops taking medicines then HIV will appear again and possibly be resistant to medications.\n\nBecause remember HIV like Mahoraga adapts and is unlikely to be killed.\n\nClasses:\nNucleoside/nucleotide reverse transcriptase inhibitors (NRTIs)\n\nHow It Works\n\nThe virus's goal: Normally, human cells read DNA to make RNA. HIV works backward—it enters a human cell carrying RNA and uses a special tool (an enzyme called reverse transcriptase) to build a DNA copy of itself. Once HIV has that DNA copy, it can hijack the cell to mass-produce more virus.\n\nThe fake building blocks: NRTIs act like decoy DNA building blocks. When reverse transcriptase tries to assemble the new viral DNA strand, it accidentally grabs these fake pieces instead of real ones.\n\nThe dead end: Because these decoy blocks are chemically incomplete, the enzyme cannot attach the next piece onto the chain. Construction jams, the DNA copy is never finished, and the virus cannot multiply.\n\nBasically this medication larps DNA and HIV can not finish making new LARP DNA with itself inside because of this. So HIV is sealed up like Gojo Satoru while being Sukuna\n\nYou should larp knowing about DNA and HIV to beat HIV(king of infections) with help of DNA(the one that stands above all)\n\nThe more you larp the less you larp\n\nNon-nucleoside reverse transcriptase inhibitors (NNRTIs)\n\nNon-nucleoside reverse transcriptase inhibitors (NNRTIs) also target reverse transcriptase, but in a different way to NRTIs.\nNNRTIs interfere with the reverse transcriptase enzyme by binding directly to it, blocking the reverse transcription process.\n\nHIV takes RNA and creates from it DNA. This medicine stops HIV from taking RNA and making new LARP DNA\n\nIntegrase inhibitors\n\nHow It Works\n\nThe virus's goal: Once reverse transcriptase has finished turning HIV's RNA into a double-stranded DNA copy (the step targeted by NRTIs and NNRTIs), HIV needs to lock that new DNA inside the command center (nucleus) of the human cell. To do this, it uses another viral enzyme called integrase.\n\nCutting and pasting: Integrase acts like molecular scissors and glue—it trims the ends of the viral DNA, grabs onto the human chromosome, and pastes the viral code directly into the host cell's genome. Once integrated, the cell treats HIV's genes as its own and starts manufacturing new virus particles.\n\nBlocking the paste step: Integrase inhibitors bind directly to the active site of the integrase enzyme, blocking the strand transfer step. Because the viral DNA cannot be stitched into the human chromosome, it remains stranded and harmlessly breaks down inside the cell.\n\nWhen HIV sends his goons (integrase and LARP DNA) to the nucleus this medicine stops the integrase leaving LARP DNA in the nucleus by itself where it can not get into DNA so LARP DNA just dies.\n\nProtease inhibitors (PIs)\n\nThe virus makes long, uncut chains: After HIV hijacks a human cell, the cell reads the viral DNA and builds new HIV proteins. Instead of making them one by one as separate, working pieces, the cell produces them linked together in long strands called polyproteins—like a factory printing out a giant sheet of uncut stickers or puzzle pieces.\nProtease acts as the scissors: To turn those raw sheets into a working virus, HIV uses an enzyme called protease. It snips the long polyprotein chains at exact spots, freeing the smaller individual proteins needed to build the virus's inner core and activate its enzymes.\nPIs jam the scissors: Protease inhibitors fit tightly into the active site of the protease enzyme and block it from cutting.\nHarmless, \"immature\" particles: Because the long chains are never snipped apart, the newly released virus particles (virions) are structurally disorganized and immature. Even though the infected cell still pushes them out, they lack the functional machinery needed to enter and infect new healthy cells.\n\nBasically this thing makes HIV produce baby copies of itself instead of mature and functional HIV. Once they are released since they are babies they are harmless\n\nBooster drugs\n\nThe body's cleanup crew: Your liver uses specialized enzymes (primarily CYP3A4) to break down foreign substances, including medications, so they can be cleared from the body. Because the liver processes some HIV drugs so rapidly, their levels drop too quickly to reliably suppress the virus.\n\nSlowing down liver breakdown: A small dose of a booster drug—typically ritonavir or cobicistat—deliberately blocks those liver enzymes.\n\nStronger, steadier drug levels: With the liver breaking down the main medication much more slowly, the primary HIV drug stays in your bloodstream at higher concentrations and for a longer period. This lets patients take smaller doses fewer times per day while keeping the medication effective.\n\nIn order to gain more productive drugs you have to give up your liver's ability to super effectively clean your body from toxins etc.\n\nSingle-tablet regimens\n\nThere are some fixed-dose pills that combine two or three antiretroviral drugs from more than one class into a single pill that is taken once a day.\n\nTodo and itadori work better together rather than by them selfs",
+    "blocks": [
+     {
+      "k": "p",
+      "t": "There are people that are HIV infected but don’t have AIDS. There are two main reasons for this: medications and mutation."
+     },
+     {
+      "k": "p",
+      "t": "Mutation:\nHIV infects CD4T cells and writes itself onto DNA. To infect them it has to attach itself to two receptors CD4 and CCR5. That’s where CCR5 delta 32 mutation comes into play. When this receptor does not work HIV can not attach itself to the cell meaning it can not reproduce and write itself into DNA of the cell."
+     },
+     {
+      "k": "p",
+      "t": "For water manipulation in “Avatar the last airbender” to work there is supposed to be water if there is no water than it does not."
+     },
+     {
+      "k": "p",
+      "t": "Medications for HIV:\nThere are six main types (‘classes’) of antiretroviral drugs. Different classes work at different stages of the HIV lifecycle to stop it making new viruses. Generally, drugs from two (or sometimes three) classes are combined to ensure a combined attack on HIV."
+     },
+     {
+      "k": "p",
+      "t": "Many of the HIV drug combinations used today combine two or three drugs in one pill (a ‘fixed-dose’ combination). Or you may be offered a combination that consists of two drugs in one pill, accompanied by a third drug in another pill."
+     },
+     {
+      "k": "p",
+      "t": "Important note: medications freeze HIV but do not kill it fully.\nSo if the person who showed low levels of HIV and did not infect anyone suddenly stops taking medicines then HIV will appear again and possibly be resistant to medications."
+     },
+     {
+      "k": "p",
+      "t": "Because remember HIV like Mahoraga adapts and is unlikely to be killed."
+     },
+     {
+      "k": "p",
+      "t": "Classes:\nNucleoside/nucleotide reverse transcriptase inhibitors (NRTIs)",
+      "r": [
+       [
+        0,
+        8,
+        "b"
+       ],
+       [
+        9,
+        71,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "How It Works"
+     },
+     {
+      "k": "li",
+      "t": "The virus's goal: Normally, human cells read DNA to make RNA. HIV works backward—it enters a human cell carrying RNA and uses a special tool (an enzyme called reverse transcriptase) to build a DNA copy of itself. Once HIV has that DNA copy, it can hijack the cell to mass-produce more virus.",
+      "r": [
+       [
+        0,
+        17,
+        "b"
+       ],
+       [
+        159,
+        180,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "The fake building blocks: NRTIs act like decoy DNA building blocks. When reverse transcriptase tries to assemble the new viral DNA strand, it accidentally grabs these fake pieces instead of real ones.",
+      "r": [
+       [
+        0,
+        25,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "The dead end: Because these decoy blocks are chemically incomplete, the enzyme cannot attach the next piece onto the chain. Construction jams, the DNA copy is never finished, and the virus cannot multiply.",
+      "r": [
+       [
+        0,
+        13,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Basically this medication larps DNA and HIV can not finish making new LARP DNA with itself inside because of this. So HIV is sealed up like Gojo Satoru while being Sukuna"
+     },
+     {
+      "k": "p",
+      "t": "You should larp knowing about DNA and HIV to beat HIV(king of infections) with help of DNA(the one that stands above all)"
+     },
+     {
+      "k": "p",
+      "t": "The more you larp the less you larp"
+     },
+     {
+      "k": "h",
+      "lv": 2,
+      "t": "Non-nucleoside reverse transcriptase inhibitors (NNRTIs)"
+     },
+     {
+      "k": "p",
+      "t": "Non-nucleoside reverse transcriptase inhibitors (NNRTIs) also target reverse transcriptase, but in a different way to NRTIs.\nNNRTIs interfere with the reverse transcriptase enzyme by binding directly to it, blocking the reverse transcription process."
+     },
+     {
+      "k": "p",
+      "t": "HIV takes RNA and creates from it DNA. This medicine stops HIV from taking RNA and making new LARP DNA"
+     },
+     {
+      "k": "h",
+      "lv": 2,
+      "t": "Integrase inhibitors"
+     },
+     {
+      "k": "h",
+      "lv": 3,
+      "t": "How It Works"
+     },
+     {
+      "k": "li",
+      "t": "The virus's goal: Once reverse transcriptase has finished turning HIV's RNA into a double-stranded DNA copy (the step targeted by NRTIs and NNRTIs), HIV needs to lock that new DNA inside the command center (nucleus) of the human cell. To do this, it uses another viral enzyme called integrase.",
+      "r": [
+       [
+        0,
+        17,
+        "b"
+       ],
+       [
+        283,
+        292,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Cutting and pasting: Integrase acts like molecular scissors and glue—it trims the ends of the viral DNA, grabs onto the human chromosome, and pastes the viral code directly into the host cell's genome. Once integrated, the cell treats HIV's genes as its own and starts manufacturing new virus particles.",
+      "r": [
+       [
+        0,
+        20,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "Blocking the paste step: Integrase inhibitors bind directly to the active site of the integrase enzyme, blocking the strand transfer step. Because the viral DNA cannot be stitched into the human chromosome, it remains stranded and harmlessly breaks down inside the cell.",
+      "r": [
+       [
+        0,
+        24,
+        "b"
+       ],
+       [
+        117,
+        132,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "When HIV sends his goons (integrase and LARP DNA) to the nucleus this medicine stops the integrase leaving LARP DNA in the nucleus by itself where it can not get into DNA so LARP DNA just dies."
+     },
+     {
+      "k": "h",
+      "lv": 2,
+      "t": "Protease inhibitors (PIs)"
+     },
+     {
+      "k": "p",
+      "t": "The virus makes long, uncut chains: After HIV hijacks a human cell, the cell reads the viral DNA and builds new HIV proteins. Instead of making them one by one as separate, working pieces, the cell produces them linked together in long strands called polyproteins—like a factory printing out a giant sheet of uncut stickers or puzzle pieces.\nProtease acts as the scissors: To turn those raw sheets into a working virus, HIV uses an enzyme called protease. It snips the long polyprotein chains at exact spots, freeing the smaller individual proteins needed to build the virus's inner core and activate its enzymes.\nPIs jam the scissors: Protease inhibitors fit tightly into the active site of the protease enzyme and block it from cutting.\nHarmless, \"immature\" particles: Because the long chains are never snipped apart, the newly released virus particles (virions) are structurally disorganized and immature. Even though the infected cell still pushes them out, they lack the functional machinery needed to enter and infect new healthy cells.",
+      "r": [
+       [
+        0,
+        35,
+        "b"
+       ],
+       [
+        251,
+        263,
+        "b"
+       ],
+       [
+        342,
+        372,
+        "b"
+       ],
+       [
+        446,
+        454,
+        "b"
+       ],
+       [
+        614,
+        635,
+        "b"
+       ],
+       [
+        739,
+        770,
+        "b"
+       ],
+       [
+        856,
+        863,
+        "b"
+       ],
+       [
+        899,
+        907,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Basically this thing makes HIV produce baby copies of itself instead of mature and functional HIV. Once they are released since they are babies they are harmless"
+     },
+     {
+      "k": "h",
+      "lv": 2,
+      "t": "Booster drugs"
+     },
+     {
+      "k": "p",
+      "t": "The body's cleanup crew: Your liver uses specialized enzymes (primarily CYP3A4) to break down foreign substances, including medications, so they can be cleared from the body. Because the liver processes some HIV drugs so rapidly, their levels drop too quickly to reliably suppress the virus.",
+      "r": [
+       [
+        0,
+        24,
+        "b"
+       ],
+       [
+        72,
+        78,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Slowing down liver breakdown: A small dose of a booster drug—typically ritonavir or cobicistat—deliberately blocks those liver enzymes.",
+      "r": [
+       [
+        0,
+        29,
+        "b"
+       ],
+       [
+        71,
+        80,
+        "b"
+       ],
+       [
+        84,
+        94,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Stronger, steadier drug levels: With the liver breaking down the main medication much more slowly, the primary HIV drug stays in your bloodstream at higher concentrations and for a longer period. This lets patients take smaller doses fewer times per day while keeping the medication effective.",
+      "r": [
+       [
+        0,
+        31,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "In order to gain more productive drugs you have to give up your liver's ability to super effectively clean your body from toxins etc."
+     },
+     {
+      "k": "h",
+      "lv": 2,
+      "t": "Single-tablet regimens"
+     },
+     {
+      "k": "p",
+      "t": "There are some fixed-dose pills that combine two or three antiretroviral drugs from more than one class into a single pill that is taken once a day."
+     },
+     {
+      "k": "p",
+      "t": "Todo and itadori work better together rather than by them selfs"
+     }
+    ]
+   },
+   {
+    "n": 5,
+    "q": "The phenomenon of a Berlin patient who was cured from HIV and is it possible to repeat this? Were there any attempts to repeat this success? And if there are not many of them, why didn’t it work well?",
+    "a": "The most famous case of the person who was cured from HIV and made CCR5 famous was a Berlin patient.\n\nThe most famous Berlin patient is Timothy Ray Brown. He was originally from Seattle, Washington. He was diagnosed with HIV in 1995 and began therapy. In 2006, Brown was diagnosed with acute myeloid leukemia (blood cancer). His physician, Dr. Gero Hütter, at Charité Hospital in Berlin, arranged for him to receive a hematopoietic stem cell transplant from a donor with the \"delta32\" mutation on the CCR5 receptor. Brown stopped taking his antiretroviral medication on the day of his first transplant. Three months after the first stem cell transplant, levels of HIV rapidly plummeted to undetectable levels while his CD4T cell count increased. In addition, blood and tissue samples from areas of the body where HIV is known to hide were tested.\n\nFailures and complications: Many attempts did not succeed—either because cancer returned, transplant complications occurred, or HIV rebounded after stopping medication\n\nHigh risk: Stem cell transplants carry serious risks, including graft-versus-host disease, and matching donors with CCR5Δ32 are rare. Doctors only perform them for people with life-threatening blood cancers who already need a transplant, not as a routine HIV treatment.\n\nImagine during this treatment you have no immunity so basically anything can kill you in the period of 20 days making it very risky for your life.",
+    "blocks": [
+     {
+      "k": "p",
+      "t": "The most famous case of the person who was cured from HIV and made CCR5 famous was a Berlin patient."
+     },
+     {
+      "k": "p",
+      "t": "The most famous Berlin patient is Timothy Ray Brown. He was originally from Seattle, Washington. He was diagnosed with HIV in 1995 and began therapy. In 2006, Brown was diagnosed with acute myeloid leukemia (blood cancer). His physician, Dr. Gero Hütter, at Charité Hospital in Berlin, arranged for him to receive a hematopoietic stem cell transplant from a donor with the \"delta32\" mutation on the CCR5 receptor. Brown stopped taking his antiretroviral medication on the day of his first transplant. Three months after the first stem cell transplant, levels of HIV rapidly plummeted to undetectable levels while his CD4T cell count increased. In addition, blood and tissue samples from areas of the body where HIV is known to hide were tested."
+     },
+     {
+      "k": "li",
+      "t": "Failures and complications: Many attempts did not succeed—either because cancer returned, transplant complications occurred, or HIV rebounded after stopping medication",
+      "r": [
+       [
+        0,
+        27,
+        "b"
+       ]
+      ]
+     },
+     {
+      "k": "li",
+      "t": "High risk: Stem cell transplants carry serious risks, including graft-versus-host disease, and matching donors with CCR5Δ32 are rare. Doctors only perform them for people with life-threatening blood cancers who already need a transplant, not as a routine HIV treatment.",
+      "r": [
+       [
+        0,
+        10,
+        "b"
+       ],
+       [
+        116,
+        123,
+        "i"
+       ]
+      ]
+     },
+     {
+      "k": "p",
+      "t": "Imagine during this treatment you have no immunity so basically anything can kill you in the period of 20 days making it very risky for your life."
+     }
+    ]
+   }
+  ]
  }
 ]

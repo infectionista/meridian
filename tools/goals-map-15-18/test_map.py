@@ -40,7 +40,8 @@ PRIZE_ID = {p['year']: f"U{p['unit']}.N{p['year']}" for p in PRIZES}
 VIDEOS = json.loads((HERE / 'videos.json').read_text(encoding='utf-8'))
 LEVEL = {'start': 'Simpler', 'deep': 'Deeper'}
 PREFIX = 'Nobel Prize for the Idea How To'
-N_ALL = 68 + 6 + len(PRIZES)                    # goals, student stations (five of a trail, one sheet of answers), Nobel Prizes
+N_STATIONS = 5 + len(ANSWERS)                   # five stations of a trail, and one for each sheet of answers
+N_ALL = 68 + N_STATIONS + len(PRIZES)           # goals, student stations, Nobel Prizes
 IN_UNIT = lambda u: sum(1 for p in PRIZES if p['unit'] == u)
 PORT = 8791
 fails = []
@@ -120,9 +121,9 @@ with sync_playwright() as p:
     # =========================== A. the map for any visitor ===========================
     pg = open_page(br)
     n_nodes = pg.evaluate('DATA.nodes.length')
-    check(len(PRIZES) == 118 and n_nodes == N_ALL == 192 and pg.locator('.node').count() == 192,
-          f'192 marks on the map: 68 goals, 6 student stations and 118 Nobel Prizes ({n_nodes})')
-    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 6 student stations · 118 Nobel Prizes · 59 videos and courses',
+    check(len(PRIZES) == 118 and N_STATIONS == 7 and n_nodes == N_ALL == 193 and pg.locator('.node').count() == 193,
+          f'193 marks on the map: 68 goals, 7 student stations and 118 Nobel Prizes ({n_nodes})')
+    check(pg.locator('#counts').text_content() == '68 goals · 83 links · 7 student stations · 118 Nobel Prizes · 59 videos and courses',
           'the count line keeps the curriculum numbers and counts the prizes and the videos apart from the goals')
 
     # nothing moves: every node sits where layout.json says, at once and two seconds later
@@ -194,7 +195,7 @@ with sync_playwright() as p:
     check(pg.evaluate("document.querySelectorAll('.node.dim').length") == 0 and pg.evaluate('location.hash') == '', 'pressing it again returns to the whole map')
 
     # bridges: off when the page opens, shown for the goal you select, all of them on demand
-    check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'unit') == 61, 'no bridge is drawn when the map opens; all 61 in-unit links are (55 between goals, 6 to student stations)')
+    check(pg.evaluate(VIS, 'cross') == 0 and pg.evaluate(VIS, 'unit') == 55 + N_STATIONS == 62, 'no bridge is drawn when the map opens; all 62 in-unit links are (55 between goals, 7 to student stations)')
     check(pg.evaluate(VIS, 'nobel') == 0 and pg.evaluate("document.querySelectorAll('g.edge.nobel').length") == 118,
           'the 118 links between a goal and its prize are not drawn until one of the two is picked')
     check(pg.locator('#btnCross').get_attribute('aria-pressed') == 'false', 'the Bridges button starts unpressed')
@@ -246,7 +247,7 @@ with sync_playwright() as p:
             shown = pg.evaluate("[...document.querySelectorAll('#panelBody .ans')].map(e => e.textContent)")
             asked = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec p.goal')].map(e => e.textContent)")
             ok = ('STUDENT WORK' in txt and 'nothing has been corrected' in txt and 'BUILDS ON' in txt
-                  and shown == [stored['intro']] + [x['a'] for x in stored['qa']] and asked == [x['q'] for x in stored['qa']]
+                  and shown == ([stored['intro']] if stored['intro'] else []) + [x['a'] for x in stored['qa']] and asked == [x['q'] for x in stored['qa']]
                   and pg.locator('#panelBody h3').inner_text().endswith(stored['title'])
                   and [h.rsplit('/', 1)[-1] for h in pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).map(a => a.getAttribute('href'))")]
                       == [stored['trainer'] + '.html']
@@ -255,6 +256,17 @@ with sync_playwright() as p:
             hub = pg.evaluate("id => DATA.edges.filter(e => e.t === id || e.s === id).map(e => [e.s, e.type])", sid)
             check(hub == [[stored['anchor'], 'unit']] and not any(sid in t['steps'] for t in pg.evaluate('DATA.trails')),
                   f"{sid}: it hangs from {stored['anchor']} inside its own unit, has no bridge, and stands on no trail")
+            # a long sheet is folded, answer by answer, so that the panel stays a panel; a short one is shown open as before
+            words = [len(x['a'].split()) for x in stored['qa']]
+            folds = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec details.more')].filter(d => d.querySelector('.ans')).map(d => [d.open, d.querySelector('summary').textContent])")
+            if sum(words) > 1200:
+                check(folds == [[False, f'The answer, as handed in · {w} words'] for w in words] and 'each is folded under its question' in txt,
+                      f'{sid}: its {sum(words)} words are folded, answer by answer, and each fold says how long the answer is')
+                pg.click('#panelBody .rsec details.more >> nth=0')
+                one = lambda t: re.sub(r'\s+', ' ', t).strip()
+                check(one(stored['qa'][0]['a'])[:120] in one(pg.evaluate(PANEL)), f'{sid}: a tap opens an answer in the panel')
+            else:
+                check(folds == [] and 'folded' not in txt, f'{sid}: its {sum(words)} words are shown open')
             continue
         ok = ('STUDENT WORK' in txt and sheet['trail']['name'] in txt and sheet['station']['what'] in txt
               and sheet['station']['module'] in txt and 'nothing has been corrected' in txt
@@ -393,8 +405,8 @@ with sync_playwright() as p:
     off = pg.evaluate("""({ pressed: document.getElementById('nchip').getAttribute('aria-pressed'),
       marks: [...document.querySelectorAll('.node')].filter(g => getComputedStyle(g).display !== 'none').length,
       plates: [...document.querySelectorAll('.terr-plate')].filter(g => getComputedStyle(g).display !== 'none').length, scale: __map.scale() })""")
-    check(off['pressed'] == 'false' and off['marks'] == 74 and off['plates'] == 0 and off['scale'] > wide * 1.2,
-          f"the chip hides the prizes and their shelves: 74 marks stay, and the map of goals fills the canvas as it did before ({wide:.2f} → {off['scale']:.2f})")
+    check(off['pressed'] == 'false' and off['marks'] == 68 + N_STATIONS == 75 and off['plates'] == 0 and off['scale'] > wide * 1.2,
+          f"the chip hides the prizes and their shelves: 75 marks stay, and the map of goals fills the canvas as it did before ({wide:.2f} → {off['scale']:.2f})")
     pg.click('.uchip[data-u="8"]')
     pg.wait_for_timeout(700)
     check(pg.evaluate("document.querySelectorAll('.node.lit').length") == 8 + 36 and not pg.evaluate('__map.far()'), 'a unit chip then flies to the goals alone')
@@ -607,7 +619,13 @@ with sync_playwright() as p:
     check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U6.S6'], 'a word that stands only in a student’s answers finds that station')
     pg.fill('#q', 'pcr')
     pg.wait_for_timeout(200)
-    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U3.K3', 'U3.N1993'], 'a word of a discovery finds the goal and the prize for it')
+    found = pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")
+    check(found == ['U3.K3', 'U7.S7', 'U3.N1993'], f'a word of a discovery finds the goal, the student station whose answers explain it, and the prize for it ({found})')
+    for word in ('king of infections', 'berlin'):
+        pg.fill('#q', word)
+        pg.wait_for_timeout(200)
+        check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U7.S7'],
+              f'“{word}” finds the station of the second sheet of answers: by its title, and by a word that stands only in a folded answer')
     pg.fill('#q', 'curie')
     pg.wait_for_timeout(200)
     check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U8.N1911', 'U8.N1935'], 'the name of a laureate finds the prizes: Marie Curie in 1911, Irène Joliot-Curie in 1935')
