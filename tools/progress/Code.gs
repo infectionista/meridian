@@ -20,11 +20,21 @@
  *   Tasks 15–18 (или 11–14) — копия списка заданий карты (каталог), для справки и на случай,
  *                    когда сайт недоступен.
  *   Events, State, Quiz log, Quiz stats — как в версии 1 (ачивки и квизы тренажёров).
+ *   Visits, Modules — individual tracks (the 15–18 map for now): what a student opened on the map
+ *                    and the modules the student put together from stations. Visits is written only
+ *                    while the student has switched recording on (State: column track).
+ *   Tracks 15–18, Interest 15–18 — the two summaries the teacher reads: by student and by station.
+ *                    The script builds them from Visits and Modules; do not edit them by hand.
  *
  * API (Web app, Execute as: Me, Access: Anyone). Всё поддерживает &callback=fn (JSONP).
- *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-21b'}
+ *   GET ?mode=ping                                   → {ok, v:2, rev:'2026-12-29a'}
  *   Личная ссылка (ключ ученика):
- *   GET ?key=K&map=15-18                             → {ok, name, code, keys, checks:[…]}
+ *   GET ?key=K&map=15-18                             → {ok, name, code, keys, checks:[…],
+ *                                                        track:{on, seen, since}, visits:[…], modules:[…]}
+ *   GET ?key=K&map=15-18&action=track&on=1|0[&erase=1]   switch recording on / pause it; erase what is recorded
+ *   GET ?key=K&map=15-18&action=seen&ev=U3.K1~o;U3.K1~m~trainer~Build the Protein
+ *                                                      cards opened (o) and materials opened (m); written only while recording is on
+ *   GET ?key=K&map=15-18&action=modules&mods=Name~U3.K1,U6.S1;Other~U3.K3   all of the student's modules (replaces the list)
  *   GET ?key=K&map=15-18&action=done&goal=U3.K1&task=T[&link=https://…]
  *   GET ?key=K&map=15-18&action=undo&goal=U3.K1&task=T
  *   Имя + код (тренажёры, как раньше):
@@ -45,7 +55,7 @@
 
 const V = 2;
 /* Какая редакция этого файла установлена: её называет ?mode=ping. */
-const REV = '2026-12-21b';
+const REV = '2026-12-29a';
 const TYPES = ['trainer', 'trail', 'step', 'open', 'quiz'];
 
 const SITE = 'https://meridian-one-jet.vercel.app/';
@@ -79,6 +89,17 @@ const TAUGHT_WORDS = {
   'no': 'ahead', 'n': 'ahead', 'нет': 'ahead', 'ahead': 'ahead', 'впереди': 'ahead'
 };
 
+/* Individual tracks. Visits: one row per student and node. Modules: one row per student and module. */
+const VISIT_HEAD = ['Student', 'Map', 'Node', 'Kind', 'Name', 'Opens', 'Days', 'Materials', 'Materials opened', 'First', 'Last'];
+const VI = { student: 0, map: 1, node: 2, kind: 3, name: 4, opens: 5, days: 6, mats: 7, list: 8, first: 9, last: 10 };
+const MODULE_HEAD = ['Student', 'Map', 'Module', 'Stations', 'Names', 'Updated'];
+const MO = { student: 0, map: 1, name: 2, nodes: 3, names: 4, when: 5 };
+const TRACK_HEAD = ['Student', 'Trail recording', 'Last visit', 'Interest trail (most returned-to first)', 'Materials opened most', 'Modules'];
+const INTEREST_HEAD = ['Node', 'Unit', 'Kind', 'Name', 'Returned to by', 'In modules of'];
+/* A node of a map: a goal (K, A, C), a student station (S) or a Nobel Prize (N, with its year). */
+const NODE_RE = /^U\d{1,2}\.[KACSN]\d{1,4}$/;
+const MODS_MAX = 5, MOD_NODES_MAX = 12, MOD_NAME_MAX = 40, EV_MAX = 24, MAT_TITLE_MAX = 60, MAT_KEEP = 20, TRAIL_TOP = 7;
+
 const GOAL_RE = /^U\d{1,2}\.[KAC]\d{1,2}$/;
 const TASK_RE = /^[A-Za-z0-9_:.\-]{1,48}$/;
 const LINK_RE = /^https?:\/\/[^\s"'<>]{4,480}$/;
@@ -100,6 +121,9 @@ function doGet(e) {
       const map = MAPS[who.group] ? who.group : mapId_(asked);
       if (p.action === 'done') return out_(done_(who, map, p.goal, p.task, p.link), cb);
       if (p.action === 'undo') return out_(undo_(who, map, p.goal, p.task), cb);
+      if (p.action === 'seen') return out_(seen_(who, map, p.ev), cb);
+      if (p.action === 'track') return out_(track_(who, map, p.on, p.erase), cb);
+      if (p.action === 'modules') return out_(modules_(who, map, p.mods), cb);
       return out_(me_(who, map), cb);
     }
     const auth = auth_(p.name, p.code);
@@ -130,7 +154,8 @@ function onOpen() {
   SpreadsheetApp.getActive().addMenu('Science Map', [
     { name: 'Make personal links', functionName: 'makeLinks' },
     { name: 'Rebuild “Completed” table', functionName: 'rebuildAll' },
-    { name: 'Refresh task list', functionName: 'refreshTasks' }
+    { name: 'Refresh task list', functionName: 'refreshTasks' },
+    { name: 'Rebuild interest tables', functionName: 'rebuildTracks' }
   ]);
 }
 
@@ -204,6 +229,7 @@ function rebuildAll() {
     fillChecks_();
     n = syncTrainers_();
     maps.forEach(function (m) { rebuildCompleted_(m); });
+    if (ss_().getSheetByName('Visits') || ss_().getSheetByName('Modules')) maps.forEach(function (m) { safeTracks_(m, true); });
   } finally { lock.releaseLock(); }
   SpreadsheetApp.getActive().toast(!maps.length ? noGroupYet_()
     : '“Completed” rebuilt.' + (n ? ' ' + n + ' trainer result(s) added from earlier sessions.' : ''), 'Science Map', 8);
@@ -223,7 +249,8 @@ function refreshTasks() {
 function me_(who, map) {
   return {
     ok: true, v: V, name: who.name, code: who.code, group: who.group, map: map,
-    keys: stateKeys_(who.name), checks: checksFor_(who.name, map)
+    keys: stateKeys_(who.name), checks: checksFor_(who.name, map),
+    track: trackState_(who.name), visits: visitsFor_(who.name, map), modules: modulesFor_(who.name, map)
   };
 }
 
@@ -910,6 +937,393 @@ function classView_(map) {
   return view;
 }
 
+/* ---------- individual tracks: what a student opens, and the modules a student puts together ----------
+   Nothing is recorded until the student has switched recording on (the map asks once, in plain words).
+   The student sees the same record the teacher sees, can pause it and can erase it.
+   A module is the student's own statement, made by hand, so it needs no recording. */
+
+function trackState_(name) {
+  const on = flagOf_(name, 'track'), seen = flagOf_(name, 'track:seen');
+  return { on: on !== '', seen: on !== '' || seen !== '', since: on === '' ? '' : isoDate_(on) };
+}
+
+/* A flag of one student in the State sheet (a column of its own): its value, '' when it is not set. */
+function flagOf_(name, key) {
+  const sh = ss_().getSheetByName('State');
+  if (!sh) return '';
+  const lastCol = sh.getLastColumn();
+  if (lastCol < 2) return '';
+  const header = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  const col = header.indexOf(key) + 1, row = findRow_(sh, name);
+  if (!col || !row) return '';
+  const v = sh.getRange(row, col).getValue();
+  return v === null || v === undefined ? '' : v;
+}
+
+function setFlag_(name, key, value) {
+  const sh = sheet_('State', ['Name']);
+  const header = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0];
+  let col = header.indexOf(key) + 1;
+  if (col === 0) { col = header.length + 1; sh.getRange(1, col).setValue(key).setFontWeight('bold'); }
+  let row = findRow_(sh, name);
+  if (row === 0) { row = sh.getLastRow() + 1; sh.getRange(row, 1).setValue(name); }
+  sh.getRange(row, col).setValue(value);
+}
+
+/* The student's answer to "keep my trail?": on, or off (a pause: what is recorded stays). erase removes what is recorded. */
+function track_(who, map, on, erase) {
+  const want = String(on) === '1';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const was = flagOf_(who.name, 'track') !== '';
+    if (want && !was) setFlag_(who.name, 'track', new Date());
+    if (!want && was) setFlag_(who.name, 'track', '');
+    if (flagOf_(who.name, 'track:seen') === '') setFlag_(who.name, 'track:seen', new Date());
+    const gone = String(erase) === '1' ? eraseVisits_(who.name, map) : 0;
+    if (want !== was || gone) logEvent_(who.name, 'track', map + ':' + (want ? 'on' : 'off') + (gone ? ':erased ' + gone : ''));
+    safeTracks_(map, true);
+    return { ok: true, track: trackState_(who.name), visits: visitsFor_(who.name, map) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function eraseVisits_(name, map) {
+  const sh = ss_().getSheetByName('Visits');
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues(), low = name.toLowerCase();
+  let n = 0;
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][VI.student]).trim().toLowerCase() === low && normGroup_(vals[i][VI.map]) === map) { sh.deleteRow(i + 2); n++; }
+  }
+  return n;
+}
+
+/* Student, map, the node, the module name and the lists are kept as text: a module called 11-14 is not 14 November. */
+function visitsSheet_() {
+  let sh = ss_().getSheetByName('Visits');
+  if (sh) return sh;
+  sh = sheet_('Visits', VISIT_HEAD);
+  try {
+    const below = Math.max(sh.getMaxRows() - 1, 1);
+    [VI.student, VI.map, VI.node, VI.name, VI.list].forEach(function (c) { sh.getRange(2, c + 1, below, 1).setNumberFormat('@'); });
+    sh.getRange(1, 1).setNote('What each student opened on the map: one row per student and station.\n' +
+      'It is written only while the student has switched recording on, and the student sees the same record on the map.\n' +
+      'Opens: how many times the card was opened. Days: on how many different days. Materials: how many materials were opened from it.\n' +
+      'Written by the script: do not edit. The summary to read is in the Tracks and Interest tabs.');
+    sh.setColumnWidth(VI.name + 1, 240); sh.setColumnWidth(VI.list + 1, 360);
+  } catch (err) { /* the formatting is optional */ }
+  return sh;
+}
+
+function modulesSheet_() {
+  let sh = ss_().getSheetByName('Modules');
+  if (sh) return sh;
+  sh = sheet_('Modules', MODULE_HEAD);
+  try {
+    const below = Math.max(sh.getMaxRows() - 1, 1);
+    [MO.student, MO.map, MO.name, MO.nodes, MO.names].forEach(function (c) { sh.getRange(2, c + 1, below, 1).setNumberFormat('@'); });
+    sh.getRange(1, 1).setNote('The modules students put together on the map: one row per student and module.\n' +
+      'A module is a set of stations the student wants more of. The student names it and can change it at any time.\n' +
+      'Written by the script: do not edit. The summary to read is in the Tracks and Interest tabs.');
+    sh.setColumnWidth(MO.nodes + 1, 220); sh.setColumnWidth(MO.names + 1, 420);
+  } catch (err) { /* the formatting is optional */ }
+  return sh;
+}
+
+/* The nodes of a map and what they are called, from the catalogue: the goals, and (others) the student
+   stations and the Nobel Prizes. whole = the catalogue lists every node, so a node it does not name is no node. */
+function nodeBook_(map) {
+  const cat = catalog_(map, false), book = { names: {}, units: {}, order: [], whole: false, none: !cat };
+  if (!cat) return book;
+  const add = function (o) { book.names[o.id] = String(o.label); book.units[o.id] = o.unit; book.order.push(o.id); };
+  cat.goals.forEach(add);
+  (cat.others || []).forEach(add);
+  book.whole = !!cat.others;
+  return book;
+}
+function kindOf_(node) { return /\.S/.test(node) ? 'station' : /\.N/.test(node) ? 'prize' : 'goal'; }
+function knownNode_(book, node) {
+  return NODE_RE.test(node) && (book.none || book.names[node] !== undefined || (!book.whole && kindOf_(node) !== 'goal'));
+}
+
+/* A text that came from a page: no control characters, none of the separators used here, and nothing at its
+   start that a sheet would run as a formula. */
+function clean_(s, max) {
+  return String(s === null || s === undefined ? '' : s).replace(/[\u0000-\u001f\u007f;~|]/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^[=+\-@\s]+/, '').slice(0, max).trim();
+}
+function plural_(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+/* "U3.K1~o;U3.K1~m~trainer~Build the Protein": a card opened (o), a material opened from it (m, its kind, its title). */
+function parseEvents_(ev, book) {
+  const out = [];
+  String(ev === null || ev === undefined ? '' : ev).split(';').slice(0, EV_MAX).forEach(function (part) {
+    const f = part.split('~'), node = String(f[0] || '').trim().toUpperCase(), t = f[1];
+    if (!knownNode_(book, node)) return;
+    if (t === 'o') { out.push({ node: node, t: 'o' }); return; }
+    if (t !== 'm') return;
+    const kind = clean_(f[2], 16).toLowerCase().replace(/[^a-z ]/g, '').trim() || 'link';
+    const title = clean_(f.slice(3).join(' '), MAT_TITLE_MAX);
+    if (title) out.push({ node: node, t: 'm', kind: kind, title: title });
+  });
+  return out;
+}
+
+/* "Build the Protein (trainer) ×3; DNA slides (slides)" <-> [{title, kind, n}] */
+function readMats_(text) {
+  const out = [];
+  String(text || '').split('; ').forEach(function (item) {
+    const m = /^(.*) \(([a-z ]+)\)(?: ×(\d+))?$/.exec(item.trim());
+    if (m) out.push({ title: m[1], kind: m[2], n: Number(m[3] || 1) });
+  });
+  return out;
+}
+function writeMats_(list) {
+  return list.map(function (x) { return x.title + ' (' + x.kind + ')' + (x.n > 1 ? ' ×' + x.n : ''); }).join('; ');
+}
+
+/* What the map reports while a student browses. Written only while that student's recording is on. */
+function seen_(who, map, ev) {
+  const st = trackState_(who.name);
+  if (!st.on) return { ok: false, error: 'off', track: st };
+  const book = nodeBook_(map), events = parseEvents_(ev, book);
+  if (!events.length) return { ok: true, track: st, visits: visitsFor_(who.name, map) };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = visitsSheet_(), last = sh.getLastRow(), low = who.name.toLowerCase();
+    const vals = last < 2 ? [] : sh.getRange(2, 1, last - 1, VISIT_HEAD.length).getValues();
+    const rowOf = {}, fresh = {}, touched = {};
+    vals.forEach(function (v, i) {
+      if (String(v[VI.student]).trim().toLowerCase() === low && normGroup_(v[VI.map]) === map) rowOf[String(v[VI.node]).trim()] = i;
+    });
+    const now = new Date(), today = isoDate_(now);
+    events.forEach(function (e) {
+      let v;
+      if (rowOf[e.node] !== undefined) { v = vals[rowOf[e.node]]; touched[rowOf[e.node]] = true; }
+      else v = fresh[e.node] || (fresh[e.node] = [who.name, map, e.node, kindOf_(e.node), book.names[e.node] || '', 0, 0, 0, '', now, '']);
+      if (!isDate_(v[VI.last]) || isoDate_(v[VI.last]) !== today) v[VI.days] = (Number(v[VI.days]) || 0) + 1;      // a new day
+      v[VI.last] = now;
+      if (e.t === 'o') { v[VI.opens] = (Number(v[VI.opens]) || 0) + 1; return; }
+      v[VI.mats] = (Number(v[VI.mats]) || 0) + 1;
+      const list = readMats_(v[VI.list]);
+      const hit = list.filter(function (x) { return x.title === e.title && x.kind === e.kind; })[0];
+      if (hit) hit.n++; else if (list.length < MAT_KEEP) list.push({ title: e.title, kind: e.kind, n: 1 });
+      v[VI.list] = writeMats_(list);
+    });
+    Object.keys(touched).forEach(function (i) { sh.getRange(Number(i) + 2, 1, 1, VISIT_HEAD.length).setValues([vals[i]]); });
+    Object.keys(fresh).forEach(function (k) { sh.appendRow(fresh[k]); });
+    safeTracks_(map, false);
+    return { ok: true, track: st, visits: visitsFor_(who.name, map) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* The Visits rows of one map: lower-case student name -> rows. */
+function allVisits_(map) {
+  const by = {}, sh = ss_().getSheetByName('Visits');
+  if (!sh || sh.getLastRow() < 2) return by;
+  sh.getRange(2, 1, sh.getLastRow() - 1, VISIT_HEAD.length).getValues().forEach(function (v) {
+    const node = String(v[VI.node]).trim();
+    if (normGroup_(v[VI.map]) !== map || !NODE_RE.test(node)) return;
+    const who = String(v[VI.student]).trim().toLowerCase();
+    (by[who] || (by[who] = [])).push({
+      node: node, opens: Number(v[VI.opens]) || 0, days: Number(v[VI.days]) || 0, mats: Number(v[VI.mats]) || 0,
+      list: String(v[VI.list] || ''), first: isoDate_(v[VI.first]), last: isoDate_(v[VI.last])
+    });
+  });
+  return by;
+}
+function visitsFor_(name, map) { return allVisits_(map)[name.toLowerCase()] || []; }
+
+/* The Modules rows of one map: lower-case student name -> [{name, nodes}]. */
+function allModules_(map) {
+  const by = {}, sh = ss_().getSheetByName('Modules');
+  if (!sh || sh.getLastRow() < 2) return by;
+  sh.getRange(2, 1, sh.getLastRow() - 1, MODULE_HEAD.length).getValues().forEach(function (v) {
+    if (normGroup_(v[MO.map]) !== map) return;
+    const ids = String(v[MO.nodes] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return NODE_RE.test(x); });
+    if (!ids.length) return;
+    const who = String(v[MO.student]).trim().toLowerCase();
+    (by[who] || (by[who] = [])).push({ name: String(v[MO.name]), nodes: ids });
+  });
+  return by;
+}
+function modulesFor_(name, map) { return allModules_(map)[name.toLowerCase()] || []; }
+
+/* "Name~U3.K1,U6.S1;Other~U3.K3" -> [{name, nodes}]; null when it is not a list this map can keep. */
+function parseModules_(mods, book) {
+  const out = [], seen = {};
+  const parts = String(mods === null || mods === undefined ? '' : mods).split(';').filter(function (x) { return x.trim() !== ''; });
+  if (parts.length > MODS_MAX) return null;
+  for (let i = 0; i < parts.length; i++) {
+    const f = parts[i].split('~'), name = clean_(f[0], MOD_NAME_MAX), low = name.toLowerCase();
+    if (f.length !== 2 || !name || seen[low]) return null;
+    seen[low] = true;
+    const ids = [], had = {}, raw = f[1].split(',');
+    for (let j = 0; j < raw.length; j++) {
+      const id = raw[j].trim().toUpperCase();
+      if (!id) continue;
+      if (!knownNode_(book, id)) return null;
+      if (!had[id]) { had[id] = true; ids.push(id); }
+    }
+    if (!ids.length || ids.length > MOD_NODES_MAX) return null;
+    out.push({ name: name, nodes: ids });
+  }
+  return out;
+}
+
+/* The student's modules, whole: what was there for this student on this map is replaced. */
+function modules_(who, map, mods) {
+  const book = nodeBook_(map), list = parseModules_(mods, book);
+  if (!list) return { ok: false, error: 'bad request' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = modulesSheet_(), low = who.name.toLowerCase();
+    if (sh.getLastRow() >= 2) {
+      const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+      for (let i = vals.length - 1; i >= 0; i--) {
+        if (String(vals[i][MO.student]).trim().toLowerCase() === low && normGroup_(vals[i][MO.map]) === map) sh.deleteRow(i + 2);
+      }
+    }
+    const now = new Date();
+    list.forEach(function (m) {
+      sh.appendRow([who.name, map, m.name, m.nodes.join(', '), m.nodes.map(function (id) { return book.names[id] || id; }).join(' · '), now]);
+    });
+    logEvent_(who.name, 'modules', map + ':' + list.length);
+    safeTracks_(map, true);
+    return { ok: true, modules: modulesFor_(who.name, map) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- the two tables the teacher reads: Tracks (by student) and Interest (by station) ---------- */
+
+function tracksName_(map) { return 'Tracks ' + map.replace('-', '–'); }
+function interestName_(map) { return 'Interest ' + map.replace('-', '–'); }
+
+/* A student's interest trail. The strongest sign is coming back on another day, then opening the materials,
+   then opening the card again; a station opened once, with nothing opened from it, is not on the trail.
+   The map draws the student's own trail by the same rule (interestSteps in app.js). */
+function rankVisits_(rows) {
+  return rows.filter(function (v) { return v.days >= 2 || v.mats >= 1 || v.opens >= 2; })
+    .sort(function (a, b) { return b.days - a.days || b.mats - a.mats || b.opens - a.opens || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0); });
+}
+
+function safeTracks_(map, force) {
+  try {
+    const cache = cache_(), ck = 'tracks:' + map;
+    if (!force && cache.get(ck)) return;            // while students browse, the tables are rebuilt at most every ten minutes
+    rebuildTracks_(map);
+    cache.put(ck, '1', 600);
+  } catch (err) {}
+}
+
+/* Menu: Science Map → Rebuild interest tables. */
+function rebuildTracks() {
+  const maps = activeMaps_();
+  maps.forEach(function (m) { rebuildTracks_(m); cache_().put('tracks:' + m, '1', 600); });
+  SpreadsheetApp.getActive().toast(maps.length
+    ? 'Rebuilt: ' + maps.map(function (m) { return '“' + tracksName_(m) + '” and “' + interestName_(m) + '”'; }).join(', ') + '.'
+    : noGroupYet_(), 'Science Map', 8);
+}
+
+function rebuildTracks_(map) {
+  const studs = studentsOf_(map), book = nodeBook_(map), visits = allVisits_(map), mods = allModules_(map);
+  const label = function (id) { return (book.names[id] || id) + ' [' + id + ']'; };
+  const count = function (v) { return plural_(v.days, 'day') + ' · ' + plural_(v.opens, 'open') + (v.mats ? ' · ' + plural_(v.mats, 'material') : ''); };
+
+  /* by student */
+  const rows = [TRACK_HEAD];
+  studs.forEach(function (s) {
+    const low = s.name.toLowerCase(), vs = visits[low] || [], ms = mods[low] || [], st = trackState_(s.name);
+    const state = st.on ? 'on (since ' + st.since + ')' : !st.seen ? 'not answered yet' : vs.length ? 'paused' : 'off (said “not now”)';
+    let lastDay = '';
+    const lastIso = vs.reduce(function (a, v) { return v.last > a ? v.last : a; }, '');
+    if (lastIso) { const p = lastIso.split('-'); lastDay = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+    const top = rankVisits_(vs).slice(0, TRAIL_TOP);
+    const trail = top.length ? top.map(function (v, i) { return (i + 1) + '. ' + label(v.node) + ' · ' + count(v); }).join('\n')
+      : vs.length ? '(' + plural_(vs.length, 'station') + ' opened once, none yet returned to)' : '';
+    const tally = {}, order = [];
+    vs.forEach(function (v) {
+      readMats_(v.list).forEach(function (m) {
+        const k = m.title + ' (' + m.kind + ')';
+        if (!(k in tally)) { tally[k] = 0; order.push(k); }
+        tally[k] += m.n;
+      });
+    });
+    order.sort(function (a, b) { return tally[b] - tally[a]; });
+    const mats = order.slice(0, 8).map(function (k) { return k + (tally[k] > 1 ? ' ×' + tally[k] : ''); }).join('\n');
+    const modules = ms.map(function (m) { return '★ ' + m.name + ': ' + m.nodes.map(label).join('; '); }).join('\n');
+    rows.push([s.name, state, lastDay, trail, mats, modules]);
+  });
+  const sh = sheet_(tracksName_(map), TRACK_HEAD);
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, TRACK_HEAD.length).setValues(rows);
+  try {
+    sh.getRange(1, 1, 1, TRACK_HEAD.length).setFontWeight('bold');
+    sh.getRange(1, 1).setNote('One row per student of the group ' + map + ': the interest trail and the modules, side by side.\n' +
+      'Interest trail: the stations the student came back to, strongest first (more days, then more materials opened, then more opens). ' +
+      'It exists only for a student who switched recording on; a visit is a weak sign of interest, so read it next to the modules.\n' +
+      'Modules: the stations the student put together as what they want more of. This is the student’s own statement.\n' +
+      'Built by the script from the Visits and Modules tabs: do not edit, it is written anew. Menu Science Map → Rebuild interest tables rebuilds it now.');
+    sh.setFrozenRows(1); sh.setFrozenColumns(1);
+    sh.setColumnWidth(2, 170); sh.setColumnWidth(3, 90); sh.setColumnWidth(4, 430); sh.setColumnWidth(5, 300); sh.setColumnWidth(6, 430);
+    if (rows.length > 1) sh.getRange(2, 1, rows.length - 1, TRACK_HEAD.length).setWrap(true).setVerticalAlignment('top');
+  } catch (err) { /* the formatting is optional */ }
+
+  /* by station: who came back to it, and whose modules it is in */
+  const cell = {};
+  studs.forEach(function (s) {
+    const low = s.name.toLowerCase();
+    (visits[low] || []).forEach(function (v) { (cell[v.node] || (cell[v.node] = {}))[low] = { v: v, mods: [] }; });
+    (mods[low] || []).forEach(function (m) {
+      m.nodes.forEach(function (id) {
+        const c = cell[id] || (cell[id] = {});
+        (c[low] || (c[low] = { v: null, mods: [] })).mods.push(m.name);
+      });
+    });
+  });
+  const pos = {};
+  book.order.forEach(function (id, i) { pos[id] = i; });
+  const at = function (id) { return pos[id] === undefined ? 1e6 : pos[id]; };
+  const head = INTEREST_HEAD.concat(studs.map(function (s) { return s.name; }));
+  const body = Object.keys(cell).map(function (id) {
+    let back = 0, inMods = 0;
+    const cells = studs.map(function (s) {
+      const c = cell[id][s.name.toLowerCase()];
+      if (!c) return '';
+      if (c.v && c.v.days >= 2) back++;
+      if (c.mods.length) inMods++;
+      return (c.v ? [count(c.v)] : []).concat(c.mods.length ? ['★ ' + c.mods.join(', ')] : []).join('\n');
+    });
+    return { id: id, back: back, inMods: inMods,
+             row: [id, book.units[id] === undefined ? '' : 'U' + book.units[id], kindOf_(id), book.names[id] || '', back, inMods].concat(cells) };
+  }).sort(function (a, b) { return b.inMods - a.inMods || b.back - a.back || at(a.id) - at(b.id); });
+  const ish = sheet_(interestName_(map), head);
+  if (ish.getMaxColumns() < head.length) ish.insertColumnsAfter(ish.getMaxColumns(), head.length - ish.getMaxColumns());
+  ish.clearContents();
+  ish.getRange(1, 1, body.length + 1, head.length).setValues([head].concat(body.map(function (b) { return b.row; })));
+  try {
+    ish.getRange(1, 1, 1, head.length).setFontWeight('bold');
+    ish.getRange(1, 1).setNote('One row per station that a student of the group ' + map + ' opened or put into a module; one column per student.\n' +
+      'The stations asked for by the most students come first: this is the table for forming module groups.\n' +
+      'In a student’s cell: days · opens · materials (from the record of a student who switched recording on), and ★ with the module the station is in.\n' +
+      'Built by the script: do not edit, it is written anew.');
+    ish.getRange(1, 5).setNote('How many students opened this station on two or more different days.');
+    ish.getRange(1, 6).setNote('How many students have this station in one of their modules.');
+    ish.setFrozenRows(1); ish.setFrozenColumns(1);
+    ish.setColumnWidth(4, 260);
+    for (let c = INTEREST_HEAD.length + 1; c <= head.length; c++) ish.setColumnWidth(c, 190);
+    if (body.length) ish.getRange(2, 1, body.length, head.length).setWrap(true).setVerticalAlignment('top');
+  } catch (err) { /* the formatting is optional */ }
+}
+
 /* ---------- sheets ---------- */
 
 function ss_() { return SpreadsheetApp.getActive(); }
@@ -961,7 +1375,7 @@ function stateKeys_(name) {
   const vals = sh.getRange(row, 1, 1, lastCol).getValues()[0];
   const keys = [];
   for (let c = 1; c < lastCol; c++) {
-    if (String(vals[c]) !== '') keys.push(String(header[c]));
+    if (String(vals[c]) !== '' && String(header[c]).indexOf('track') !== 0) keys.push(String(header[c]));      // track, track:seen are flags, not achievements
   }
   return keys;
 }

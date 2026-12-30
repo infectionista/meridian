@@ -635,7 +635,13 @@ cat_goals = [{
               for w in n['ways']],
 } for n in nodes if n['strand'] not in ('S', 'N')]
 cat_v = hashlib.sha1(json.dumps(cat_goals, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:10]
-catalogue = {'map': MAP_ID, 'page': 'goals-map-15-18.html', 'v': cat_v, 'ways': list(WAYS), 'goals': cat_goals}
+# The nodes that are no goals (student stations, Nobel Prizes), by code and name. Nothing is checked on them:
+# the script needs them to know every node of the map, for the individual tracks (what a student opened,
+# the modules a student put together). They are no part of the catalogue's version: the checks did not change.
+cat_others = [{'id': n['id'], 'unit': n['unit'], 'kind': 'station' if n['strand'] == 'S' else 'prize',
+               'label': n['label'] if n['strand'] == 'S' else f"Nobel Prize {n['year']}: {n['short']}"}
+              for n in nodes if n['strand'] in ('S', 'N')]
+catalogue = {'map': MAP_ID, 'page': 'goals-map-15-18.html', 'v': cat_v, 'ways': list(WAYS), 'goals': cat_goals, 'others': cat_others}
 (ROOT / 'tasks-15-18.json').write_text(json.dumps(catalogue, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 print('catalogue:', sum(len(g['tasks']) for g in cat_goals), 'tasks on', len(cat_goals), 'goals, version', cat_v)
 
@@ -664,6 +670,9 @@ cfg = {
     'counts': {'goals': GOAL_COUNT, 'stations': len(student_ids), 'nobel': len(nobel_ids), 'watch': len(VIDEOS),
                'links': sum(1 for e in edges if e['type'] != 'nobel' and e['s'] not in student_ids and e['t'] not in student_ids)},
     'nobel': {'prefix': NOBEL_PREFIX} if nobel_ids else None,
+    # Individual tracks: a signed-in student may keep a trail of the stations they come back to, and put stations
+    # together into modules. The page offers it only when the progress script behind the map knows about it.
+    'tracks': True,
 }
 tpl = TEMPLATE.read_text(encoding='utf-8')
 app = APP.read_text(encoding='utf-8')

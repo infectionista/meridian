@@ -14,6 +14,8 @@
    Where the class is shows as tinted ground (covered) and beacons (now).
    Nobel Prizes in Chemistry stand on shelves beside the units, all in one colour of
    their own (--nobel), which no unit, station or control uses.
+   What is a signed-in student's own (their interest trail, their modules, the star on a
+   station they put into a module) has one colour of its own too (--mine).
    Light white-and-lilac Meridian theme, same family as the trainers. */
 :root {
   color-scheme: light;
@@ -32,6 +34,7 @@
   --amber:       #7A5B00;
   --nobel:       #14151C;
   --video:       #D92D20;
+  --mine:        #B0246B;
   --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
 }
@@ -153,6 +156,11 @@ h1 .hi { color: var(--violet); }
 .node.st-checked .tick { display: inline; }
 .node .tick circle { fill: var(--mint-deep); stroke: #fff; stroke-width: 1.5; }
 .node .tick text { fill: #fff; font: 700 8px var(--ui); text-anchor: middle; }
+/* the star of a station the student has put into one of their modules */
+.node .mm { display: none; pointer-events: none; }
+.node.in-mod .mm { display: inline; }
+.node .mm circle { fill: var(--mine); stroke: #fff; stroke-width: 1.5; }
+.node .mm text { fill: #fff; font: 700 7.5px var(--ui); text-anchor: middle; }
 
 /* the class layer: covered goals stand on ground tinted in their unit's colour, the goals the
    class is working on carry a beacon. It lies under the links and takes no clicks. */
@@ -198,6 +206,10 @@ h1 .hi { color: var(--violet); }
 .trailnum circle { fill: var(--violet); stroke: #fff; stroke-width: 1.5; }
 .trailnum text { fill: #fff; font: 700 10px var(--ui); text-anchor: middle; }
 .trailnum.cur circle { fill: var(--fg); }
+/* a trail of the student's own: the interest trail, a module */
+.trailpath.mine { stroke: var(--mine); stroke-opacity: .45; stroke-dasharray: 2 9; }
+.trailnum.mine circle { fill: var(--mine); }
+.trailnum.mine.cur circle { fill: var(--fg); }
 
 /* ---------- things that float over the canvas ---------- */
 #zoomer { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
@@ -224,6 +236,7 @@ h1 .hi { color: var(--violet); }
   position: absolute; left: 12px; top: 12px; z-index: 7; width: min(430px, calc(100% - 24px)); background: var(--panel);
   border: 1.5px solid var(--violet); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(22,25,37,.10);
 }
+#trailbar.mine { border-color: var(--mine); }
 #trailbar .tb-top { display: flex; align-items: flex-start; gap: 8px; }
 #trailbar b { font-size: 14px; line-height: 1.3; flex: 1; }
 #trailbar .x { border: 0; background: none; font-size: 18px; line-height: 1; color: var(--fg-dim); cursor: pointer; padding: 2px 4px; }
@@ -249,6 +262,20 @@ h1 .hi { color: var(--violet); }
 .trow:hover { border-color: var(--violet); background: var(--violet-soft); }
 .trow.on { border-color: var(--violet); background: var(--violet-soft); }
 .trow small { display: block; font-weight: 500; font-size: 12px; color: var(--fg-dim); margin-top: 2px; }
+.trow.mine { border-color: var(--mine); }
+.trow.mine:hover { background: #FCEEF5; }
+/* the question asked once of a signed-in student: keep a trail of my own, or not. It waits for an answer. */
+.pop.ask { top: auto; right: auto; left: 60px; bottom: 12px; border: 1.5px solid var(--mine); }
+.pop.ask h4 { color: var(--mine); }
+.trkact { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 8px; }
+.go { font: 700 12px/1 var(--ui); color: #fff; background: var(--violet); border: 0; border-radius: 8px; padding: 9px 11px; cursor: pointer; }
+.go[disabled], .ghost[disabled] { opacity: .5; cursor: default; }
+.undo { font: 600 12px var(--ui); color: var(--fg-dim); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 2px; }
+.pop.ask .go, #popMe .trkact .go { background: var(--mine); }
+.modrow { border-top: 1px solid var(--line); padding: 8px 2px; font-size: 13px; }
+.modrow b { display: block; }
+.modrow small { display: block; font-size: 12px; color: var(--fg-dim); margin: 2px 0 4px; }
+.modact { display: flex; gap: 12px; }
 
 /* ---------- panel ---------- */
 #panel {
@@ -323,7 +350,19 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
 .wact .go { font: 700 12px/1 var(--ui); color: #fff; background: var(--violet); border: 0; border-radius: 8px; padding: 9px 11px; cursor: pointer; }
 .wact .go[disabled] { opacity: .5; cursor: default; }
 .wact .undo { font: 600 12px var(--ui); color: var(--fg-dim); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 2px; }
-.werr { font-size: 12px; color: var(--orange-deep); margin-top: 4px; }
+.werr, .merr { font-size: 12px; color: var(--orange-deep); margin-top: 4px; }
+
+/* what is the student's own on a station: their record of it, and the modules it can go into */
+.mods { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.mchip { font: 600 12px/1 var(--ui); color: var(--mine); background: var(--panel); border: 1.5px solid var(--mine); border-radius: 999px; padding: 7px 10px; cursor: pointer; }
+.mchip:hover { background: #FCEEF5; }
+.mchip.on { background: var(--mine); color: #fff; }
+.mchip.new { border-style: dashed; }
+.mchip[disabled] { opacity: .5; cursor: default; }
+.mchip:focus-visible, .go:focus-visible, .undo:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.modnew { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.modnew input { flex: 1 1 150px; min-width: 0; font: 500 12.5px var(--ui); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+.modnew .go { background: var(--mine); }
 
 /* what a goal builds on and leads to */
 .conn {
@@ -359,6 +398,7 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
   #stage { margin: 0 6px 6px; }
   #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58%; }
   .pop { left: 8px; right: 8px; top: 8px; width: auto; }
+  .pop.ask { left: 8px; right: 8px; top: 8px; bottom: auto; }
   #trailbar { left: 8px; top: 8px; width: calc(100% - 16px); }
   #zoomer { left: 8px; bottom: 8px; }
   #stage.has-panel #zoomer { display: none; }
@@ -448,9 +488,18 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#0B8A75" stroke-width="3.5"/></svg>checked</span>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#D95B12" stroke-width="2" stroke-dasharray="5 2.5"/></svg>redo</span>
     </div>
+    <div class="keyrow" id="trkKey" hidden>
+      <span><svg width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#B0246B" stroke="#fff" stroke-width="1.5"/><text x="9" y="12.2" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">★</text></svg>a station in one of your modules. Open a station and press <b>+ New module</b> to start one: a module tells your teacher what you want more of next trimester. Your own trails stand first under <b>Trails</b>, dotted in this colour; your trail of interests is kept only if you switch it on under your name.</span>
+    </div>
     <div class="foot" id="counts"></div>
   </div>
   <div class="pop" id="popMe" hidden></div>
+  <div class="pop ask" id="popAsk" role="dialog" aria-label="Your own trail on this map" hidden>
+    <h4>Your own trail on this map</h4>
+    <p>This map can keep a trail of your interests: the stations you come back to, and the materials you open from them. You see it under <b>Trails</b> as <b>My interest trail</b>. Your teacher sees it too and reads it, next to the modules you put together, when planning the groups for next trimester. Other students do not see it.</p>
+    <p>It notes the station, the material and the day. It does not note how long you stay, and nothing outside this map. Nothing is noted until you say so, and you can pause it or erase it at any time under your name.</p>
+    <div class="trkact"><button class="go" id="askYes" type="button">Start my trail</button><button class="ghost" id="askNo" type="button">Not now</button></div>
+  </div>
 
   <aside id="panel" aria-live="polite">
     <button class="close" id="panelClose" type="button" aria-label="Close">×</button>
@@ -474,6 +523,7 @@ const CFG = {"map": "11-14", "ages": "11–14", "bridgesOn": false, "progressUrl
    (tools/goals-map-15-18/build.py) and 11-14 (tools/goals-map/build.py). DATA and CFG are
    defined by the page; whatever differs between the maps is in them, not here.
    After a change to this file or to template.html, build both maps.
+   CFG.tracks switches on the individual tracks of a signed-in student (the interest trail, the modules).
    Node positions are fixed (layout.json): nothing moves after the page opens.
    With ?layout=1 the page works out positions itself; layout.py reads them. */
 
@@ -514,7 +564,14 @@ DATA.edges.forEach((e, i) => { e.eid = 'e' + i; e.a = nodeById.get(e.s); e.b = n
 const adj = new Map(DATA.nodes.map(n => [n.id, []]));
 DATA.edges.forEach(e => { adj.get(e.s).push(e); adj.get(e.t).push(e); });
 const unitIds = Object.keys(DATA.units);
-const trailById = id => DATA.trails.find(t => t.id === id);
+/* Besides the trails of the map, a signed-in student has trails of their own (CFG.tracks): the interest trail
+   and one per module. Their ids begin with "my:"; they are worked out from the student's own record, drawn in
+   a colour of their own, and never written into the address of the page. */
+let MYTRAILS = [];
+const isMy = id => typeof id === 'string' && id.slice(0, 3) === 'my:';
+const trailById = id => (isMy(id) ? MYTRAILS : DATA.trails).find(t => t.id === id);
+const MODS_MAX = 5, MOD_NODES_MAX = 12, MOD_NAME_MAX = 40;          /* the limits the progress script keeps too */
+const times = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const LAYOUT_MODE = /[?&]layout=/.test(location.search) || DATA.nodes.some(n => typeof n.x !== 'number');
 const LAYOUT_ALL = /[?&]layout=all/.test(location.search);
 
@@ -673,7 +730,7 @@ const kClass = l => 'badge-link k-' + (l.k || 'trainer');
 const edgeBadge = linkSel.filter(e => e.links.length).append('a')
   .attr('href', e => e.links[0].u).attr('target', '_blank').attr('rel', 'noopener')
   .attr('class', e => kClass(e.links[0]))
-  .on('click', ev => ev.stopPropagation());
+  .on('click', (ev, e) => { ev.stopPropagation(); TRACK.material(e.t, e.links[0].t, e.links[0].k); });
 edgeBadge.append('title').text(e => 'Open: ' + e.links[0].t);
 edgeBadge.append('circle').attr('class', 'core').attr('r', 7.5);
 edgeBadge.append('text').attr('y', 3.2).attr('text-anchor', 'middle').attr('font-size', '8.5px').attr('fill', '#fff').text(e => kGlyph(e.links[0]));
@@ -714,6 +771,10 @@ nodeSel.append('text').attr('class', 'lbl').attr('y', 28).text(n => n.strand ===
 const tick = nodeSel.append('g').attr('class', 'tick').attr('transform', 'translate(-14,13)');
 tick.append('circle').attr('r', 6);
 tick.append('text').attr('y', 2.9).text('✓');
+/* a station the student has put into one of their modules carries a star */
+const modMark = nodeSel.append('g').attr('class', 'mm').attr('transform', 'translate(15,13)');
+modMark.append('circle').attr('r', 6.5);
+modMark.append('text').attr('y', 2.8).text('★');
 /* What the badge of a mark opens: its first material; where a goal has only videos, the first of them
    (the simpler ones come first). The number beside it counts materials and videos together. */
 const firstRes = n => n.links[0] || (n.watch && n.watch.length ? { u: n.watch[0].u, t: n.watch[0].t, k: 'video' } : null);
@@ -721,7 +782,7 @@ const resCount = n => n.links.length + (n.watch ? n.watch.length : 0);
 const nodeBadge = nodeSel.filter(n => firstRes(n)).append('a')
   .attr('href', n => firstRes(n).u).attr('target', '_blank').attr('rel', 'noopener')
   .attr('class', n => kClass(firstRes(n))).attr('transform', 'translate(14,-14)')
-  .on('click', ev => ev.stopPropagation());
+  .on('click', (ev, n) => { ev.stopPropagation(); TRACK.material(n.id, firstRes(n).t, firstRes(n).k); });
 nodeBadge.append('title').text(n => (n.links.length ? 'Open: ' : 'Watch: ') + firstRes(n).t + (resCount(n) > 1 ? ` (+${resCount(n) - 1} more: select the goal)` : ''));
 nodeBadge.append('circle').attr('class', 'halo').attr('r', 12);
 nodeBadge.append('circle').attr('class', 'core').attr('r', 9);
@@ -976,9 +1037,11 @@ function statusText(c) {
   return 'Done' + (d ? ' · ' + d : '');
 }
 const okUrl = u => /^https?:\/\//i.test(u || '');          /* only a web address ever becomes a link */
+/* What a material is called and what kind it is, on its link: the student's own trail notes it when the link is followed. */
+const mat = (t, k) => ` data-mt="${esc(t)}" data-mk="${esc(k)}"`;
 function wayRow(n, w, c, mine) {
   const st = c ? c.status : '';
-  const title = okUrl(w.u) ? `<a href="${esc(w.u)}" target="_blank" rel="noopener">${esc(w.title)}</a>` : esc(w.title);
+  const title = okUrl(w.u) ? `<a href="${esc(w.u)}" target="_blank" rel="noopener"${mat(w.title, w.way)}>${esc(w.title)}</a>` : esc(w.title);
   const note = w.who === 'auto' ? 'Counts when you reach full score in the trainer.'
     : w.who === 'teacher' ? 'Checked by your teacher.' : 'You hand this one in.';
   let extra = '';
@@ -1032,13 +1095,13 @@ function connHtml(n) {
 function resHtml(links, heading) {
   if (!links.length) return '';
   return `<div class="rsec"><h4>${heading}</h4>${links.map(l =>
-    `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t)}<span class="k">${esc(l.k)}</span></a>`).join('')}</div>`;
+    `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener"${mat(l.t, l.k)}>${esc(l.t)}<span class="k">${esc(l.k)}</span></a>`).join('')}</div>`;
 }
 /* Videos and courses. Each carries its level: "Simpler" is for a first look and needs no background, the place to start;
    "Deeper" is a university lecture, a long film or a full course. Simpler ones always come first. */
 const LEVEL = { start: 'Simpler', deep: 'Deeper' };
 function watchRow(w) {
-  return okUrl(w.u) ? `<a class="lnk lv-${w.lv}" href="${esc(w.u)}" target="_blank" rel="noopener">${esc(w.t)}<span class="k"><b class="lv">${LEVEL[w.lv]}</b> · ${esc(w.k)}${w.m ? ' · ' + esc(w.m) : ''}</span>${w.n ? `<span class="nt">${esc(w.n)}</span>` : ''}</a>` : '';
+  return okUrl(w.u) ? `<a class="lnk lv-${w.lv}" href="${esc(w.u)}" target="_blank" rel="noopener"${mat(w.t, w.k)}>${esc(w.t)}<span class="k"><b class="lv">${LEVEL[w.lv]}</b> · ${esc(w.k)}${w.m ? ' · ' + esc(w.m) : ''}</span>${w.n ? `<span class="nt">${esc(w.n)}</span>` : ''}</a>` : '';
 }
 /* what the materials of a whole unit are called: by what they are, so that one course is not "1 course or library" */
 function wholeLabel(ws) {
@@ -1069,13 +1132,35 @@ function watchHtml(n) {
   if (unit.length) h += `<details class="more" id="wUnit"><summary>${wholeLabel(unit)}</summary>${unit.map(watchRow).join('')}</details>`;
   return h + `</div>`;
 }
+/* What the student's own trail holds on one station, in words. */
+function visitLine(v) {
+  if (!v.opens) return `You opened ${times(v.mats, 'material')} of this station, on ${times(v.days, 'day')}.`;
+  return `You opened this ${times(v.opens, 'time')} on ${times(v.days, 'day')}` + (v.mats ? `, and ${times(v.mats, 'material')} from it` : '') + '.';
+}
+/* In the card of every station a signed-in student sees what is theirs on it: what their trail holds, and the modules
+   it can go into. A module is a set of stations the student wants more of; the teacher reads it when forming groups. */
+function mineHtml(n) {
+  if (!ME.tracks()) return '';
+  const v = ME.visits().find(x => x.node === n.id), mods = ME.modules(), on = ME.track().on;
+  const chips = mods.map((m, i) => {
+    const has = m.nodes.includes(n.id);
+    return `<button class="mchip${has ? ' on' : ''}" type="button" data-mod="${i}" aria-pressed="${has}">${has ? '★ ' : '+ '}${esc(m.name)}</button>`;
+  }).join('') + (mods.length < MODS_MAX ? '<button class="mchip new" type="button" data-modnew="1">+ New module</button>' : '');
+  return `<div class="rsec" id="mine"><h4>Yours</h4>
+    ${v ? `<p class="ev">${visitLine(v)}${on ? '' : ' Recording is paused.'}</p>` : on ? '<p class="ev">Your trail has nothing on this station yet.</p>' : ''}
+    <p class="lvh">Add to a module</p>
+    <div class="mods">${chips}</div>
+    <div class="modnew" hidden><input type="text" maxlength="${MOD_NAME_MAX}" placeholder="Name your module" aria-label="Name of the new module"><button class="go" type="button" data-modmake="1">Create</button></div>
+    <div class="merr" id="modErr" hidden></div>
+    <p class="ev">A module is a set of stations you want more of next trimester. Your teacher sees your modules and uses them when forming the groups.</p></div>`;
+}
 function goalHtml(n) {
   const inWays = new Set(n.ways.filter(w => w.u).map(w => w.u));
   return `<div class="chips">${unitChip(n)}<span class="chip" style="background:var(--panel-2);color:var(--fg-dim)">${STRAND[n.strand]}</span>${CLASS.chip(n.id)}</div>
     <h3>${n.emoji} ${esc(n.label)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.formal)}</p>
     <p class="goal">${esc(n.text)}</p>
-    ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${watchHtml(n)}${connHtml(n)}`;
+    ${waysHtml(n)}${resHtml(n.links.filter(l => !inWays.has(l.u)), 'Materials')}${watchHtml(n)}${mineHtml(n)}${connHtml(n)}`;
 }
 /* Student work on the map comes in three kinds of sheet. Whichever it is, the text is shown exactly as it was handed in. */
 const sheetRow = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
@@ -1089,10 +1174,10 @@ function answersStationHtml(n) {
     <h3>${n.emoji} ${esc(s.title)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.qa.length} questions. The text is exactly as it was handed in — nothing has been corrected.</p>
     ${s.trainer ? `<div class="rsec"><h4>The trainer</h4>
-      <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">amber cards put the builder's questions about the sheet</span></a></div>` : ''}
+      <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener"${mat(s.trainer.t, 'trainer')}>⚡ ${esc(s.trainer.t)}<span class="k">amber cards put the builder's questions about the sheet</span></a></div>` : ''}
     ${s.intro ? `<div class="rsec"><h4>How the sheet begins</h4><p class="ans">${esc(s.intro)}</p></div>` : ''}
     ${s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p><p class="ans">${esc(x.a)}</p></div>`).join('')}
-    ${connHtml(n)}${stationWatchHtml(n)}`;
+    ${mineHtml(n)}${connHtml(n)}${stationWatchHtml(n)}`;
 }
 /* a station made in Build a Station (the 11-14 map): the whole sheet */
 function builtStationHtml(n) {
@@ -1101,7 +1186,7 @@ function builtStationHtml(n) {
     <h3>${n.emoji} ${esc(n.label)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · A station a student made in Build a Station. The text is exactly as it was handed in — nothing has been corrected.${s.modulesShown ? '' : ' Module choices are not shown for now.'}</p>
     ${n.links.length ? `<div class="rsec"><h4>The trainer</h4>${n.links.map(l =>
-      `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">⚡ ${esc(l.t)}<span class="k">${esc(l.note || 'amber cards mark where the sheet did not fit together')}</span></a>`).join('')}</div>` : ''}
+      `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener"${mat(l.t, 'trainer')}>⚡ ${esc(l.t)}<span class="k">${esc(l.note || 'amber cards mark where the sheet did not fit together')}</span></a>`).join('')}</div>` : ''}
     <div class="rsec"><h4>Invention</h4>
       <p class="goal">${esc(s.invention)}</p>
       <p class="ev"><b>What it is for:</b> ${esc(s.purpose)}</p></div>
@@ -1111,7 +1196,7 @@ function builtStationHtml(n) {
       <table class="sheet">${row('Station name', s.A.name)}${row('What it is', s.A.what)}${row('Borrowed from', s.A.borrowed)}${s.A.modules ? row('The two modules it joins', s.A.modules) : ''}${row('Did they know?', s.A.know)}${row('Take it away', s.A.away)}</table></div>
     <div class="rsec"><h4>Table B — the trainer instruction</h4>
       <table class="sheet">${row('What the learner does, in order', s.B.actions)}${row('What they should get wrong', s.B.wrong)}${row('The one sentence afterwards', s.B.sentence)}</table></div>
-    ${connHtml(n)}`;
+    ${mineHtml(n)}${connHtml(n)}`;
 }
 /* a station of a student's Invention Trail (the 15-18 map): one row of the stations table */
 function trailStationHtml(n) {
@@ -1129,8 +1214,8 @@ function trailStationHtml(n) {
       <table class="sheet">${row('What it is', st.what)}${row('Borrowed from', st.borrowed)}${row('Module', st.module)}${row('Take it out — what breaks?', st.away)}${row('Load-bearing, or just usable?', st.verdict)}</table></div>
     <div class="rsec"><h4>The station that becomes a trainer</h4>
       <p class="ev">${esc(s.which)}</p>
-      ${s.trainer ? `<a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener">⚡ ${esc(s.trainer.t)}<span class="k">${st.chosen ? 'this station is one of the two it is built from' : 'amber cards mark where the sheet did not fit together'}</span></a>` : ''}</div>
-    ${connHtml(n)}${stationWatchHtml(n)}`;
+      ${s.trainer ? `<a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener"${mat(s.trainer.t, 'trainer')}>⚡ ${esc(s.trainer.t)}<span class="k">${st.chosen ? 'this station is one of the two it is built from' : 'amber cards mark where the sheet did not fit together'}</span></a>` : ''}</div>
+    ${mineHtml(n)}${connHtml(n)}${stationWatchHtml(n)}`;
 }
 /* A student station carries no videos of its own: its text is the student's. Under it, apart from the sheet,
    stand the videos of the unit the station was placed in, each list one step away. */
@@ -1141,14 +1226,14 @@ function stationWatchHtml(n) {
 /* a Nobel Prize in Chemistry: the idea, a short video, the laureates' own lectures, and the goal it stands by */
 function nobelHtml(n) {
   const hub = adj.get(n.id).find(e => e.type === 'nobel');
-  const row = l => okUrl(l.u) ? `<a class="lnk${l.k === 'video' ? ' vid' : ''}" href="${esc(l.u)}" target="_blank" rel="noopener">${l.k === 'video' ? '▶ ' : ''}${esc(l.t)}<span class="k">${esc(l.k)}${l.m ? ' · ' + esc(l.m) : ''}</span></a>` : '';
+  const row = l => okUrl(l.u) ? `<a class="lnk${l.k === 'video' ? ' vid' : ''}" href="${esc(l.u)}" target="_blank" rel="noopener"${mat(l.t, l.k)}>${l.k === 'video' ? '▶ ' : ''}${esc(l.t)}<span class="k">${esc(l.k)}${l.m ? ' · ' + esc(l.m) : ''}</span></a>` : '';
   return `<div class="chips">${unitChip(n)}<span class="chip nob">🏅 Nobel Prize in Chemistry ${n.year}</span></div>
     <h3>${esc(n.label)}</h3>
     <p class="ev" style="margin-top:-2px">${n.id} · ${esc(n.who.join(' · '))}</p>
     <p class="goal">${esc(n.text)}</p>
     <p class="ev"><b>What it started:</b> ${esc(n.started)}</p>
     <div class="rsec"><h4>Watch and read</h4>${n.res.map(row).join('')}${n.notes.map(t => `<p class="ev">${esc(t)}</p>`).join('')}</div>
-    ${hub ? `<div class="rsec"><h4>The goal it stands by</h4>${connRow(hub, hub.s)}</div>` : ''}`;
+    ${hub ? `<div class="rsec"><h4>The goal it stands by</h4>${connRow(hub, hub.s)}</div>` : ''}${mineHtml(n)}`;
 }
 function edgeHtml(e) {
   return `<div class="chips"><span class="chip" style="background:var(--violet-soft);color:var(--violet)">${e.type === 'unit' ? 'Skill path' : e.type === 'nobel' ? 'A goal and its Nobel Prize' : 'Cross-unit bridge'}</span></div>
@@ -1163,12 +1248,18 @@ function keepInputs(body) {
     const i = w.querySelector('.wact input');
     if (i && (i.value || i === act)) kept.push({ task: w.dataset.task, v: i.value, focus: i === act, a: i.selectionStart, b: i.selectionEnd });
   });
-  return () => kept.forEach(k => {
-    const w = [...body.querySelectorAll('.way')].find(x => x.dataset.task === k.task), i = w && w.querySelector('.wact input');
-    if (!i) return;
-    i.value = k.v;
-    if (k.focus) { i.focus(); try { i.setSelectionRange(k.a, k.b); } catch (e) { /* not every input type has a caret to restore */ } }
-  });
+  const form = body.querySelector('.modnew'), name = form && !form.hidden ? form.querySelector('input') : null;
+  const typed = name ? { v: name.value, focus: name === act } : null;          /* the name of a module being made */
+  return () => {
+    kept.forEach(k => {
+      const w = [...body.querySelectorAll('.way')].find(x => x.dataset.task === k.task), i = w && w.querySelector('.wact input');
+      if (!i) return;
+      i.value = k.v;
+      if (k.focus) { i.focus(); try { i.setSelectionRange(k.a, k.b); } catch (e) { /* not every input type has a caret to restore */ } }
+    });
+    const f = body.querySelector('.modnew');
+    if (typed && f) { f.hidden = false; const i = f.querySelector('input'); i.value = typed.v; if (typed.focus) i.focus(); }
+  };
 }
 function renderPanel() {
   const body = $('panelBody');
@@ -1195,7 +1286,9 @@ function select(kind, id, fly, keepHash) {
   if (!kind || (kind === 'node' && !nodeById.has(id))) {
     S.sel = null; renderPanel(); applyState(); if (!keepHash) setHash(); return;
   }
+  const fresh = kind === 'node' && !(S.sel && S.sel.kind === 'node' && S.sel.id === id);
   S.sel = { kind, id };
+  if (fresh) TRACK.open(id);                    /* the student's own trail, if they keep one */
   if (!S.nobel && (kind === 'node' ? nodeById.get(id).strand === 'N' : edgeById.get(id).type === 'nobel')) setNobel(true, true);
   $('panelBody').scrollTop = 0; $('panel').scrollTop = 0;
   renderPanel(); applyState(); setHash();
@@ -1207,9 +1300,38 @@ function select(kind, id, fly, keepHash) {
   }
 }
 $('panelClose').addEventListener('click', () => select(null));
+function saveMods(list, done) {
+  ME.saveModules(list, d => { if (!d.ok) toast(d.error === 'bad request' ? 'That module could not be saved.' : ME.why(d)); if (done) done(d); });
+}
+const modName = v => String(v || '').replace(/[;~|]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[=+\-@\s]+/, '').trim().slice(0, MOD_NAME_MAX);
 $('panelBody').addEventListener('click', ev => {
+  const link = ev.target.closest('a[data-mt]');
+  if (link && S.sel && !link.closest('.wnote')) TRACK.material(S.sel.kind === 'node' ? S.sel.id : edgeById.get(S.sel.id).t, link.dataset.mt, link.dataset.mk);
   const go = ev.target.closest('[data-go]');
   if (go) { select('node', go.dataset.go, true); return; }
+  const chip = ev.target.closest('[data-mod]'), mnew = ev.target.closest('[data-modnew]'), make = ev.target.closest('[data-modmake]');
+  if ((chip || mnew || make) && S.sel && S.sel.kind === 'node' && ME.tracks()) {
+    const id = S.sel.id, form = $('mine').querySelector('.modnew'), err = $('modErr'), list = ME.modules().map(m => ({ name: m.name, nodes: m.nodes.slice() }));
+    const fail = t => { err.textContent = t; err.hidden = false; };
+    if (mnew) { form.hidden = false; form.querySelector('input').focus(); return; }
+    if (chip) {
+      const m = list[+chip.dataset.mod], at = m.nodes.indexOf(id);
+      if (at >= 0) m.nodes.splice(at, 1);
+      else if (m.nodes.length >= MOD_NODES_MAX) { fail(`A module holds up to ${MOD_NODES_MAX} stations.`); return; }
+      else m.nodes.push(id);
+      if (!m.nodes.length) toast(`“${m.name}” had no station left and was removed.`);
+      chip.disabled = true;
+      saveMods(list.filter(x => x.nodes.length), d => { if (!d.ok) chip.disabled = false; });
+      return;
+    }
+    const input = form.querySelector('input'), name = modName(input.value);
+    if (!name) { fail('Give the module a name.'); return; }
+    if (list.some(m => m.name.toLowerCase() === name.toLowerCase())) { fail('You already have a module with this name.'); return; }
+    list.push({ name, nodes: [id] });
+    input.value = ''; form.hidden = true; err.hidden = true;
+    saveMods(list);
+    return;
+  }
   const done = ev.target.closest('[data-done]'), undo = ev.target.closest('[data-undo]');
   if (!S.sel || S.sel.kind !== 'node') return;
   if (done) {
@@ -1225,16 +1347,20 @@ $('panelBody').addEventListener('click', ev => {
   }
 });
 
+$('panelBody').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.closest('.modnew')) { ev.preventDefault(); ev.target.closest('.modnew').querySelector('[data-modmake]').click(); }
+});
+
 /* ---------- trails: a walk, stop by stop ---------- */
 
 function drawTrail() {
   trailG.selectAll('*').remove();
   trailNumG.selectAll('*').remove();
   if (!S.trail) return;
-  const pts = trailById(S.trail.id).steps.map(c => nodeById.get(c));
-  trailG.append('path').attr('class', 'trailpath').attr('d', 'M' + pts.map(p => `${p.x},${p.y}`).join(' L '));
+  const pts = trailById(S.trail.id).steps.map(c => nodeById.get(c)), mine = isMy(S.trail.id) ? ' mine' : '';
+  trailG.append('path').attr('class', 'trailpath' + mine).attr('d', 'M' + pts.map(p => `${p.x},${p.y}`).join(' L '));
   pts.forEach((n, i) => {
-    const g = trailNumG.append('g').datum(n).attr('class', 'trailnum' + (i === S.trail.i ? ' cur' : ''));
+    const g = trailNumG.append('g').datum(n).attr('class', 'trailnum' + mine + (i === S.trail.i ? ' cur' : ''));
     g.append('circle').attr('r', 9);
     g.append('text').attr('y', 3.5).text(i + 1);
   });
@@ -1249,10 +1375,13 @@ function renderTrailBar() {
   if (!S.trail) { bar.hidden = true; return; }
   const t = trailById(S.trail.id), i = S.trail.i, n = t.steps.length;
   bar.hidden = false;
+  bar.classList.toggle('mine', isMy(t.id));
   $('tbName').textContent = t.name;
-  /* a trail may carry a line for each stop, as the tour of the map does: at a stop it takes the place of the trail's story */
-  $('tbDesc').textContent = (i >= 0 && t.notes && t.notes[i]) || t.desc;
-  $('tbPos').textContent = i < 0 ? `${n} stops` : `Stop ${i + 1} of ${n} · ${nodeById.get(t.steps[i]).label}`;
+  /* at a stop a line of its own takes the place of the trail's story: on the interest trail what the student's record
+     holds on that stop, on a trail that carries notes (the tour of the map) the note for that stop */
+  const seen = t.id === 'my:interest' && i >= 0 ? ME.visits().find(v => v.node === t.steps[i]) : null;
+  $('tbDesc').textContent = seen ? visitLine(seen) : (i >= 0 && t.notes && t.notes[i]) || t.desc;
+  $('tbPos').textContent = i < 0 ? times(n, 'stop') : `Stop ${i + 1} of ${n} · ${nodeById.get(t.steps[i]).label}`;
   $('tbPrev').disabled = i < 0;
   $('tbNext').disabled = i >= n - 1;
   $('tbNext').textContent = i < 0 ? 'Start ▶' : 'Next ▶';
@@ -1301,8 +1430,16 @@ function togglePop(p) {
   closePops();
   if (open) { $(p).hidden = false; $(POPS[p]).setAttribute('aria-expanded', 'true'); }
 }
-$('popTrails').innerHTML = '<h4>Trails</h4><p>One story across the map, stop by stop.</p>' + DATA.trails.map(t =>
-  `<button class="trow" type="button" data-trail="${esc(t.id)}">${esc(t.name)}<small>${esc(t.desc)} · ${t.steps.length} stops</small></button>`).join('');
+const trailRow = t => `<button class="trow${t.mine ? ' mine' : ''}" type="button" data-trail="${esc(t.id)}">${esc(t.name)}<small>${esc(t.desc)} · ${times(t.steps.length, 'stop')}</small></button>`;
+function renderTrails() {
+  let own = '';
+  if (ME.tracks()) {
+    const hint = (MYTRAILS.some(t => t.id === 'my:interest') ? '' : ME.track().on ? 'Your interest trail appears here once you have come back to a few stations. '
+      : 'Your interest trail is not being recorded: you can start it under your name. ') + (ME.modules().length ? '' : 'A module appears here when you add a station to one.');
+    own = `<h4>Yours</h4>${MYTRAILS.map(trailRow).join('')}${hint ? `<p>${hint}</p>` : ''}<h4 style="margin-top:12px">Trails of the map</h4>`;
+  }
+  $('popTrails').innerHTML = (own || '<h4>Trails</h4>') + '<p>One story across the map, stop by stop.</p>' + DATA.trails.map(trailRow).join('');
+}
 $('popTrails').addEventListener('click', ev => { const b = ev.target.closest('[data-trail]'); if (b) startTrail(b.dataset.trail); });
 $('btnTrails').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popTrails'); });
 $('btnHelp').addEventListener('click', ev => { ev.stopPropagation(); togglePop('popHelp'); });
@@ -1408,7 +1545,8 @@ document.addEventListener('click', ev => { if (!ev.target.closest('.search')) $(
 
 function setHash() {
   let h = '';
-  if (S.trail) h = 'trail=' + S.trail.id + (S.trail.i >= 0 ? '&stop=' + (S.trail.i + 1) : '');
+  if (S.trail && !isMy(S.trail.id)) h = 'trail=' + S.trail.id + (S.trail.i >= 0 ? '&stop=' + (S.trail.i + 1) : '');
+  else if (S.trail) h = '';                                 /* a trail of the student's own is not written into the address */
   else if (S.sel && S.sel.kind === 'node') h = slugOf.get(S.sel.id) || S.sel.id;
   else if (S.unit != null) h = 'unit=' + S.unit;
   const url = location.pathname + location.search + (h ? '#' + h : '');
@@ -1474,6 +1612,8 @@ const ME = (() => {
      there, and forgotten on both. CFG.legacyMe is the name the 15-18 map used before 21 Dec 2026. */
   const LS = 'meridian-me-' + CFG.map;
   let key = null, name = '', checks = [], state = 'off';          /* off | loading | on | old | down */
+  /* The student's own trail and modules (CFG.tracks). track stays null until the script behind the map says it keeps them. */
+  let track = null, visits = [], modules = [];
   const stored = k => { try { return (JSON.parse(localStorage.getItem(k) || 'null') || {}).key || null; } catch (e) { return null; } };
   key = stored(LS);
   if (!key && CFG.legacyMe) {
@@ -1484,6 +1624,11 @@ const ME = (() => {
   function take(d) {
     if (d.checks) checks = d.checks.filter(c => nodeById.has(c.goal));
     if (d.name) name = d.name;
+    if (CFG.tracks) {
+      if (d.track) track = d.track;
+      if (d.visits) visits = d.visits.filter(v => nodeById.has(v.node));
+      if (d.modules) modules = d.modules.map(m => ({ name: String(m.name), nodes: m.nodes.filter(id => nodeById.has(id)) })).filter(m => m.nodes.length);
+    }
     render();
   }
   function load(first) {
@@ -1520,7 +1665,7 @@ const ME = (() => {
     load(true);
   }
   function signOut(quiet) {
-    key = null; name = ''; checks = []; state = 'off';
+    key = null; name = ''; checks = []; state = 'off'; track = null; visits = []; modules = [];
     try {
       localStorage.removeItem(LS);
       if (CFG.legacyMe) localStorage.removeItem(CFG.legacyMe);
@@ -1549,15 +1694,47 @@ const ME = (() => {
     const has = s => cs.some(c => c.status === s);
     return has('redo') ? 'redo' : has('checked') ? 'checked' : has('done') ? 'done' : has('planned') ? 'planned' : '';
   }
+  const tracks = () => !!CFG.tracks && state === 'on' && !!track;
+  /* The interest trail: the stations the student came back to, strongest first. Coming back on another day counts
+     most, then a material opened, then the card opened again; a station opened once, with nothing opened from it,
+     is not on the trail. The teacher's table is ranked by the same rule (rankVisits_ in Code.gs). */
+  function interestSteps() {
+    return visits.filter(v => v.days >= 2 || v.mats >= 1 || v.opens >= 2)
+      .sort((a, b) => b.days - a.days || b.mats - a.mats || b.opens - a.opens || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
+      .slice(0, 7).map(v => v.node);
+  }
+  function myTrails() {
+    if (!tracks()) return [];
+    const out = [], steps = interestSteps();
+    if (steps.length >= 2) out.push({ id: 'my:interest', mine: true, name: '🧭 My interest trail', desc: 'The stations you came back to most, strongest first. Only you and your teacher see it', steps });
+    modules.forEach(m => out.push({ id: 'my:m:' + m.name, mine: true, name: '★ ' + m.name, desc: 'A module you put together', steps: m.nodes }));
+    return out;
+  }
+  function ask(params, cb) {
+    call(Object.assign({ key, map: CFG.map }, params), d => { d = d || { ok: false, error: 'network' }; if (d.ok) take(d); if (cb) cb(d); });
+  }
   function render() {
-    const b = $('btnMe');
+    MYTRAILS = myTrails();
+    if (S.trail && isMy(S.trail.id)) {                    /* a trail of the student's own that changed while it was being walked */
+      const t = trailById(S.trail.id);
+      if (!t) endTrail(true);
+      else { S.trail.i = Math.min(S.trail.i, t.steps.length - 1); renderTrailBar(); drawTrail(); }
+      applyState();
+    }
+    const b = $('btnMe'), rec = tracks() && track.on, mine = new Set();
     b.hidden = !key;
-    b.textContent = state === 'on' ? '👤 ' + name : state === 'loading' ? '👤 …' : '👤 My checks';
+    b.textContent = state === 'on' ? '👤 ' + name + (rec ? ' ●' : '') : state === 'loading' ? '👤 …' : '👤 My checks';
+    b.title = rec ? 'Your trail is on' : '';
     $('meKey').hidden = state !== 'on';
+    $('trkKey').hidden = !tracks();
+    if (tracks()) modules.forEach(m => m.nodes.forEach(id => mine.add(id)));
     nodeSel.each(function (n) {
       const st = state === 'on' ? statusOf(n.id) : '';
       ['planned', 'done', 'checked', 'redo'].forEach(x => this.classList.toggle('st-' + x, st === x));
+      this.classList.toggle('in-mod', mine.has(n.id));
     });
+    renderTrails();
+    $('popAsk').hidden = !(tracks() && !track.on && !track.seen);        /* asked once: keep a trail of my own, or not */
     if (S.sel) renderPanel();
     if (!$('popMe').hidden) renderMe();
   }
@@ -1575,10 +1752,98 @@ const ME = (() => {
     all: () => checks,
     rows: goal => state === 'on' ? checks.filter(c => c.goal === goal) : [],
     done: (goal, task, link, cb) => write('done', goal, task, link, cb),
-    undo: (goal, task, cb) => write('undo', goal, task, '', cb)
+    undo: (goal, task, cb) => write('undo', goal, task, '', cb),
+    tracks, track: () => track, visits: () => (tracks() ? visits : []), modules: () => (tracks() ? modules : []),
+    /* a pause, or erasing the record, also drops what was noted in the last seconds and not yet sent */
+    setTrack: (on, erase, cb) => { if (!on || erase) TRACK.drop(); ask(Object.assign({ action: 'track', on: on ? 1 : 0 }, erase ? { erase: 1 } : {}), cb); },
+    saveModules: (list, cb) => ask({ action: 'modules', mods: list.map(m => m.name + '~' + m.nodes.join(',')).join(';') }, cb),
+    seen: (ev, cb) => ask({ action: 'seen', ev }, d => { if (d.error === 'off' && d.track) { track = d.track; render(); } if (cb) cb(d); }),
+    /* on the way out of the page no answer is waited for */
+    leave: ev => {
+      try {
+        fetch(CFG.progressUrl + '?' + qs({ key, map: CFG.map, action: 'seen', ev, t: Date.now() }), { credentials: 'omit', mode: 'no-cors', keepalive: true }).catch(() => {});
+      } catch (e) {}
+    }
   };
 })();
 
+/* ---------- the student's own trail: what is noted, and when it is sent ----------
+   Only for a student who is signed in and has switched recording on. A card opened is noted once in ten
+   minutes; a material followed from a card or from a badge is noted with its title and kind. The cards that
+   open while a student walks their own trail or module are not noted: that would only feed the trail back
+   into itself. A material they open from one of those cards is still noted, because that is a choice. What is noted goes to
+   the progress script every twenty seconds, and once more when the page is left. Nothing else is noted:
+   no time spent, no search, no movement over the map. */
+const TRACK = (() => {
+  const queue = [], opened = new Map(), followed = new Map();
+  let timer = 0, busy = false;
+  const live = () => ME.tracks() && ME.track().on;
+  const txt = (v, n) => String(v == null ? '' : v).replace(/[;~|\s]+/g, ' ').trim().slice(0, n);
+  function plan() { if (!timer) timer = setTimeout(flush, 20000); }
+  function open(id) {
+    if (!live() || (S.trail && isMy(S.trail.id)) || !nodeById.has(id)) return;
+    const now = Date.now();
+    if (now - (opened.get(id) || 0) < 6e5) return;
+    opened.set(id, now);
+    queue.push(id + '~o'); plan();
+  }
+  function material(id, title, kind) {
+    if (!live() || !nodeById.has(id)) return;
+    /* "Build the Protein - transcription, translation…": the name is what stands before the dash */
+    const t = txt(String(title == null ? '' : title).split(' - ')[0].split(' — ')[0], 60), k = txt(kind, 16).toLowerCase().replace(/[^a-z ]/g, '').trim() || 'link', now = Date.now();
+    if (!t || now - (followed.get(id + '|' + t) || 0) < 12e4) return;
+    followed.set(id + '|' + t, now);
+    queue.push(id + '~m~' + k + '~' + t); plan();
+  }
+  function flush(done) {
+    clearTimeout(timer); timer = 0;
+    if (!live()) queue.length = 0;
+    if (!queue.length || busy) { if (typeof done === 'function') done(); return; }
+    busy = true;
+    ME.seen(queue.splice(0, 12).join(';'), d => {
+      busy = false;
+      if (d.error === 'off') queue.length = 0;
+      if (queue.length) plan();
+      if (typeof done === 'function') done();
+    });
+  }
+  function leave() { if (queue.length && live()) ME.leave(queue.splice(0, 24).join(';')); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+  window.addEventListener('pagehide', leave);
+  return { open, material, flush, drop: () => { queue.length = 0; }, pending: () => queue.length, busy: () => busy };
+})();
+
+/* asked once, in plain words, before anything is noted */
+function answerAsk(on) {
+  const y = $('askYes'), n = $('askNo');
+  y.disabled = n.disabled = true;
+  ME.setTrack(on, false, d => {
+    y.disabled = n.disabled = false;
+    toast(!d.ok ? ME.why(d) : on ? 'Your trail is on. It shows under Trails once you have come back to a few stations.'
+      : 'Your trail stays off. You can start it any time under your name.', 6500);
+  });
+}
+$('askYes').addEventListener('click', () => answerAsk(true));
+$('askNo').addEventListener('click', () => answerAsk(false));
+$('popAsk').addEventListener('click', ev => ev.stopPropagation());
+
+let renameAt = -1;                              /* the module whose name is being changed in the list under the student's name */
+function trackHtml() {
+  if (!ME.tracks()) return '';
+  const tr = ME.track(), n = ME.visits().length, mods = ME.modules(), it = MYTRAILS.find(t => t.id === 'my:interest');
+  const what = 'It notes which stations you open on this map and which materials you open from them, and on which days. It does not note how long you stay, and nothing outside this map. You and your teacher see it; other students do not.';
+  let h = `<h4 style="margin-top:14px">My trail</h4>
+    <p><b>${tr.on ? 'Recording is on' + (tr.since ? ' since ' + fmtDate(tr.since) : '') : 'Recording is off'}.</b> ${what}</p>
+    <div class="trkact">${tr.on ? '<button class="ghost" type="button" data-track="0">Pause</button>' : '<button class="go" type="button" data-track="1">Start my trail</button>'}${
+      n ? `<button class="undo" type="button" data-erase="1">Erase what is recorded (${times(n, 'station')})</button>` : ''}</div>`;
+  if (it) h += trailRow(it);
+  h += '<h4 style="margin-top:14px">My modules</h4>' + (mods.length ? mods.map((m, i) => renameAt === i
+    ? `<div class="modrow"><div class="modnew"><input type="text" maxlength="${MOD_NAME_MAX}" value="${esc(m.name)}" aria-label="New name of the module"><button class="go" type="button" data-renok="${i}">Save</button><button class="undo" type="button" data-rencancel="1">Cancel</button></div></div>`
+    : `<div class="modrow"><b>★ ${esc(m.name)}</b><small>${m.nodes.map(id => esc(nodeById.get(id).label)).join(' · ')}</small>
+        <span class="modact"><button class="undo" type="button" data-trail="${esc('my:m:' + m.name)}">Walk it</button><button class="undo" type="button" data-rename="${i}">Rename</button><button class="undo" type="button" data-delmod="${i}">Delete</button></span></div>`).join('')
+    : '<p>None yet. Open a station and press <b>+ New module</b> in its card: put together the stations you want more of next trimester.</p>');
+  return h;
+}
 function renderMe() {
   const box = $('popMe'), st = ME.state();
   const head = `<div class="mehead"><b>${st === 'on' ? esc(ME.name()) : 'My checks'}</b><button class="ghost" id="meOut" type="button">Sign out</button></div>`;
@@ -1594,13 +1859,43 @@ function renderMe() {
     };
     box.innerHTML = head +
       `<h4>To do</h4>${todo.length ? todo.map(row).join('') : '<p>Nothing is waiting for you.</p>'}
-       <h4 style="margin-top:12px">Done</h4>${done.length ? done.map(row).join('') : '<p>Nothing yet. A trainer finished with a full score shows up here by itself.</p>'}`;
+       <h4 style="margin-top:12px">Done</h4>${done.length ? done.map(row).join('') : '<p>Nothing yet. A trainer finished with a full score shows up here by itself.</p>'}` + trackHtml();
   }
 }
 $('popMe').addEventListener('click', ev => {
   if (ev.target.closest('#meOut')) { closePops(); ME.signOut(); return; }
   const go = ev.target.closest('[data-go]');
-  if (go) { closePops(); select('node', go.dataset.go, true); }
+  if (go) { closePops(); select('node', go.dataset.go, true); return; }
+  const hit = sel => ev.target.closest(sel);
+  const walk = hit('[data-trail]'), sw = hit('[data-track]'), er = hit('[data-erase]'), del = hit('[data-delmod]'), ren = hit('[data-rename]'), ok = hit('[data-renok]');
+  const list = () => ME.modules().map(m => ({ name: m.name, nodes: m.nodes.slice() }));
+  if (walk) { startTrail(walk.dataset.trail); return; }
+  if (sw) { sw.disabled = true; ME.setTrack(sw.dataset.track === '1', false, d => { if (!d.ok) { sw.disabled = false; toast(ME.why(d)); } }); return; }
+  if (er) {                                       /* asked twice: what is erased does not come back */
+    if (er.dataset.erase === '1') { er.dataset.erase = '2'; er.textContent = 'Erase it for good? Press again'; return; }
+    er.disabled = true;
+    ME.setTrack(ME.track().on, true, d => { if (d.ok) toast('What was recorded is erased.'); else { er.disabled = false; toast(ME.why(d)); } });
+    return;
+  }
+  if (del) {
+    if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Delete it? Press again'; return; }
+    del.disabled = true;
+    const l = list(); l.splice(+del.dataset.delmod, 1);
+    saveMods(l);
+    return;
+  }
+  if (ren) { renameAt = +ren.dataset.rename; renderMe(); const i = $('popMe').querySelector('.modnew input'); i.focus(); i.select(); return; }
+  if (hit('[data-rencancel]')) { renameAt = -1; renderMe(); return; }
+  if (ok) {
+    const l = list(), at = +ok.dataset.renok, name = modName($('popMe').querySelector('.modnew input').value);
+    if (!name) { toast('Give the module a name.'); return; }
+    if (l.some((m, j) => j !== at && m.name.toLowerCase() === name.toLowerCase())) { toast('You already have a module with this name.'); return; }
+    l[at].name = name; renameAt = -1; ok.disabled = true;
+    saveMods(l, d => { if (!d.ok) renderMe(); });
+  }
+});
+$('popMe').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.closest('.modnew')) { ev.preventDefault(); $('popMe').querySelector('[data-renok]').click(); }
 });
 
 /* ---------- class layer: what the class has covered, and what it is working on now ----------
@@ -1757,7 +2052,8 @@ function clashes() {
 }
 
 window.__map = {
-  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, showNow, clashes, setNobel,
+  S, select, startTrail, stepTrail, endTrail, focusUnit, fitAll, flyTo, toast, ME, CLASS, TRACK, showNow, clashes, setNobel,
+  myTrails: () => MYTRAILS,
   slugOf: id => slugOf.get(id), nodeFromAddress,
   scale: () => svgScale() * K, k: () => K, far: () => FAR
 };
@@ -1765,6 +2061,7 @@ window.__map = {
 /* ---------- start ---------- */
 
 function start() {
+  renderTrails();
   draw();
   setExtent();
   measureLabels();

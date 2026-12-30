@@ -14,6 +14,8 @@
    Where the class is shows as tinted ground (covered) and beacons (now).
    Nobel Prizes in Chemistry stand on shelves beside the units, all in one colour of
    their own (--nobel), which no unit, station or control uses.
+   What is a signed-in student's own (their interest trail, their modules, the star on a
+   station they put into a module) has one colour of its own too (--mine).
    Light white-and-lilac Meridian theme, same family as the trainers. */
 :root {
   color-scheme: light;
@@ -32,6 +34,7 @@
   --amber:       #7A5B00;
   --nobel:       #14151C;
   --video:       #D92D20;
+  --mine:        #B0246B;
   --ui:   'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace;
 }
@@ -153,6 +156,11 @@ h1 .hi { color: var(--violet); }
 .node.st-checked .tick { display: inline; }
 .node .tick circle { fill: var(--mint-deep); stroke: #fff; stroke-width: 1.5; }
 .node .tick text { fill: #fff; font: 700 8px var(--ui); text-anchor: middle; }
+/* the star of a station the student has put into one of their modules */
+.node .mm { display: none; pointer-events: none; }
+.node.in-mod .mm { display: inline; }
+.node .mm circle { fill: var(--mine); stroke: #fff; stroke-width: 1.5; }
+.node .mm text { fill: #fff; font: 700 7.5px var(--ui); text-anchor: middle; }
 
 /* the class layer: covered goals stand on ground tinted in their unit's colour, the goals the
    class is working on carry a beacon. It lies under the links and takes no clicks. */
@@ -198,6 +206,10 @@ h1 .hi { color: var(--violet); }
 .trailnum circle { fill: var(--violet); stroke: #fff; stroke-width: 1.5; }
 .trailnum text { fill: #fff; font: 700 10px var(--ui); text-anchor: middle; }
 .trailnum.cur circle { fill: var(--fg); }
+/* a trail of the student's own: the interest trail, a module */
+.trailpath.mine { stroke: var(--mine); stroke-opacity: .45; stroke-dasharray: 2 9; }
+.trailnum.mine circle { fill: var(--mine); }
+.trailnum.mine.cur circle { fill: var(--fg); }
 
 /* ---------- things that float over the canvas ---------- */
 #zoomer { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
@@ -224,6 +236,7 @@ h1 .hi { color: var(--violet); }
   position: absolute; left: 12px; top: 12px; z-index: 7; width: min(430px, calc(100% - 24px)); background: var(--panel);
   border: 1.5px solid var(--violet); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(22,25,37,.10);
 }
+#trailbar.mine { border-color: var(--mine); }
 #trailbar .tb-top { display: flex; align-items: flex-start; gap: 8px; }
 #trailbar b { font-size: 14px; line-height: 1.3; flex: 1; }
 #trailbar .x { border: 0; background: none; font-size: 18px; line-height: 1; color: var(--fg-dim); cursor: pointer; padding: 2px 4px; }
@@ -249,6 +262,20 @@ h1 .hi { color: var(--violet); }
 .trow:hover { border-color: var(--violet); background: var(--violet-soft); }
 .trow.on { border-color: var(--violet); background: var(--violet-soft); }
 .trow small { display: block; font-weight: 500; font-size: 12px; color: var(--fg-dim); margin-top: 2px; }
+.trow.mine { border-color: var(--mine); }
+.trow.mine:hover { background: #FCEEF5; }
+/* the question asked once of a signed-in student: keep a trail of my own, or not. It waits for an answer. */
+.pop.ask { top: auto; right: auto; left: 60px; bottom: 12px; border: 1.5px solid var(--mine); }
+.pop.ask h4 { color: var(--mine); }
+.trkact { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 8px; }
+.go { font: 700 12px/1 var(--ui); color: #fff; background: var(--violet); border: 0; border-radius: 8px; padding: 9px 11px; cursor: pointer; }
+.go[disabled], .ghost[disabled] { opacity: .5; cursor: default; }
+.undo { font: 600 12px var(--ui); color: var(--fg-dim); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 2px; }
+.pop.ask .go, #popMe .trkact .go { background: var(--mine); }
+.modrow { border-top: 1px solid var(--line); padding: 8px 2px; font-size: 13px; }
+.modrow b { display: block; }
+.modrow small { display: block; font-size: 12px; color: var(--fg-dim); margin: 2px 0 4px; }
+.modact { display: flex; gap: 12px; }
 
 /* ---------- panel ---------- */
 #panel {
@@ -323,7 +350,19 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
 .wact .go { font: 700 12px/1 var(--ui); color: #fff; background: var(--violet); border: 0; border-radius: 8px; padding: 9px 11px; cursor: pointer; }
 .wact .go[disabled] { opacity: .5; cursor: default; }
 .wact .undo { font: 600 12px var(--ui); color: var(--fg-dim); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 2px; }
-.werr { font-size: 12px; color: var(--orange-deep); margin-top: 4px; }
+.werr, .merr { font-size: 12px; color: var(--orange-deep); margin-top: 4px; }
+
+/* what is the student's own on a station: their record of it, and the modules it can go into */
+.mods { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.mchip { font: 600 12px/1 var(--ui); color: var(--mine); background: var(--panel); border: 1.5px solid var(--mine); border-radius: 999px; padding: 7px 10px; cursor: pointer; }
+.mchip:hover { background: #FCEEF5; }
+.mchip.on { background: var(--mine); color: #fff; }
+.mchip.new { border-style: dashed; }
+.mchip[disabled] { opacity: .5; cursor: default; }
+.mchip:focus-visible, .go:focus-visible, .undo:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.modnew { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.modnew input { flex: 1 1 150px; min-width: 0; font: 500 12.5px var(--ui); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+.modnew .go { background: var(--mine); }
 
 /* what a goal builds on and leads to */
 .conn {
@@ -359,6 +398,7 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
   #stage { margin: 0 6px 6px; }
   #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58%; }
   .pop { left: 8px; right: 8px; top: 8px; width: auto; }
+  .pop.ask { left: 8px; right: 8px; top: 8px; bottom: auto; }
   #trailbar { left: 8px; top: 8px; width: calc(100% - 16px); }
   #zoomer { left: 8px; bottom: 8px; }
   #stage.has-panel #zoomer { display: none; }
@@ -448,9 +488,18 @@ details.more > summary:focus-visible { outline: 2px solid var(--violet); outline
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#0B8A75" stroke-width="3.5"/></svg>checked</span>
       <span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#D95B12" stroke-width="2" stroke-dasharray="5 2.5"/></svg>redo</span>
     </div>
+    <div class="keyrow" id="trkKey" hidden>
+      <span><svg width="18" height="18"><circle cx="9" cy="9" r="7.5" fill="#B0246B" stroke="#fff" stroke-width="1.5"/><text x="9" y="12.2" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">★</text></svg>a station in one of your modules. Open a station and press <b>+ New module</b> to start one: a module tells your teacher what you want more of next trimester. Your own trails stand first under <b>Trails</b>, dotted in this colour; your trail of interests is kept only if you switch it on under your name.</span>
+    </div>
     <div class="foot" id="counts"></div>
   </div>
   <div class="pop" id="popMe" hidden></div>
+  <div class="pop ask" id="popAsk" role="dialog" aria-label="Your own trail on this map" hidden>
+    <h4>Your own trail on this map</h4>
+    <p>This map can keep a trail of your interests: the stations you come back to, and the materials you open from them. You see it under <b>Trails</b> as <b>My interest trail</b>. Your teacher sees it too and reads it, next to the modules you put together, when planning the groups for next trimester. Other students do not see it.</p>
+    <p>It notes the station, the material and the day. It does not note how long you stay, and nothing outside this map. Nothing is noted until you say so, and you can pause it or erase it at any time under your name.</p>
+    <div class="trkact"><button class="go" id="askYes" type="button">Start my trail</button><button class="ghost" id="askNo" type="button">Not now</button></div>
+  </div>
 
   <aside id="panel" aria-live="polite">
     <button class="close" id="panelClose" type="button" aria-label="Close">×</button>

@@ -1136,8 +1136,241 @@ with sync_playwright() as p:
         pg.wait_for_function("document.getElementById('toast').textContent.includes('not valid')")
         check(pg.locator('#btnMe').is_hidden() and pg.evaluate("localStorage.getItem('meridian-me-15-18')") is None, 'a key the sheet does not know is refused and forgotten')
         pg.close()
+
+        # =========================== C. a student's own trail and modules ===========================
+        # A material is "opened" here without leaving the page: the click is noted, the new tab is not opened.
+        STAY = "document.addEventListener('click', e => { if (e.target.closest('a[target=_blank]')) e.preventDefault(); }, true)"
+        tab = lambda name: json.loads(server('/__rows?name=' + urllib.parse.quote(name)))
+
+        def sent(page):
+            """What the page has noted goes to the script now (it would go by itself every twenty seconds)."""
+            page.evaluate('__map.TRACK.flush()')
+            page.wait_for_function('!__map.TRACK.busy() && __map.TRACK.pending() === 0')
+            page.wait_for_timeout(250)
+
+        def visits(who='Ada'):
+            v = tab('Visits')
+            if not v:
+                return {}
+            h = v[0]
+            return {r[h.index('Node')]: {k: r[h.index(k)] for k in ('Opens', 'Days', 'Materials', 'Materials opened', 'Kind', 'Name')} for r in v[1:] if r[0] == who}
+
+        pg = open_page(br, PAGE + '#me=ADAKEYADAKEY', backend='mock')
+        pg.wait_for_function("__map.ME.state() === 'on'")
+        pg.evaluate(STAY)
+        ask = pg.locator('#popAsk').inner_text()
+        check(pg.locator('#popAsk').is_visible() and 'Nothing is noted until you say so' in ask and 'Other students do not see it' in ask and 'Your teacher sees it too' in ask
+              and pg.locator('#btnMe').inner_text() == '👤 Ada', 'a signed-in student is asked once, in plain words, whether to keep a trail of their own: what is noted, who sees it, how to stop it')
+        pg.evaluate("__map.select('node', 'U3.K1')")
+        pg.locator('#panelBody .way a[data-mt]').first.click()
+        check(pg.evaluate('__map.TRACK.pending()') == 0 and tab('Visits') is None and not any('action=seen' in c for c in pg.calls),
+              'until she answers, nothing is noted and nothing is sent: not a card opened, not a material followed')
+        check(pg.locator('#mine').count() == 1 and pg.locator('#mine [data-modnew]').is_visible() and 'You opened' not in pg.locator('#mine').inner_text(),
+              'the card offers modules all the same (a module is her own statement), and says nothing about visits')
+        pg.evaluate("__map.select('node', 'U6.S6')")
+        wolf = pg.locator('#panelBody a.lnk[data-mt]').first
+        check(pg.locator('#mine').count() == 1 and pg.locator('#mine [data-modnew]').is_visible() and wolf.get_attribute('data-mk') == 'trainer'
+              and wolf.get_attribute('data-mt').startswith('Yellowstone wolf project'),
+              'a station built from a student’s answers has the same block, and its trainer counts as a material like any other')
+        pg.evaluate("__map.select('node', 'U3.K1')")
+        pg.screenshot(path=str(SHOTS / 'c1-asked-once.png'))
+        pg.click('#askYes')
+        pg.wait_for_function('__map.ME.track().on === true')
+        check(pg.locator('#popAsk').is_hidden() and pg.locator('#btnMe').inner_text() == '👤 Ada ●' and 'Your trail is on' in pg.locator('#toast').inner_text(),
+              '“Start my trail” switches it on: the question goes away, and a dot beside her name says it is on')
+
+        pg.evaluate("__map.select(null)")
+        for nid in ('U3.K1', 'U3.K3', 'U6.S1'):
+            pg.evaluate(f"__map.select('node', '{nid}')")
+            pg.wait_for_timeout(120)
+        pg.evaluate("__map.select('node', 'U3.K1')")                      # the same card again within ten minutes: one visit, not two
+        way = pg.locator('#panelBody .way a[data-mt]').first
+        way.click()
+        way.click()                                                        # the same material twice in a row: once
+        vid = pg.locator('#watch a[data-mt]').first
+        vid_name, vid_kind = vid.get_attribute('data-mt'), vid.get_attribute('data-mk')
+        vid.click()
+        check(pg.evaluate('__map.TRACK.pending()') == 5 and not any('action=seen' in c for c in pg.calls), 'three cards and two materials are noted, and wait to be sent together')
+        sent(pg)
+        got = visits()
+        check(sorted(got) == ['U3.K1', 'U3.K3', 'U6.S1'] and got['U3.K1']['Opens'] == 1 and got['U3.K1']['Days'] == 1 and got['U3.K1']['Materials'] == 2
+              and got['U3.K3']['Materials'] == 0 and got['U6.S1']['Kind'] == 'station' and got['U6.S1']['Name'] == "Bacteria's Defense",
+              f"the sheet has one row per station she opened, a student station among them ({ {k: (v['Opens'], v['Materials']) for k, v in got.items()} })")
+        check(got['U3.K1']['Materials opened'] == f'Build the Protein (trainer); {vid_name} ({vid_kind})',
+              f"with the materials by name and kind, a trainer and a video: {got['U3.K1']['Materials opened']}")
+        check(sum('action=seen' in c for c in pg.calls) == 1 and all('ADAKEYADAKEY' in c for c in pg.calls if 'action=seen' in c), 'all of it went in one request, under her own key')
+        check('You opened this 1 time on 1 day, and 2 materials from it.' in pg.locator('#mine').inner_text(), 'her card of that station now says what her trail holds on it')
+        check(pg.evaluate("__map.myTrails().length") == 0, 'one station with materials is no trail yet')
+        pg.evaluate("__map.select('node', 'U3.K3')")
+        pg.locator('#panelBody .way a[data-mt]').first.click()
+        sent(pg)
+        check(pg.evaluate("__map.myTrails().map(t => [t.id, t.steps])") == [['my:interest', ['U3.K1', 'U3.K3']]],
+              'two stations she did more on than open once make her interest trail, the one with more materials first; a station only opened is not on it')
+        pg.evaluate("__map.select(null)")
+        pg.click('#btnTrails')
+        pop = pg.locator('#popTrails').inner_text()
+        check(pop.upper().startswith('YOURS') and '🧭 My interest trail' in pop and 'Only you and your teacher see it · 2 stops' in pop and 'TRAILS OF THE MAP' in pop.upper()
+              and pg.locator('#popTrails .trow').count() == 1 + pg.evaluate('DATA.trails.length'), 'her own trail stands first in the list of trails, above the trails of the map')
+        pg.screenshot(path=str(SHOTS / 'c2-trails-list.png'))
+        pg.click('#popTrails [data-trail="my:interest"]')
+        pg.wait_for_timeout(900)
+        check(pg.locator('#trailbar.mine').is_visible() and pg.locator('#tbName').inner_text() == '🧭 My interest trail' and pg.locator('#tbPos').inner_text() == '2 stops'
+              and pg.locator('path.trailpath.mine').count() == 1 and pg.locator('g.trailnum.mine').count() == 2, 'walking it draws it in its own colour, with numbered stops')
+        check(pg.evaluate('location.hash') == '', 'and the address of the page does not name it')
+        pg.screenshot(path=str(SHOTS / 'c3-interest-trail.png'))
+        pg.click('#tbNext')
+        pg.wait_for_timeout(700)
+        pg.click('#tbNext')
+        pg.wait_for_timeout(700)
+        check(pg.locator('#tbPos').inner_text().startswith('Stop 2 of 2') and pg.locator('#tbDesc').inner_text() == 'You opened this 1 time on 1 day, and 1 material from it.'
+              and pg.evaluate('location.hash') == '' and pg.evaluate('__map.TRACK.pending()') == 0,
+              'each stop says what her record holds on it; walking her own trail notes nothing and still leaves the address bare')
+        pg.click('#tbEnd')
+        pg.evaluate("__map.select(null)")
+        pg.close()
+
+        # coming back on another day counts most: the teacher's sheet is told the last visit was two days ago, and she opens the station again
+        v = tab('Visits')
+        row = next(i for i, r in enumerate(v) if r[0] == 'Ada' and r[v[0].index('Node')] == 'U3.K3') + 1
+        server(f"/__set?sheet=Visits&r={row}&c={v[0].index('Last') + 1}&v=2026-12-01")
+        pg = open_page(br, PAGE + '#me=ADAKEYADAKEY', backend='mock')          # another device: nothing is kept there from before
+        pg.wait_for_function("__map.ME.state() === 'on'")
+        pg.evaluate(STAY)
+        check(pg.locator('#popAsk').is_hidden() and pg.locator('#btnMe').inner_text() == '👤 Ada ●', 'on her next visit, from another device, she is not asked again and her trail is still on')
+        pg.evaluate("__map.select('node', 'U3.K3')")
+        sent(pg)
+        check(visits()['U3.K3']['Days'] == 2 and visits()['U3.K3']['Opens'] == 2 and pg.evaluate("__map.myTrails()[0].steps") == ['U3.K3', 'U3.K1'],
+              'a station opened again on another day has two days, and now leads her interest trail')
+
+        # modules: stations she wants more of, put together by hand
+        pg.click('#mine [data-modnew]')
+        pg.fill('#mine .modnew input', '=Genes; and ~medicine')
+        pg.press('#mine .modnew input', 'Enter')
+        pg.wait_for_function('__map.ME.modules().length === 1')
+        mo = tab('Modules')
+        check(mo[1][:4] == ['Ada', '15-18', 'Genes and medicine', 'U3.K3'] and pg.evaluate(HAS, 'in-mod') == ['U3.K3'],
+              'a module is made from the card of a station: it is in the sheet under the name she gave (without the signs a sheet could misread), and the station carries a star')
+        pg.evaluate("__map.select('node', 'U6.S1')")
+        chip = pg.locator('#mine [data-mod="0"]')
+        check(chip.inner_text() == '+ Genes and medicine' and chip.get_attribute('aria-pressed') == 'false', 'on another station the module is offered as a chip')
+        chip.click()
+        pg.wait_for_function('__map.ME.modules()[0].nodes.length === 2')
+        check(pg.locator('#mine [data-mod="0"]').inner_text() == '★ Genes and medicine' and pg.evaluate(HAS, 'in-mod') == ['U3.K3', 'U6.S1'] and tab('Modules')[1][3] == 'U3.K3, U6.S1',
+              'pressing it adds the station: a goal and a student station now sit in one module')
+        pg.click('#mine [data-modnew]')
+        pg.fill('#mine .modnew input', 'genes AND medicine')
+        pg.click('#mine [data-modmake]')
+        check('already have a module with this name' in pg.locator('#modErr').inner_text() and len(tab('Modules')) == 2, 'a second module of the same name is refused, in words')
+        pg.screenshot(path=str(SHOTS / 'c4-card-with-module.png'))
+        pg.evaluate("__map.select(null)")
+        pg.click('#btnTrails')
+        check('★ Genes and medicine' in pg.locator('#popTrails').inner_text() and pg.locator('#popTrails .trow.mine').count() == 2, 'the module stands with her own trails')
+        pg.click('#popTrails [data-trail="my:m:Genes and medicine"]')
+        pg.wait_for_timeout(800)
+        check(pg.locator('#tbName').inner_text() == '★ Genes and medicine' and pg.locator('g.trailnum.mine').count() == 2 and pg.evaluate('location.hash') == '', 'and can be walked like a trail')
+        pg.click('#tbEnd')
+        before = pg.evaluate('__map.TRACK.pending()')
+        pg.evaluate("__map.startTrail('my:interest', 2)")                # its second stop is a station whose card was not opened on this device yet
+        pg.wait_for_timeout(700)
+        check(pg.evaluate('__map.S.sel.id') == 'U3.K1' and pg.evaluate('__map.TRACK.pending()') == before,
+              'a card opened by walking her own trail is not noted as a visit: the trail does not feed itself')
+        pg.evaluate('__map.endTrail()')
+        pg.evaluate("__map.select(null)")
+        tr = tab('Tracks 15–18')
+        ada = next(r for r in tr if r[0] == 'Ada')
+        check(tr[0] == ['Student', 'Trail recording', 'Last visit', 'Interest trail (most returned-to first)', 'Materials opened most', 'Modules'] and ada[1].startswith('on (since ')
+              and ada[3].split('\n')[0].startswith('1. Switches, scissors, photocopiers [U3.K3] · 2 days') and 'Build the Protein (trainer)' in ada[4]
+              and ada[5] == "★ Genes and medicine: Switches, scissors, photocopiers [U3.K3]; Bacteria's Defense [U6.S1]",
+              'the teacher’s table has her row: recording on, her interest trail strongest first, the materials, and the module')
+        it = tab('Interest 15–18')
+        check(it[0] == ['Node', 'Unit', 'Kind', 'Name', 'Returned to by', 'In modules of', 'Ada', 'Boris'] and it[1][0] == 'U3.K3' and it[1][4] == 1 and it[1][5] == 1 and '★ Genes and medicine' in it[1][6] and it[1][7] == '',
+              'and the table by station puts first the one she came back to and put into a module')
+
+        # under her name: the module can be renamed and deleted, the trail paused and erased
+        pg.click('#btnMe')
+        me = pg.locator('#popMe').inner_text()
+        check('Recording is on since' in me and 'It does not note how long you stay' in me and '★ Genes and medicine' in me and "Switches, scissors, photocopiers · Bacteria's Defense" in me,
+              'under her name she finds what is noted and who sees it, and her modules with their stations')
+        pg.screenshot(path=str(SHOTS / 'c5-under-her-name.png'))
+        pg.click('#popMe [data-rename="0"]')
+        pg.fill('#popMe .modnew input', 'Editing genes')
+        pg.press('#popMe .modnew input', 'Enter')
+        pg.wait_for_function("__map.ME.modules()[0].name === 'Editing genes'")
+        check(tab('Modules')[1][2] == 'Editing genes' and tab('Modules')[1][3] == 'U3.K3, U6.S1', 'a module can be renamed; its stations stay')
+        waiting = pg.evaluate('__map.TRACK.pending()')              # the station she opened a moment ago, noted and not yet sent
+        pg.click('#popMe [data-track="0"]')
+        pg.wait_for_function('__map.ME.track().on === false')
+        check(pg.locator('#btnMe').inner_text() == '👤 Ada' and 'Recording is off' in pg.locator('#popMe').inner_text(), 'Pause switches recording off: the dot is gone')
+        check(waiting == 1 and pg.evaluate('__map.TRACK.pending()') == 0 and 'U6.S1' in visits() and visits()['U6.S1']['Opens'] == 1,
+              'what was noted in the last seconds and not yet sent is dropped with the pause, not sent after it')
+        pg.evaluate("__map.select('node', 'U1.K1')")
+        mine = pg.locator('#mine').inner_text()
+        check(pg.evaluate('__map.TRACK.pending()') == 0 and 'U1.K1' not in visits() and 'Add to a module' in mine and 'You opened' not in mine and 'paused' not in mine,
+              'while paused a card opened is not noted, and its card says nothing about visits')
+        pg.evaluate("__map.select('node', 'U3.K3')")
+        check('You opened this 2 times on 2 days' in pg.locator('#mine').inner_text() and 'Recording is paused.' in pg.locator('#mine').inner_text()
+              and next(r for r in tab('Tracks 15–18') if r[0] == 'Ada')[1] == 'paused', 'what was noted before stays, she still sees it, and the teacher’s table says “paused”')
+        pg.evaluate("__map.select(null)")
+        if pg.locator('#popMe').is_hidden():
+            pg.click('#btnMe')
+        er = pg.locator('#popMe [data-erase]')
+        er.click()
+        check('Press again' in er.inner_text() and len(visits()) == 3, 'erasing asks twice')
+        er.click()
+        pg.wait_for_function('__map.ME.visits().length === 0')
+        check(visits() == {} and pg.evaluate("__map.myTrails().map(t => t.id)") == ['my:m:Editing genes'] and len(tab('Modules')) == 2,
+              'then her record is gone from the sheet and her interest trail from the map; the module stays')
+        d = pg.locator('#popMe [data-delmod="0"]')
+        d.click()
+        d.click()
+        pg.wait_for_function('__map.ME.modules().length === 0')
+        check(len(tab('Modules')) == 1 and pg.evaluate(HAS, 'in-mod') == [] and 'None yet' in pg.locator('#popMe').inner_text(), 'a module is deleted after a second press: its row and its stars go')
+        check(not pg.errors, f'no console errors through all of this ({pg.errors[:2]})')
+        pg.close()
+
+        # the other student of the group never answered: nothing of his is noted, and nothing of hers is his to see
+        pg = open_page(br, PAGE + '#me=BRSKEYBRSKEY', backend='mock')
+        pg.wait_for_function("__map.ME.state() === 'on'")
+        pg.click('#askNo')
+        pg.wait_for_function('__map.ME.track().seen === true')
+        pg.evaluate("__map.select('node', 'U3.K3')")
+        check(pg.locator('#popAsk').is_hidden() and pg.locator('#btnMe').inner_text() == '👤 Boris' and pg.evaluate('__map.TRACK.pending()') == 0 and visits('Boris') == {}
+              and 'You opened' not in pg.locator('#mine').inner_text() and pg.evaluate('__map.ME.visits().length') == 0,
+              '“Not now” is an answer too: he is not asked again, nothing is noted, and his card shows nothing of another student’s trail')
+        check(next(r for r in tab('Tracks 15–18') if r[0] == 'Boris')[1] == 'off (said “not now”)', 'the teacher’s table says he chose not to')
+        pg.close()
+
+        # on a phone the question fits the screen
+        ph = br.new_page(viewport={'width': 390, 'height': 780}, has_touch=True, is_mobile=True)
+        ph.route('https://script.google.com/**', lambda r: r.fulfill(status=200, content_type='application/json',
+                 body=urllib.request.urlopen(f"http://127.0.0.1:{PORT}/?{r.request.url.split('?', 1)[1]}").read().decode('utf-8')))
+        server('/?key=ADAKEYADAKEY&map=15-18&action=track&on=0')
+        ph.add_init_script("localStorage.setItem('meridian-me-15-18', JSON.stringify({ key: 'ADAKEYADAKEY' }))")
+        ph.goto(PAGE)
+        ph.wait_for_function("window.__map && __map.ME.state() === 'on'")
+        ph.evaluate("__map.select('node', 'U3.K3')")
+        ph.wait_for_timeout(500)
+        box = ph.evaluate("(() => { const r = document.getElementById('mine').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(); return [r.left >= p.left, r.right <= p.right + 1]; })()")
+        check(box == [True, True] and ph.locator('#mine [data-modnew]').count() == 1, 'on a phone the student’s block sits inside the card')
+        ph.close()
     finally:
         node.terminate()
+
+    # a script of version 2 that knows nothing of tracks yet (the one in the sheet until the teacher installs this edition)
+    pg = br.new_page(viewport={'width': 1440, 'height': 900})
+    pg.errors = []
+    pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+    pg.route('https://script.google.com/**', lambda r: r.fulfill(status=200, content_type='application/json',
+             body='{"ok":true,"v":2,"map":"15-18","covered":[],"now":[]}' if 'action=class' in r.request.url
+             else '{"ok":true,"v":2,"name":"Ada","code":"7342","group":"15-18","map":"15-18","keys":[],"checks":[]}'))
+    pg.goto(PAGE + '#me=ADAKEYADAKEY')
+    pg.wait_for_function("window.__map && __map.ME.state() === 'on'")
+    pg.evaluate("__map.select('node', 'U3.K1')")
+    pg.click('#btnTrails')
+    check(pg.locator('#popAsk').is_hidden() and pg.locator('#mine').count() == 0 and pg.evaluate('__map.TRACK.pending()') == 0 and not pg.evaluate('__map.ME.tracks()')
+          and pg.locator('#popTrails').inner_text().upper().startswith('TRAILS') and pg.locator('#trkKey').is_hidden() and not pg.errors,
+          'while the script behind the map is the earlier edition, nothing of this shows: no question, no block in the card, no trails of her own, nothing noted')
+    pg.close()
 
     # the script behind the map is still version 1 (until the teacher updates it)
     pg = open_page(br, PAGE + '#me=ADAKEYADAKEY')

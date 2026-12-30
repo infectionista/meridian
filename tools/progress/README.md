@@ -58,6 +58,45 @@
 
 Если вы вписали в `Students` себя, чтобы проверить ссылку, — после проверки сотрите у себя Group: иначе вы считаетесь учеником группы и в «Done by», и в подсчёте для карты.
 
+## Individual tracks: interest trail and modules (edition `2026-12-29a`)
+
+For the 15–18 map only (`tracks` in `CFG`, set in `tools/goals-map-15-18/build.py`). The map shows none of it until the sheet's script is this edition or a later one: the page looks for `track` in the script's answer to a personal link, and an earlier script does not send it.
+
+What a student gets under their personal link:
+
+- **Interest trail.** If the student switches recording on, the map notes which cards they open and which materials they open from a card. The stations they came back to become a trail of their own, first in the Trails list (“🧭 My interest trail”) and drawn in its own colour.
+- **Modules.** On any card the student can put the station into a module they name: up to 5 modules, up to 12 stations in each, names up to 40 characters. A module is also a trail the student can walk. Modules need no recording: a module is the student's own statement.
+
+**Consent.** The map asks once (“Start my trail” / “Not now”) and notes nothing before the answer. The answer is kept in `State` (columns `track` and `track:seen`), so it follows the student to another device and the teacher can see who chose what. Under their name the student can pause the recording, start it again, and erase what was recorded. `Events` keeps a line for each switch (type `track`, for example `15-18:off:erased 4`).
+
+| Tab | What it holds | Who writes |
+| --- | --- | --- |
+| `Visits` | One row per student and station: Opens, Days, Materials, Materials opened (name, kind, how many times), First, Last | the script, only while that student's recording is on |
+| `Modules` | One row per student and module: the stations by code and by name, Updated | the script, when the student changes a module |
+| `Tracks 15–18` | One row per student: Trail recording (`on (since …)`, `paused`, `off (said “not now”)`, `not answered yet`), Last visit, Interest trail (the first seven), Materials opened most (the first eight), Modules | the script, from the two tabs above |
+| `Interest 15–18` | One row per station that anyone opened or put into a module, one column per student, sorted by `In modules of`, then by `Returned to by`: the table for forming module groups | the script, from the two tabs above |
+
+**How a trail is ranked.** A station is on the trail when it was opened on two or more days, or a material was opened from it, or it was opened twice. The order is: more days, then more materials, then more opens, then the more recent. The page draws the student's trail by the same rule (`interestSteps` in `app.js`, `rankVisits_` here); a trail needs at least two such stations.
+
+**What counts.** A card counts once in ten minutes and a material once in two minutes. Cards that open while a student walks their own trail or module do not count. Time spent, search and movement over the map are not recorded.
+
+The two summary tabs are written anew when a student changes a module or the recording switch, at most every ten minutes while students browse, and from the menu **Science Map → Rebuild interest tables**. Do not edit them by hand.
+
+```
+GET ?key=K&map=15-18                                  → … and track:{on, seen, since}, visits:[…], modules:[…]
+GET ?key=K&map=15-18&action=track&on=1|0[&erase=1]    switch recording on, pause it, erase what is recorded
+GET ?key=K&map=15-18&action=seen&ev=U3.K1~o;U3.K1~m~trainer~Build the Protein
+                                                      cards opened (o) and materials opened (m); refused with error "off" unless recording is on
+GET ?key=K&map=15-18&action=modules&mods=Name~U3.K1,U6.S1;Other~U3.K3
+                                                      all of the student's modules; replaces the list
+```
+
+The names of the stations in these tabs come from the catalogue of the map (`tasks-15-18.json`: `goals`, and `others` for the student stations and the Nobel Prizes). A node the catalogue does not list is refused, and so are a sixth module, a thirteenth station in a module, and an empty or repeated module name. Text that comes from a student loses control characters, the signs `; ~ |`, and a leading `= + - @`.
+
+**Privacy.** `Visits`, `Modules`, `Tracks` and `Interest` hold names next to what each student opened and chose. They exist only in the teacher's sheet: nothing of them is in the repository or on the site, every request is made under the student's own key, and no student can read another's record. The public answer to `action=class` is unchanged (goal codes only).
+
+**Checks.** Section 12 of `test_backend.js`, section C of `tools/goals-map-15-18/test_map.py`, and one check in `tools/goals-map/test_map.py` that the 11–14 map asks nothing, offers nothing and notes nothing. On 29 and 30 December 2026 nine deliberate faults in the script and seven in the page each made these suites fail. This edition has not yet run in a real sheet.
+
 ## Обновить скрипт (учителю, один раз на версию)
 
 1. Открыть таблицу группы → **Extensions → Apps Script** (под тем аккаунтом, под которым скрипт развёрнут).

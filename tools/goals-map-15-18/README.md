@@ -137,6 +137,19 @@ python3 tools/stem-map-11-14/test_map.py       # после коммита: св
 
 Карточка цели перерисовывается, когда приходят свежие данные. Ссылка, которую ученик в этот момент набирает в поле сдачи, сохраняется вместе с курсором (`keepInputs`).
 
+## Individual tracks: a student's own trail and modules
+
+Switched on for this map by `'tracks': True` in the `CFG` that `build.py` writes into the page; the 11–14 map is built by the same page with the switch off. A student sees it only under a personal link, and only when the sheet's script answers with `track` (edition `2026-12-29a` or later; see `tools/progress/README.md`, which also lists what the teacher sees).
+
+- **The question.** `#popAsk` in `template.html`: asked once, two buttons, and nothing is noted before the answer (`TRACK` in `app.js` notes only while `ME.tracks() && ME.track().on`).
+- **What is noted.** `select()` reports a newly opened card to `TRACK.open`; links to materials carry `data-mt` (name) and `data-mk` (kind), written by `mat()`, and a click on one goes to `TRACK.material`. The student's own hand-in link is not a material. Notes are sent every twenty seconds in batches of twelve and once more when the page is hidden; pausing or erasing drops what was not yet sent.
+- **Personal trails.** `ME.myTrails()` gives `my:interest` (when at least two stations qualify) and one `my:m:<name>` for each module. They are listed first in Trails, drawn with the class `mine`, and never written into the address of the page (`setHash` skips ids that start with `my:`), so a copied link cannot carry them to someone else.
+- **The card.** `mineHtml(n)` adds the block “Yours” to the card of a goal, a student station of any kind, and a prize: what the record holds on this station, and the modules as chips.
+- **Under the student's name.** `trackHtml()`: the state of the recording, what is noted, Pause / Start, Erase (second press confirms), and the modules with Walk it / Rename / Delete.
+- **Catalogue.** `tasks-15-18.json` carries `others`: the student stations and the prizes with their names and units, so the sheet can name them. `others` is not part of the catalogue's version.
+
+After a change to any of this, build both maps and run both page checks: the 11–14 check has a line that this map asks nothing, offers nothing and notes nothing.
+
 ## Слой класса: пройдено / сейчас / впереди
 
 Один на всех, без входа. При открытии страница задаёт скрипту таблицы один вопрос, `?action=class&map=15-18`, и получает два списка кодов целей: `covered` и `now`. Ни имён, ни чисел в ответе нет; ключ и имя ученика в этом запросе не передаются, даже если ученик вошёл. Это единственное обращение к серверу, которое делает посетитель без личной ссылки.

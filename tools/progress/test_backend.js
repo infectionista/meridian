@@ -22,7 +22,7 @@ const byName = (rows, who) => rows.find(r => r[0] === who);
 let g = load({ fetch: 'ok' });
 g.make('Students', [['Name', 'Code'], ['Ada', '7342'], ['Boris', '0815'], ['Chen', '5501'], ['Kid Eleven', '2222']]);
 
-check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2,"rev":"2026-12-21b"}', 'ping answers with version 2 and the edition of the file');
+check(JSON.stringify(g.get({ mode: 'ping' })) === '{"ok":true,"v":2,"rev":"2026-12-29a"}', 'ping answers with version 2 and the edition of the file');
 let r = g.get({ name: 'ada', code: '7342' });
 check(r.ok && r.name === 'Ada' && Array.isArray(r.keys) && r.keys.length === 0, 'name + code still sign in, as the trainers do');
 r = g.get({ name: 'Ada', code: '0000' });
@@ -34,7 +34,7 @@ check(!r.ok && r.error === 'auth', 'an unknown key is refused');
 r = g.get({ key: 'short' });
 check(!r.ok && r.error === 'auth', 'a key that is too short is refused');
 const jp = g.raw({ mode: 'ping', callback: 'cb1;alert(1)' });
-check(jp.text === 'cb1alert1({"ok":true,"v":2,"rev":"2026-12-21b"})' && jp.mime === 'js', 'JSONP callback name is cleaned');
+check(jp.text === 'cb1alert1({"ok":true,"v":2,"rev":"2026-12-29a"})' && jp.mime === 'js', 'JSONP callback name is cleaned');
 
 /* ---------- 2. personal links ---------- */
 g.run('makeLinks');
@@ -347,7 +347,7 @@ check(same(g7.get({ action: 'class', map: '15-18' }).now, ['U1.K1']),
 /* the menu */
 const g4 = load();
 g4.run('onOpen');
-check(g4.log.menus.length === 1 && g4.log.menus[0].name === 'Science Map' && g4.log.menus[0].items.map(i => i.functionName).join() === 'makeLinks,rebuildAll,refreshTasks', 'the sheet gets a "Science Map" menu with three actions');
+check(g4.log.menus.length === 1 && g4.log.menus[0].name === 'Science Map' && g4.log.menus[0].items.map(i => i.functionName).join() === 'makeLinks,rebuildAll,refreshTasks,rebuildTracks', 'the sheet gets a "Science Map" menu with four actions');
 
 /* ---------- 8. the 11-14 group: its own sheet, the same script file ----------
    The sheet as it stands before the script is replaced: Students with Name | Code only, and the
@@ -467,6 +467,119 @@ check(g10.rows('Completed 15–18')[0].slice(8).join() === 'Rita' && g10.rows('C
 r = g10.get({ name: 'Sami', code: '3434', action: 'mark', type: 'trainer', id: 'readthetree' });
 const ck10 = g10.rows('Checks');
 check(r.ok && ck10.length === 2 && ck10[1][2] === '11-14' && ck10[1][3] === 'U6.K2', 'Read the Tree hangs on both maps; for an 11-14 student it is written on the 11-14 goal only');
+
+/* ---------- 12. individual tracks: what a student opens on the map, and the modules a student puts together ---------- */
+const STATION = CAT.others.find(o => o.kind === 'station'), PRIZE = CAT.others.find(o => o.kind === 'prize');
+check(CAT.others.length > 100 && STATION && PRIZE && CAT.goals.every(x => !CAT.others.some(o => o.id === x.id)),
+  'the catalogue names the nodes that are no goals too (student stations, Nobel Prizes): ' + CAT.others.length);
+const g11 = load({ fetch: 'ok' });
+g11.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Ada', '7342', 'ADAKEYADAKEY', '15-18', ''], ['Boris', '5501', 'BRSKEYBRSKEY', '15-18', ''], ['Chen', '4410', 'CHNKEYCHNKEY', '15-18', '']]);
+const ada = extra => g11.get(Object.assign({ key: 'ADAKEYADAKEY', map: '15-18' }, extra || {}));
+const boris = extra => g11.get(Object.assign({ key: 'BRSKEYBRSKEY', map: '15-18' }, extra || {}));
+const visitsOf = who => (g11.rows('Visits') || []).slice(1).filter(row => row[0] === who);
+const vcol = name => g11.rows('Visits')[0].indexOf(name);
+r = ada();
+check(r.ok && r.track && r.track.on === false && r.track.seen === false && same(r.visits, []) && same(r.modules, []),
+  'a signed-in student starts with recording off, not yet asked, nothing recorded and no modules');
+r = ada({ action: 'seen', ev: 'U3.K1~o;U3.K1~m~trainer~Build the Protein' });
+check(!r.ok && r.error === 'off' && !g11.sheet('Visits'), 'before the student switches recording on, what the map reports is refused and nothing is written');
+r = ada({ action: 'track', on: '0' });
+check(r.ok && r.track.on === false && r.track.seen === true && !g11.sheet('Visits'), '“Not now” is remembered as an answer, and still nothing is recorded');
+r = ada({ action: 'track', on: '1' });
+check(r.ok && r.track.on === true && /^\d{4}-\d\d-\d\d$/.test(r.track.since), 'the student switches recording on: the answer says so, with the day');
+check(ada().keys.every(k => !/^track/.test(k)) && g11.rows('State')[0].includes('track'), 'the switch is kept in State and is no achievement: the list of keys does not carry it');
+
+r = ada({ action: 'seen', ev: ['U3.K1~o', 'U3.K1~m~trainer~Build the Protein', STATION.id + '~o', PRIZE.id + '~o', 'U99.K1~o', 'XX~o', 'U3.K1~x',
+  'U3.K1~m~Trainer!~=HYPERLINK("http://x.example","y")', 'u3.k2~o'].join(';') });
+let vs = visitsOf('Ada');
+const vrow = id => vs.find(row => row[vcol('Node')] === id);
+check(r.ok && vs.length === 4 && same(vs.map(row => row[vcol('Node')]), ['U3.K1', 'U3.K2', STATION.id, PRIZE.id]),
+  'cards opened are written one row per station: goals, a student station and a Nobel Prize; what is no node of the map is dropped');
+check(vrow('U3.K1')[vcol('Opens')] === 1 && vrow('U3.K1')[vcol('Materials')] === 2 && vrow('U3.K1')[vcol('Days')] === 1 && isDate(vrow('U3.K1')[vcol('First')]) && isDate(vrow('U3.K1')[vcol('Last')]),
+  'one open, two materials, one day, with the dates');
+check(vrow('U3.K1')[vcol('Materials opened')] === 'Build the Protein (trainer); HYPERLINK("http://x.example","y") (trainer)' &&
+  g11.rows('Visits').every(row => row.every(v => typeof v !== 'string' || !/^[=+@]/.test(v))),
+  'the materials are listed by title and kind, and a title that starts like a formula is written without its start');
+check(vrow(STATION.id)[vcol('Kind')] === 'station' && vrow(STATION.id)[vcol('Name')] === STATION.label && vrow(PRIZE.id)[vcol('Kind')] === 'prize' && vrow(PRIZE.id)[vcol('Name')] === PRIZE.label &&
+  vrow('U3.K1')[vcol('Name')] === CAT.goals.find(x => x.id === 'U3.K1').label, 'each row carries the name of its station, from the catalogue');
+const mineNow = r.visits.find(v => v.node === 'U3.K1');
+check(r.visits.length === 4 && mineNow.opens === 1 && mineNow.mats === 2 && mineNow.days === 1, 'and the student gets the same record back');
+
+g11.sheet('Visits')._set(g11.rows('Visits').findIndex(row => row[0] === 'Ada' && row[vcol('Node')] === 'U3.K1') + 1, vcol('Last') + 1, new Date(Date.now() - 2 * 864e5));
+r = ada({ action: 'seen', ev: 'U3.K1~o;U3.K1~m~trainer~Build the Protein' });
+vs = visitsOf('Ada');
+check(vs.length === 4 && vrow('U3.K1')[vcol('Opens')] === 2 && vrow('U3.K1')[vcol('Days')] === 2 && vrow('U3.K1')[vcol('Materials')] === 3 &&
+  vrow('U3.K1')[vcol('Materials opened')] === 'Build the Protein (trainer) ×2; HYPERLINK("http://x.example","y") (trainer)',
+  'coming back on another day adds a day; the same material opened again is counted on its line');
+ada({ action: 'seen', ev: 'U3.K1~o' });
+vs = visitsOf('Ada');
+check(vrow('U3.K1')[vcol('Opens')] === 3 && vrow('U3.K1')[vcol('Days')] === 2, 'a second open on the same day adds an open, not a day');
+r = boris({ action: 'seen', ev: 'U3.K1~o' });
+check(!r.ok && r.error === 'off' && visitsOf('Boris').length === 0 && same(boris().visits, []), 'another student, who has not switched it on, is not recorded and sees nothing of Ada’s record');
+r = g11.get({ action: 'class', map: '15-18' });
+check(same(Object.keys(r), ['covered', 'map', 'now', 'ok', 'v']), 'what every visitor of the map gets is unchanged: goal codes only');
+
+r = ada({ action: 'modules', mods: 'Genes and medicine~U3.K1,U3.K3,' + STATION.id + ',U3.K1;11-14~' + PRIZE.id });
+let mo = g11.rows('Modules');
+check(r.ok && r.modules.length === 2 && r.modules[0].name === 'Genes and medicine' && r.modules[0].nodes.join() === 'U3.K1,U3.K3,' + STATION.id && r.modules[1].name === '11-14' && r.modules[1].nodes.join() === PRIZE.id,
+  'a student saves two modules: each is a name and a list of stations, a station named twice is kept once');
+check(mo.length === 3 && mo[0].join('|') === 'Student|Map|Module|Stations|Names|Updated' && mo[1][3] === 'U3.K1, U3.K3, ' + STATION.id && mo[2][2] === '11-14' && !isDate(mo[2][2]) &&
+  mo[1][4] === [CAT.goals.find(x => x.id === 'U3.K1').label, CAT.goals.find(x => x.id === 'U3.K3').label, STATION.label].join(' · '),
+  'the Modules tab holds them with the names of the stations; a module the student called 11-14 stays a text');
+r = boris({ action: 'modules', mods: 'DNA~U3.K1' });
+check(r.ok && r.modules.length === 1 && ada().modules.length === 2, 'a module needs no recording: Boris saves one, and Ada’s are untouched');
+const bad = ['A~U3.K1;B~U3.K1;C~U3.K1;D~U3.K1;E~U3.K1;F~U3.K1', 'A~U99.K1', '~U3.K1', 'A~U3.K1;a~U3.K2', 'A~', 'A~U3.K1~U3.K2',
+  'A~' + CAT.goals.slice(0, 13).map(x => x.id).join(',')];
+check(bad.every(m => { const x = ada({ action: 'modules', mods: m }); return !x.ok && x.error === 'bad request'; }) && ada().modules.length === 2,
+  'refused whole, with nothing changed: more than five modules, a station that is not on the map, no name, one name twice, no station, more than twelve stations');
+r = ada({ action: 'modules', mods: '=SUM(1)~U3.K1' });
+check(r.ok && r.modules.length === 1 && r.modules[0].name === 'SUM(1)' && g11.rows('Modules').filter(row => row[0] === 'Ada').length === 1 && g11.rows('Modules').filter(row => row[0] === 'Boris').length === 1,
+  'saving replaces the student’s own modules only, and a name that starts like a formula loses its start');
+ada({ action: 'modules', mods: 'Genes and medicine~U3.K1,U3.K3' });
+
+let tr = g11.rows('Tracks 15–18');
+const trow = who => tr.find(row => row[0] === who);
+check(tr[0].join('|') === 'Student|Trail recording|Last visit|Interest trail (most returned-to first)|Materials opened most|Modules' && tr.length === 4,
+  'the teacher’s table by student has one row for every student of the group');
+check(/^on \(since \d{4}-\d\d-\d\d\)$/.test(trow('Ada')[1]) && isDate(trow('Ada')[2]) && trow('Boris')[1] === 'not answered yet' && trow('Chen')[1] === 'not answered yet' && trow('Chen').slice(2).join('') === '',
+  'it says whose recording is on and since when, and who has not answered yet');
+check(trow('Ada')[3].split('\n')[0] === '1. ' + CAT.goals.find(x => x.id === 'U3.K1').label + ' [U3.K1] · 2 days · 3 opens · 3 materials' && trow('Ada')[3].split('\n').length === 1,
+  'the interest trail lists the stations the student came back to, strongest first; a station opened once is not on it: ' + trow('Ada')[3].split('\n')[0]);
+check(trow('Ada')[4].split('\n')[0] === 'Build the Protein (trainer) ×2' && trow('Ada')[5] === '★ Genes and medicine: ' + CAT.goals.find(x => x.id === 'U3.K1').label + ' [U3.K1]; ' + CAT.goals.find(x => x.id === 'U3.K3').label + ' [U3.K3]' &&
+  /^★ DNA: /.test(trow('Boris')[5]), 'next to it stand the materials opened most and the student’s modules');
+let it = g11.rows('Interest 15–18');
+check(it[0].join('|') === 'Node|Unit|Kind|Name|Returned to by|In modules of|Ada|Boris|Chen' && it[1][0] === 'U3.K1' && it[1][4] === 1 && it[1][5] === 2 &&
+  it[1][6] === '2 days · 3 opens · 3 materials\n★ Genes and medicine' && it[1][7] === '★ DNA' && it[1][8] === '',
+  'the table by station puts first the station most students have in a module, with each student’s cell: ' + JSON.stringify(it[1].slice(4)));
+check(it.length === 6 && it[2][0] === 'U3.K3' && it[2][5] === 1 && it.slice(1).every(row => row.length === 9), 'and it lists every station a student opened or put into a module, once');
+
+r = ada({ action: 'track', on: '0' });
+check(r.ok && r.track.on === false && r.visits.length === 4 && !ada({ action: 'seen', ev: 'U3.K2~o' }).ok && visitsOf('Ada').length === 4,
+  'a pause keeps what is recorded, shows it to the student, and records nothing new');
+tr = g11.rows('Tracks 15–18');
+check(trow('Ada')[1] === 'paused', 'the teacher’s table says the recording is paused');
+r = ada({ action: 'track', on: '0', erase: '1' });
+check(r.ok && same(r.visits, []) && visitsOf('Ada').length === 0 && ada().modules.length === 1, 'the student erases the record: the rows are gone, the modules stay');
+check(g11.rows('Events').some(row => row[1] === 'Ada' && row[2] === 'track' && /^15-18:off:erased 4$/.test(row[3])), 'and the Events tab keeps a line that it was switched off and erased');
+tr = g11.rows('Tracks 15–18');
+check(trow('Ada')[1] === 'off (said “not now”)' && trow('Ada')[3] === '' && /^★ Genes and medicine/.test(trow('Ada')[5]), 'the table follows: no trail, the modules still there');
+g11.run('onOpen'); g11.run('rebuildTracks');
+check(/Rebuilt: “Tracks 15–18” and “Interest 15–18”/.test(g11.log.toasts.join(' ')), 'the menu item rebuilds both tables on demand');
+check(!g11.sheet('Tracks 11–14') && !g11.sheet('Interest 11–14'), 'and a sheet without students of the other map gets no tables for it');
+
+/* the catalogue cannot be read at all: the report is taken by the shape of the code; with only the copy in the sheet (goals), stations and prizes are taken by shape */
+const g12 = load({ fetch: 'down' });
+g12.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Ada', '7342', 'ADAKEYADAKEY', '15-18', '']]);
+g12.get({ key: 'ADAKEYADAKEY', map: '15-18', action: 'track', on: '1' });
+r = g12.get({ key: 'ADAKEYADAKEY', map: '15-18', action: 'seen', ev: 'U3.K1~o;nonsense~o' });
+check(r.ok && r.visits.length === 1 && r.visits[0].node === 'U3.K1' && g12.rows('Visits')[1][4] === '', 'with no task list to be had, a visit is still recorded, without the name of the station');
+const g13 = load({ fetch: 'ok' });
+g13.make('Students', [['Name', 'Code', 'Key', 'Group', 'Link'], ['Ada', '7342', 'ADAKEYADAKEY', '15-18', '']]);
+g13.run('refreshTasks');
+g13.fetchMode = 'down'; g13.clearCache();
+g13.get({ key: 'ADAKEYADAKEY', map: '15-18', action: 'track', on: '1' });
+r = g13.get({ key: 'ADAKEYADAKEY', map: '15-18', action: 'seen', ev: STATION.id + '~o;U3.K1~o;U99.K1~o' });
+check(r.ok && same(r.visits.map(v => v.node), ['U3.K1', STATION.id]), 'with only the copy of the task list in the sheet: goals are known by it, a station by the shape of its code, an unknown goal is dropped');
 
 /* ---------- over everything above: the sheet must keep the script's texts as texts ---------- */
 const turned = load.all.reduce((a, e) => a.concat(e.turned), []);

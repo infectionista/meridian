@@ -375,6 +375,12 @@ with sync_playwright() as p:
               'a personal link signs an 11-14 student in, and the key is taken out of the address')
         ls = mp.evaluate("[localStorage.getItem('meridian-me-11-14'), localStorage.getItem('meridian-me'), localStorage.getItem('meridian-me-15-18'), localStorage.getItem('meridian-kid')]")
         kid = json.loads(ls[3])
+        # the individual tracks (a student's own trail, modules) are switched on for the 15-18 map only
+        mp.evaluate("__map.select('node', 'U2.K1')")
+        check(mp.evaluate('__map.ME.track()') is None and not mp.evaluate('__map.ME.tracks()') and mp.locator('#popAsk').is_hidden() and mp.locator('#mine').count() == 0
+              and mp.evaluate('__map.TRACK.pending()') == 0 and mp.locator('#trkKey').is_hidden(),
+              'on this map a signed-in student is not asked about a trail of their own, the card offers no modules and nothing is noted, though the script would keep them')
+        mp.evaluate("__map.select(null)")
         check(json.loads(ls[0]) == {'key': 'MLAKEYMLAKEY'} and ls[1] is None and ls[2] is None and kid == {'name': 'Mila', 'code': kid['code'], 'api': API} and str(kid['code']) == '4821',
               'the key is kept under this map’s own name; name, code and this sheet’s address are set for the trainers')
 
