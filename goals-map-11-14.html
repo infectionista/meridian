@@ -1167,22 +1167,27 @@ const sheetRow = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
 function stationHtml(n) {
   return n.sheet.kind === 'trail' ? trailStationHtml(n) : n.sheet.kind === 'answers' ? answersStationHtml(n) : builtStationHtml(n);
 }
-/* a station built from a student's answers to questions the teacher set (the 15-18 map): the questions, each with its answer */
+/* a station built from a student's answers to questions the teacher set (the 15-18 map). A sheet either shows its
+   questions and answers here (s.qa), or keeps them inside its trainer, at the foot of that page: then the page is
+   given none of them (no s.qa, no s.intro), and the card names the trainer and stops there */
 function answersStationHtml(n) {
-  const s = n.sheet;
+  const s = n.sheet, onMap = !!s.qa;
   /* a long sheet would run to many screens of the panel: then each answer is folded under its question */
   const count = t => t.split(/\s+/).filter(Boolean).length;
-  const fold = s.qa.reduce((sum, x) => sum + count(x.a), 0) > 1200;
+  const fold = onMap && s.qa.reduce((sum, x) => sum + count(x.a), 0) > 1200;
   const answer = x => fold
     ? `<details class="more"><summary>The answer, as handed in · ${count(x.a)} words</summary><p class="ans">${esc(x.a)}</p></details>`
     : `<p class="ans">${esc(x.a)}</p>`;
+  const says = onMap
+    ? `The text is exactly as it was handed in — nothing has been corrected.${fold ? ' The answers are long, so each is folded under its question; the trainer shows them with their headings and lists.' : ''}`
+    : 'The answers are inside the trainer, exactly as they were handed in.';
   return `<div class="chips">${unitChip(n)}<span class="chip stu">✏️ Student work</span></div>
     <h3>${n.emoji} ${esc(s.title)}</h3>
-    <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.qa.length} questions. The text is exactly as it was handed in — nothing has been corrected.${fold ? ' The answers are long, so each is folded under its question; the trainer shows them with their headings and lists.' : ''}</p>
+    <p class="ev" style="margin-top:-2px">${n.id} · A station built from a student's answers to ${s.n} questions. ${says}</p>
     ${s.trainer ? `<div class="rsec"><h4>The trainer</h4>
       <a class="lnk" href="${esc(s.trainer.u)}" target="_blank" rel="noopener"${mat(s.trainer.t, 'trainer')}>⚡ ${esc(s.trainer.t)}<span class="k">amber cards put the builder's questions about the sheet</span></a></div>` : ''}
-    ${s.intro ? `<div class="rsec"><h4>How the sheet begins</h4><p class="ans">${esc(s.intro)}</p></div>` : ''}
-    ${s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p>${answer(x)}</div>`).join('')}
+    ${onMap && s.intro ? `<div class="rsec"><h4>How the sheet begins</h4><p class="ans">${esc(s.intro)}</p></div>` : ''}
+    ${onMap ? s.qa.map(x => `<div class="rsec"><h4>Question ${x.n}</h4><p class="goal">${esc(x.q)}</p>${answer(x)}</div>`).join('') : ''}
     ${mineHtml(n)}${connHtml(n)}${stationWatchHtml(n)}`;
 }
 /* a station made in Build a Station (the 11-14 map): the whole sheet */
@@ -1495,7 +1500,7 @@ const HAY = DATA.nodes.map(n => ({
   body: ((n.text || '') + ' ' + (n.evidence || '') + ' ' +
     (n.strand === 'N' ? n.started + ' ' + n.who.join(' ') : n.strand !== 'S' ? ''
     : n.sheet.kind === 'trail' ? n.sheet.trail.name + ' ' + n.sheet.trail.invention
-    : n.sheet.kind === 'answers' ? n.sheet.qa.map(x => x.q + ' ' + x.a).join(' ')
+    : n.sheet.kind === 'answers' ? (n.sheet.qa || []).map(x => x.q + ' ' + x.a).join(' ')      /* a sheet that keeps its answers in its trainer is found by its title only */
     : n.sheet.invention + ' ' + n.sheet.purpose)).toLowerCase()
 }));
 let qPick = 0, qList = [];

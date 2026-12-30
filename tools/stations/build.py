@@ -30,6 +30,10 @@ What this script guarantees:
   in goals-map/build.py). An Invention Trail is the other way about: a station
   per module is what the project asks for, so a trail sheet shows them.
 - No names: a page is identified by the title its author chose.
+- A trainer can be built again from the same sheet after the teacher's notes (a
+  builder's edition, EDITIONS below). The sheet does not change. The page the
+  author first saw stays on the site at an address of its own, stored whole in
+  first-versions/ and written out with one line at its top that says what it is.
 """
 import json
 import re
@@ -61,6 +65,19 @@ STATION_SRC = {
     'wolves': 'a1_wolves.js',
     'hiv': 'a2_hiv.js',
 }
+
+# A builder's edition: the same sheet built into the trainer again, after the teacher read the first one.
+# `first` is the address the first edition keeps, `first_date` the day it was published. The page of that day
+# is stored whole in first-versions/<trainer>.html and is never built again.
+EDITIONS = {
+    'wolves': {'edition': 2, 'first': 'station-yellowstone-wolf-project-v1', 'first_date': '2026-12-29'},
+}
+FIRST_DIR = HERE / 'first-versions'
+
+# Light pages: a sheet of answers whose trainer opens with two sentences, not a paragraph, and keeps the sheet
+# at its foot, folded, instead of printing it on the first stage. It goes with `light: true` in the station's
+# own file, and the build checks that the two agree. A sheet that is not named here is built as before.
+LIGHT = {'wolves'}
 
 # How each author separated the things the player does. These only split the
 # text into its lines; not one character is added, dropped or reworded.
@@ -166,6 +183,7 @@ def public_answers(an):
     assert [x['n'] for x in qa] == list(range(1, len(qa) + 1)), f"{an['id']}: the questions are not numbered 1..n"
     for x in qa:
         assert 'blocks' not in x or '\n\n'.join(b['t'] for b in x['blocks']) == x['a'], f"{an['id']}: answer {x['n']} and its paragraphs differ"
+    ed = EDITIONS.get(an['id'])
     return {
         'id': an['id'],
         'kind': 'answers',
@@ -175,6 +193,9 @@ def public_answers(an):
         'lines': [x['a'] for x in qa],
         'modules': MAP_MODULES,
         'version': 1,
+        # the builder's edition of the trainer, and where the first one is kept (see EDITIONS)
+        **({'edition': ed['edition'],
+            'first': {'href': f"{SITE}{ed['first']}.html", 'date': long_date(ed['first_date'])}} if ed else {}),
     }
 
 
@@ -239,6 +260,8 @@ __STYLE__
     <table class="logtable" id="logTable"></table>
     <p class="logdone" id="logDone" hidden></p>
   </section>
+
+  <section class="sheetfoot" id="sheetFoot" hidden></section>
 
   <footer class="foot">
     <div class="cur">
@@ -310,6 +333,9 @@ CHROME = {
                  'Where a question came up while building it, the builder did not answer it alone &mdash; it is '
                  'put to you on an <b>amber card</b>. The first stage says how many there are and what kind. '
                  'Changing a line and defending a line count the same.'),
+        # a light page (LIGHT) says the same in two sentences; __N__ is the number of questions
+        'lede_light': ('Built from a student&rsquo;s answers to __N__ questions, <b>exactly as written</b>. '
+                       'Play each stage. Where the builder had a question about the sheet, an <b>amber card</b> asks it.'),
         'loghead': 'The questions about your sheet',
         'otherslabel': 'Other student work on this map',
     },
@@ -327,7 +353,12 @@ def answers_chrome(an):
     unit = int(an['node'][1:an['node'].index('.')])
     module = MAP_MODULES[unit - 1]
     low = module[0].lower() + module[1:]
+    light = an['id'] in LIGHT
+    words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+    n = len(an['qa'])
     return dict(CHROME['answers'],
+                lede=(CHROME['answers']['lede_light'].replace('__N__', words[n] if n < len(words) else str(n))
+                      if light else CHROME['answers']['lede']),
                 unit=esc(module),
                 chip=f'U{unit} &middot; {esc(low)}',
                 footlinks=('Part of the Meridian map: '
@@ -359,6 +390,9 @@ def build():
             for k, o, _ in jobs if k in OTHERS_OF[kind] and o['id'] != sid and (HERE / STATION_SRC[o['id']]).exists())
         sheet = to_sheet(raw)
         chrome = answers_chrome(raw) if kind == 'answers' else CHROME[kind]
+        # a light page is switched on in two places, the station's file and LIGHT above: they must say the same
+        is_light = bool(re.search(r'^\s*light:\s*true\b', src.read_text(encoding='utf-8'), re.M))
+        assert is_light == (sid in LIGHT), f"{sid}: 'light: true' in {src.name} and LIGHT in build.py disagree"
         revised = sheet['version'] > 1
         badge = f"version {sheet['version']}, built exactly as written" if revised else 'built exactly as written'
         revnote = ('\n    <p class="lede rev">This is the <b>second version</b>. The author played the first one and answered every '
@@ -412,6 +446,38 @@ def build():
     return built
 
 
+def build_first_versions():
+    """The first edition of a trainer that has since been built again: the page as it was published, kept whole.
+
+    The stored page is not built again and not edited. Two things are added when it is written out, both
+    by this function and nothing else: the words "(first version)" in the title of the browser tab, and one
+    line at the top of the page that says what it is and where the current trainer is.
+    """
+    raws = {r['id']: r for r in list(STATIONS) + list(TRAILS) + list(ANSWERS)}
+    written = []
+    for sid, ed in EDITIONS.items():
+        raw = raws[sid]
+        slug, first = raw['trainer'], ed['first']
+        assert re.fullmatch(r'station-[a-z0-9-]+', first) and first != slug, f'{sid}: bad address for the first edition {first!r}'
+        stored = (FIRST_DIR / f'{slug}.html').read_text(encoding='utf-8')
+        title = esc(title_of(raw))
+        tab = f'<title>{title} &middot; student station'
+        top = '<div class="wrap">\n'
+        assert stored.count(tab) == 1 and stored.count(top) == 1, f'{sid}: the stored first edition is not the page this script wrote'
+        note = ('  <p style="margin:0 0 18px;padding:10px 14px;border-radius:12px;background:#FFF3C4;color:#7A5B00;'
+                'font-size:14px;line-height:1.45">&#128204; This is the <b>first version</b> of this trainer, kept as it was on '
+                f"{long_date(ed['first_date'])}. "
+                f'<a href="{SITE}{slug}.html" style="color:#5B21B6;font-weight:700">Open the current version &rarr;</a></p>\n')
+        page = stored.replace(tab, f'<title>{title} (first version) &middot; student station').replace(top, top + note)
+        assert len(page) == len(stored) + len(' (first version)') + len(note)
+        out = ROOT / f'{first}.html'
+        out.write_text(page, encoding='utf-8')
+        written.append(first)
+        print(f'  wrote {out.name}  (the first edition of {slug}, as published on {ed["first_date"]})')
+    return written
+
+
 if __name__ == '__main__':
     print('student-station trainers:')
     build()
+    build_first_versions()

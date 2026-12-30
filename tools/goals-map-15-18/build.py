@@ -59,6 +59,12 @@ ANSWERS_WHY = {
     'wolves': 'The station rests on who eats whom in an ecosystem, and on what people did to it.',
     'hiv': 'The station rests on a virus that lives in the cells of the body’s own defence.',
 }
+# Sheets whose answers are not shown on the map (the teacher's note of 30 December 2026 on the first of them:
+# when the node is opened, nothing of the answers after "The trainer"; they are inside the trainer). The card of
+# such a station names its trainer and stops there, and the page carries no line of the sheet at all. The sheet is
+# kept whole inside the trainer, in a drop-down at the foot of its page (a light page: LIGHT in tools/stations/build.py).
+# Any other sheet shows its questions and answers in the panel, exactly as handed in.
+ANSWERS_IN_TRAINER = {'wolves'}
 
 wb = openpyxl.load_workbook(HERE / 'Learning_goals_15-18_classroom.xlsx', data_only=True)
 ws = wb['Learning goals']
@@ -449,7 +455,9 @@ for tr in STUDENT_TRAILS:
 # One station per sheet, in the unit its record names, hung from one goal of that unit. It is
 # not on any trail: the answers stand under one heading, and laying them out as a trail across
 # the map is the part of the project its author has still to do. The text is shown exactly as
-# handed in. Station numbers run on across all student work of this map (S1-S5 are the first trail).
+# handed in, unless the sheet keeps its answers inside its trainer (ANSWERS_IN_TRAINER above): then
+# the node is given none of them. Station numbers run on across all student work of this map
+# (S1-S5 are the first trail).
 for an in STUDENT_ANSWERS:
     sid, hub, slug = an['node'], an['anchor'], an.get('trainer')
     unit = int(sid[1:sid.index('.')])
@@ -458,13 +466,16 @@ for an in STUDENT_ANSWERS:
     assert an['id'] in ANSWERS_WHY, f"{an['id']}: say in ANSWERS_WHY why the station hangs from {hub}"
     assert an['title'].strip() and an['qa'] and all(x['q'].strip() and x['a'].strip() for x in an['qa']), f"{an['id']}: an empty field"
     page = {'t': f"{an['title']} — the trainer built from the answers", 'u': SITE + slug + '.html', 'k': 'trainer'} if slug else None
+    inside = an['id'] in ANSWERS_IN_TRAINER
+    assert not inside or page, f"{an['id']}: its answers are to be kept inside a trainer, and it has none"
+    sheet = {'kind': 'answers', 'title': an['title'], 'n': len(an['qa']), 'trainer': page}
+    if not inside:
+        sheet.update(intro=an['intro'], qa=[{k: x[k] for k in ('n', 'q', 'a')} for x in an['qa']])
     nodes.append({
         'id': sid, 'unit': unit, 'strand': 'S', 'emoji': '✏️',
-        'label': an['title'], 'formal': f"A student's answers to {len(an['qa'])} questions", 'text': an['intro'],
+        'label': an['title'], 'formal': f"A student's answers to {len(an['qa'])} questions", 'text': '' if inside else an['intro'],
         'evidence': '',
-        'sheet': {'kind': 'answers', 'title': an['title'], 'intro': an['intro'],
-                  'qa': [{k: x[k] for k in ('n', 'q', 'a')} for x in an['qa']],
-                  'trainer': page},
+        'sheet': sheet,
         'links': [page] if page else [],
     })
     edges.append(E(hub, sid, 'unit', f"Student station, built from a student's answers to the questions that were set. {ANSWERS_WHY[an['id']]}"))

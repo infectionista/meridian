@@ -41,6 +41,17 @@
    (DEF.check says what — the numbers of the sheet against the counts, say),
    and a station file may put that stage where it belongs among its own.
 
+   A page can be light (DEF.light): the same rules with less text on the screen.
+   The sheet is not printed on the first stage; it is kept whole in a drop-down
+   at the foot of the page. The builder's notes are folded away under their
+   heading, which stays in sight, and the report folds what is not a to-do.
+   The quotes are as exact as anywhere else.
+
+   A trainer can also be built again from the same sheet after the teacher has
+   read it (SHEET.edition, a builder's edition; not a second version, which
+   only the author's answers make). Each edition keeps its own saved state,
+   and the page links to the first one (SHEET.first), which stays as it was.
+
    SHEET, STATION_ID, SLUG, NAMES are injected by build.py. A station file calls
    boot({...}) with its stages, seams, sentence parts and report notes.
    ========================================================================== */
@@ -126,14 +137,17 @@ const KIND = {
 };
 
 function guess(html) {
-  return `<p class="guess"><b>🔧 Builder&rsquo;s guess.</b> ${html}</p>`;
+  return DEF && DEF.light
+    ? `<details class="guess fold"><summary>🔧 Builder&rsquo;s guess</summary><p>${html}</p></details>`
+    : `<p class="guess"><b>🔧 Builder&rsquo;s guess.</b> ${html}</p>`;
 }
 
 /* ---------------- state ---------------- */
 
 /* each version of a sheet keeps its own saved state: marks and answers made on
    the first version must not be laid over the cards and sentence of the second */
-const SAVE_KEY = 'meridian-station-' + STATION_ID + (SHEET.version > 1 ? '-v' + SHEET.version : '');
+const SAVE_KEY = 'meridian-station-' + STATION_ID + (SHEET.version > 1 ? '-v' + SHEET.version : '') +
+  (SHEET.edition > 1 ? '-e' + SHEET.edition : '');
 let DEF = null, STAGES = [], S = null, FX = null;
 
 function freshState() {
@@ -169,7 +183,9 @@ function seam(id) {
     <h3>${m.title}</h3>
     <div class="seambody">${m.body()}</div>
     <p class="seamask">${m.ask}</p>
-    <label class="seamlab" for="note-${id}">${clue
+    <label class="seamlab" for="note-${id}">${DEF.light
+      ? (clue ? 'Your answer. The first words are typed for you:' : 'Your answer:')
+      : clue
       ? 'Your move — the first words are typed to start you off. Finish them, or delete them and write your own:'
       : 'Your move — change it, or say why it is right as it is:'}</label>
     <textarea class="fld${clue && value && !answered(id) ? ' isclue' : ''}" id="note-${id}" data-note="${id}" rows="${Math.max(2, value.split('\n').length + (clue ? 1 : 0))}" placeholder="I would change … / It is right, because …">${esc(value)}</textarea>
@@ -220,8 +236,11 @@ const SENTENCE = () => DEF.sentence || SHEET.B.sentence;
 
 function sheetStage() {
   return {
-    key: 'sheet', label: 'The sheet', title: 'The sheet this trainer was built from',
-    note: SHEET.version > 1
+    key: 'sheet', label: DEF.light ? 'Start' : 'The sheet',
+    title: DEF.light ? (DEF.startTitle || 'Before you start') : 'The sheet this trainer was built from',
+    note: DEF.light
+      ? (DEF.startNote || 'The sheet this trainer was built from is at the foot of the page, <b>exactly as it was handed in</b>.')
+      : SHEET.version > 1
       ? 'Read it first: the sheet <b>exactly as it was handed in</b>, and under it the cards the author has answered since. Everything after this stage was built from the sheet and from those answers, and from nothing else.'
       : 'Read it first. It is shown <b>exactly as it was handed in</b> — spelling, grammar and all. Everything after this stage was built from these lines and from nothing else.',
     done: () => true,
@@ -337,16 +356,33 @@ function answerBox(n, label) {
     <div class="ansbody">${answerHtml(n)}</div></details>`;
 }
 
-/* a sheet of answered questions: how it begins, then each question with its answer */
-function answersSheet() {
-  return groupKey() +
-    (DEF.sheetNote ? guess(DEF.sheetNote) : '') +
-    (SHEET.intro ? `<h3 class="sub">How the sheet begins</h3>${sq(SHEET.intro, 'Before the first question')}` : '') +
+/* a sheet of answered questions, whole: how it begins, then each question with its answer */
+function answersSheetHtml() {
+  return (SHEET.intro ? `<h3 class="sub">How the sheet begins</h3>${sq(SHEET.intro, 'Before the first question')}` : '') +
     `<h3 class="sub">The ${SHEET.qa.length} questions, and the answers as handed in</h3>
     <ol class="qas">${SHEET.qa.map(x => `<li>
       <h4 class="qhead"><span class="vt">${x.n}. ${esc(x.q)}</span></h4>
-      ${x.blocks ? answerBox(x.n) : sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>
-    ${(DEF.sheetSeams || []).map(seam).join('')}`;
+      ${x.blocks ? answerBox(x.n) : sq(x.a, 'Answer ' + x.n)}</li>`).join('')}</ol>`;
+}
+/* the first stage of such a page. A light page does not print the sheet here: it is at the foot (sheetFoot) */
+function answersSheet() {
+  return (DEF.light && DEF.startHtml ? DEF.startHtml() : '') +
+    groupKey() +
+    (DEF.sheetNote ? guess(DEF.sheetNote) : '') +
+    (DEF.light ? '' : answersSheetHtml()) +
+    (DEF.sheetSeams || []).map(seam).join('');
+}
+/* the foot of a light page, in small print: the way to the first edition of the trainer, and the sheet in a
+   drop-down, whole. It is written once, when the page starts, and no stage redraws it. */
+function sheetFoot() {
+  const foot = $('#sheetFoot');
+  if (!foot || !DEF.light || SHEET.kind !== 'answers') return;
+  foot.hidden = false;
+  foot.innerHTML =
+    (SHEET.first ? `<p class="firstv"><a href="${esc(SHEET.first.href)}">The first version of this trainer</a> &middot; ${esc(SHEET.first.date)}, kept as it was.</p>` : '') +
+    `<details class="fold sheetfold" id="sheetFold"><summary>The student&rsquo;s sheet content</summary>
+      <p class="foldnote">Exactly as it was handed in: spelling, grammar and all.</p>
+      ${answersSheetHtml()}</details>`;
 }
 
 /* the shape of the page's questions, shown at the top of the sheet stage */
@@ -447,7 +483,8 @@ function exportText() {
     : answers
     ? `The trainer was built from the answers to ${SHEET.qa.length} questions, exactly as written.`
     : 'The trainer was built from the Build a Station sheet exactly as written.') +
-    (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : ''));
+    (SHEET.version > 1 ? ` Version ${SHEET.version}: the author’s answers of ${SHEET.revised} are built in.` : '') +
+    (SHEET.edition > 1 ? ` Edition ${SHEET.edition} of the trainer.` : ''));
   const ids = seamIds(), found = ids.filter(id => S.seen[id]).length;
   L.push(ids.length
     ? `${WORDS().counted}: ${ids.filter(id => S.seen[id] && answered(id)).length} of ${ids.length}` + (found < ids.length ? ` (found so far: ${found})` : '')
@@ -476,7 +513,9 @@ const USE = { yes: ['in the trainer', 'v-yes'], pic: ['in the picture only', 'v-
 function reportStage() {
   return {
     key: 'report', label: 'Report', title: 'The builder&rsquo;s report',
-    note: `Everything in one place: what holds together, ${DEF.groups ? 'the questions about your sheet' : 'where the builder got stuck'}, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>`
+    note: (DEF.light
+      ? 'What holds together, and the questions about your sheet. <b>If this is your station, this is your to-do list.</b>'
+      : `Everything in one place: what holds together, ${DEF.groups ? 'the questions about your sheet' : 'where the builder got stuck'}, and what was on the sheet but never needed. <b>If this is your station, this is your to-do list.</b>`)
       + (SHEET.version > 1 ? ' The cards the author settled after the first version are listed too, with the answers.' : ''),
     done: () => true,
     html() {
@@ -497,25 +536,36 @@ function reportStage() {
           return `<li class="unseen"><span class="chip plain">not found yet</span> It is waiting in stage ${at} · ${STAGES[at].label}.
             <button type="button" class="ghost sm" data-act="go" data-n="${at}">Go there</button></li>`;
         }
+        if (DEF.light) {
+          const g = GROUP(id);
+          return `<li class="slim">${g ? `<span class="chip grp g-${g.key}">${g.key}</span> ` : ''}<b>${m.title}</b>` +
+            (answered(id) ? '' : ' <span class="chip plain">no answer yet</span>') +
+            ` <button type="button" class="ghost sm" data-act="go" data-n="${at}">${answered(id) ? 'Change my answer' : 'Answer it'}</button>` +
+            (answered(id) ? `<div class="mymove">${esc(S.notes[id])}</div>` : '') + '</li>';
+        }
         return `<li><span class="chip k-${m.kind}">${KIND[m.kind]}</span> <b>${m.title}</b>` +
           `<div class="mymove ${answered(id) ? '' : 'empty'}">${answered(id) ? esc(S.notes[id]) : 'No answer yet.'}</div>` +
           `<button type="button" class="ghost sm" data-act="go" data-n="${at}">${answered(id) ? 'Change my answer' : 'Answer it'}</button></li>`;
       }).join('');
       const left = (DEF.leftover || []).map(l => `<li>${sq(l.text, l.src)}<p class="lwhy">${l.why}</p></li>`).join('');
+      /* a section of the report: under a heading, or on a light page folded under it */
+      const part = (title, inner) => DEF.light
+        ? `<details class="fold"><summary>${title}</summary>${inner}</details>`
+        : `<h3 class="sub">${title}</h3>${inner}`;
       return `
         <h3 class="sub ok">What holds together</h3>
         <ul class="fits">${fits}</ul>
-        <h3 class="sub">${trail ? 'The stations of the trail, and whether the trainer used them' : answers ? 'The questions, and what the trainer built from each answer' : 'The pieces, and whether the trainer needed them'}</h3>
-        <ol class="pcs rep${answers ? ' bare' : ''}">${pieces}</ol>
+        ${part(trail ? 'The stations of the trail, and whether the trainer used them' : answers ? 'The questions, and what the trainer built from each answer' : 'The pieces, and whether the trainer needed them',
+          `<ol class="pcs rep${answers ? ' bare' : ''}">${pieces}</ol>`)}
         ${(DEF.gaps || []).length ? `<h3 class="sub">Asked on the sheet, and not answered yet</h3>
           <ul class="leftover">${DEF.gaps.map(l => `<li>${sq(l.text, l.src)}<p class="lwhy">${l.why}</p></li>`).join('')}</ul>` : ''}
         <h3 class="sub warn">${WORDS().title}</h3>
         ${seamIds().length ? `<ul class="seamlist">${seams}</ul>` : '<p class="lead">Nowhere in this version.</p>'}
         ${settledIds().length ? `<h3 class="sub ok">Settled since the first version</h3>
           <ul class="settledlist">${settledIds().map(settledBrief).join('')}</ul>` : ''}
-        ${left ? `<h3 class="sub">On the sheet, never used by the trainer</h3><ul class="leftover">${left}</ul>` : ''}
+        ${left ? part('On the sheet, never used by the trainer', `<ul class="leftover">${left}</ul>`) : ''}
         <h3 class="sub">Hand it in</h3>
-        <p class="lead">Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.</p>
+        <p class="lead">${DEF.light ? 'Copy your answers, or download them as a file, and send them to your teacher.' : 'Your moves are saved in this browser as you type. Copy them, or download them as a file, and send them to your teacher.'}</p>
         ${(open => !seamIds().length
           ? `<div class="cap good" id="handState">No card is waiting for an answer in this version. The file carries your marks ${DEF.check ? 'from the ' + CHECK().label.toLowerCase() + ' stage' : 'on the sentence'}.</div>`
           : open
@@ -567,12 +617,17 @@ function renderLog() {
   const ids = seamIds();
   const seen = ids.filter(id => S.seen[id]).length;
   $('#logCount').textContent = ids.length ? `${seen} / ${ids.length}` : 'nothing open';
-  $('#logTable').innerHTML = ids.map(id => {
+  const row = id => {
     const m = DEF.seams[id];
     if (!S.seen[id]) return `<tr class="off"><td><span class="dot"></span><span class="nm">Not found yet</span></td><td></td></tr>`;
     return `<tr class="on"><td><span class="dot"></span><span class="nm">${m.title}</span></td>
       <td><span class="chip ${answered(id) ? 'v-yes' : 'plain'}">${answered(id) ? 'answered' : 'no answer yet'}</span></td></tr>`;
-  }).join('') + settledIds().map(id =>
+  };
+  /* a light page lists the questions met so far and says in one line how many are still ahead */
+  const rows = !DEF.light ? ids.map(row).join('')
+    : ids.filter(id => S.seen[id]).map(row).join('') + (seen < ids.length
+      ? `<tr class="off"><td><span class="dot"></span><span class="nm">${ids.length - seen} ${ids.length - seen === 1 ? 'question waits' : 'questions wait'} in the stages ahead</span></td><td></td></tr>` : '');
+  $('#logTable').innerHTML = rows + settledIds().map(id =>
     `<tr class="on"><td><span class="dot"></span><span class="nm">${DEF.settled[id].title}</span></td>
       <td><span class="chip v-yes">settled by the author</span></td></tr>`).join('');
   const all = seen === ids.length;
@@ -642,6 +697,7 @@ function boot(def) {
   });
   S = loadState();
   if (S.stage >= STAGES.length) S.stage = 0;
+  sheetFoot();
 
   document.addEventListener('click', ev => {
     const g = ev.target.closest('[data-go]');

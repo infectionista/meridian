@@ -41,6 +41,8 @@ VIDEOS = json.loads((HERE / 'videos.json').read_text(encoding='utf-8'))
 LEVEL = {'start': 'Simpler', 'deep': 'Deeper'}
 PREFIX = 'Nobel Prize for the Idea How To'
 N_STATIONS = 5 + len(ANSWERS)                   # five stations of a trail, and one for each sheet of answers
+# sheets whose answers are not shown on the map: the card names the trainer, where they are kept (ANSWERS_IN_TRAINER in build.py)
+IN_TRAINER = set(re.search(r'^ANSWERS_IN_TRAINER = \{([^}]*)\}', (HERE / 'build.py').read_text(encoding='utf-8'), re.M).group(1).replace("'", '').replace(' ', '').split(',')) - {''}
 N_ALL = 68 + N_STATIONS + len(PRIZES)           # goals, student stations, Nobel Prizes
 IN_UNIT = lambda u: sum(1 for p in PRIZES if p['unit'] == u)
 PORT = 8791
@@ -242,24 +244,49 @@ with sync_playwright() as p:
         txt = pg.evaluate(PANEL)
         sheet = pg.evaluate('id => DATA.nodes.find(n => n.id === id).sheet', sid)
         if sheet['kind'] == 'answers':
-            # a sheet of answered questions: the whole sheet, word for word as it is stored, and its trainer
             stored = next(a for a in ANSWERS if a['node'] == sid)
+            links = [h.rsplit('/', 1)[-1] for h in pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).map(a => a.getAttribute('href'))")]
+            trainer = REPO / (stored['trainer'] + '.html')
+            heads = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec h4')].map(e => e.textContent)")
             shown = pg.evaluate("[...document.querySelectorAll('#panelBody .ans')].map(e => e.textContent)")
             asked = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec p.goal')].map(e => e.textContent)")
-            ok = ('STUDENT WORK' in txt and 'nothing has been corrected' in txt and 'BUILDS ON' in txt
-                  and shown == ([stored['intro']] if stored['intro'] else []) + [x['a'] for x in stored['qa']] and asked == [x['q'] for x in stored['qa']]
-                  and pg.locator('#panelBody h3').inner_text().endswith(stored['title'])
-                  and [h.rsplit('/', 1)[-1] for h in pg.evaluate("[...document.querySelectorAll('#panelBody a.lnk')].filter(a => !a.closest('#stWatch')).map(a => a.getAttribute('href'))")]
-                      == [stored['trainer'] + '.html']
-                  and (REPO / (stored['trainer'] + '.html')).exists())
-            check(ok, f'{sid}: the station panel carries the whole sheet of answers character for character, the trainer link and the goal it hangs from')
+            common = ('STUDENT WORK' in txt and f"answers to {len(stored['qa'])} questions" in txt and 'BUILDS ON' in txt
+                      and pg.locator('#panelBody h3').inner_text().endswith(stored['title'])
+                      and links == [stored['trainer'] + '.html'] and trainer.exists() and heads[0] == 'The trainer')
+            html = (REPO / 'goals-map-15-18.html').read_text(encoding='utf-8')
+            lines = [ln.strip() for x in stored['qa'] for ln in (x['q'] + '\n' + x['a']).split('\n') if len(ln.strip()) > 25]
+            lines += [ln.strip() for ln in stored['intro'].split('\n') if len(ln.strip()) > 25]
+            if stored['id'] in IN_TRAINER:
+                # this sheet keeps its answers inside its trainer (the teacher's note of 30 December 2026): the card names the
+                # trainer and the goal the station hangs from, and nothing of the sheet
+                ok = (common and 'inside the trainer' in txt and 'nothing has been corrected' not in txt and shown == [] and asked == []
+                      and not any(h.startswith('Question') or 'sheet begins' in h for h in heads))
+                check(ok, f'{sid}: the station card names the trainer and the goal it hangs from, and shows nothing of the answers ({heads})')
+                # not one answer, and no question, is anywhere in the page: neither on the card nor in its data
+                leaked = [ln[:40] for ln in lines if ln in html or json.dumps(ln, ensure_ascii=False)[1:-1] in html]
+                check(len(lines) >= 15 and not leaked and 'qa' not in sheet and 'intro' not in sheet,
+                      f'{sid}: nothing of the sheet is on the map: none of its {len(lines)} lines is in the page ({leaked[:2]})')
+                # they are where the card says they are: every question and every answer stands in the trainer's page, whole
+                there = trainer.read_text(encoding='utf-8')
+                inside = lambda t: json.dumps(t, ensure_ascii=False)[1:-1].replace('</', '<\\/') in there
+                check(all(inside(x['q']) and inside(x['a']) for x in stored['qa']) and (not stored['intro'] or inside(stored['intro']))
+                      and 'id="sheetFoot"' in there and re.search(r'^\s*light:\s*true\b', there, re.M) is not None,
+                      f'{sid}: the trainer it names carries the whole sheet, and is a page that keeps it at its foot')
+            else:
+                # the whole sheet, word for word as it is stored, and its trainer
+                ok = (common and 'nothing has been corrected' in txt
+                      and shown == ([stored['intro']] if stored['intro'] else []) + [x['a'] for x in stored['qa']] and asked == [x['q'] for x in stored['qa']])
+                check(ok, f'{sid}: the station panel carries the whole sheet of answers character for character, the trainer link and the goal it hangs from')
+            check(('qa' in sheet) == (stored['id'] not in IN_TRAINER), f"{sid}: the page was given the answers only if this sheet shows them on the map")
             hub = pg.evaluate("id => DATA.edges.filter(e => e.t === id || e.s === id).map(e => [e.s, e.type])", sid)
             check(hub == [[stored['anchor'], 'unit']] and not any(sid in t['steps'] for t in pg.evaluate('DATA.trails')),
                   f"{sid}: it hangs from {stored['anchor']} inside its own unit, has no bridge, and stands on no trail")
             # a long sheet is folded, answer by answer, so that the panel stays a panel; a short one is shown open as before
             words = [len(x['a'].split()) for x in stored['qa']]
             folds = pg.evaluate("[...document.querySelectorAll('#panelBody .rsec details.more')].filter(d => d.querySelector('.ans')).map(d => [d.open, d.querySelector('summary').textContent])")
-            if sum(words) > 1200:
+            if stored['id'] in IN_TRAINER:
+                check(folds == [] and 'folded' not in txt, f'{sid}: with no answer on the card, nothing is folded there')
+            elif sum(words) > 1200:
                 check(folds == [[False, f'The answer, as handed in · {w} words'] for w in words] and 'each is folded under its question' in txt,
                       f'{sid}: its {sum(words)} words are folded, answer by answer, and each fold says how long the answer is')
                 pg.click('#panelBody .rsec details.more >> nth=0')
@@ -614,9 +641,12 @@ with sync_playwright() as p:
     pg.fill('#q', 'crispr')
     pg.wait_for_timeout(200)
     check(len(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")) >= 5, 'student stations are found too')
+    pg.fill('#q', 'yellowstone')
+    pg.wait_for_timeout(200)
+    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U6.S6'], 'the station built from a sheet of answers is found by its title')
     pg.fill('#q', 'coyote')
     pg.wait_for_timeout(200)
-    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)") == ['U6.S6'], 'a word that stands only in a student’s answers finds that station')
+    check(pg.evaluate("[...document.querySelectorAll('#qres .qr')].length") == 0, 'and not by a word that stands only in its answers: this sheet keeps them inside its trainer, not on the map')
     pg.fill('#q', 'pcr')
     pg.wait_for_timeout(200)
     found = pg.evaluate("[...document.querySelectorAll('#qres .qr')].map(b => b.dataset.go)")

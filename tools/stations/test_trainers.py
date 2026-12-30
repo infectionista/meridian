@@ -64,6 +64,14 @@ VERDICTS = {
     # this sheet of answers has no sentence either: the stage checks one line of the author's own from each answer
     'hiv': ['half shown', 'shown', 'shown', 'half shown', 'not shown'],
 }
+# A trainer that was built again from the same sheet after the teacher's notes (EDITIONS in build.py) says which
+# edition it is, in its saved state and in the hand-in. A sheet that is not named here has only its first.
+EDITION = {'wolves': 2}
+# What the hand-in of a fresh page lists under "WHAT I CHOSE ON THE WAY", where a page has choices of its own.
+FRESH_CHOICES = {
+    'wolves': [' - kills I gave to the bear (stage 3): 0 of 10', ' - the head of the pack (stage 4): not chosen',
+               ' - answers that stay in the home unit, my guess (stage 7): not chosen — the builder: one'],
+}
 fails = []
 
 
@@ -200,32 +208,41 @@ WALKS = {
         ('act', 'q3', 1), ('text', 'that cuts DNA'), 'locked',
         ('act', 'after'), ('text', 'stays in one piece'), ('seam', 'strand'), ('shot', 'missing-after'), 'next',
     ],
-    # a sheet of answered questions (15-18): a stage per answer, then the numbers; the trail stage is walked in AFTER_CHECK
+    # a sheet of answered questions (15-18), second edition of the trainer: a stage per answer, then the numbers;
+    # the stage after the numbers is walked in AFTER_CHECK. The page is light: no answer is printed whole on a stage.
     'wolves': [
-        ('text', 'They are not eight mistakes'), ('text', 'One real slip'), ('text', 'This is what the project is for'),
-        ('text', 'The sheet has no title'), ('shot', 'sheet'), 'next',
+        ('text', 'not eight mistakes'), ('text', 'One real slip'), ('text', 'Yours to name'),
+        ('notext', 'Wolves in Yellowstone are gray wolves'), ('notext', 'How the sheet begins'), ('shot', 'sheet'), 'next',
         # 1 · the pack: four sizes, then the two questions (each answered wrong first)
-        'locked', ('act', 'size', 0), ('text', 'with 2 wolves, 50% of a kill each'), ('act', 'size', 1), ('act', 'size', 2), 'locked', ('noact', 'qa'),
+        'locked', ('notext', 'These two groups came from Canada'), ('act', 'size', 0), ('text', 'With 2 wolves, 50% of a kill each'), ('act', 'size', 1), ('act', 'size', 2), 'locked', ('noact', 'qa'),
         ('act', 'size', 3), ('text', '4 / 4 tried'), ('text', '3.3% of a kill each'), ('shot', 'pack-30'), 'locked',
-        ('act', 'qa', 2), ('text', 'Look at the bar again'), ('noact', 'qb'), 'locked', ('act', 'qa', 0), ('text', 'Half a kill each'),
-        ('act', 'qb', 3), ('text', 'third paragraph'), 'locked', ('act', 'qb', 1), ('seam', 'four'), ('shot', 'pack-done', 'full'), 'next',
-        # 2 · the count: the three numbers over the chart, then how long a wolf lives
-        'locked', ('noact', 'life'), ('act', 'start'), ('text', '14 came in January 1995'), ('act', 'peak'), ('text', '174, at the end of 2003'), 'locked',
-        ('act', 'band'), ('text', '80 at the lowest and 124 at the highest'), ('text', 'which is 17 years'), ('text', 'there were 171'), ('shot', 'count-three'), 'locked',
-        ('act', 'life'), ('text', 'twelve and a half'), ('seam', 'fear'), ('shot', 'count-life', 'full'), 'next',
-        # 3 · the food web: the prey, the wolves out and back, ten kills — and the way back to the card of stage 1
-        'locked', ('noact', 'serve'), ('shot', 'web-start'), ('act', 'prey', 0), ('text', 'Tap the other one too'), ('act', 'prey', 1), ('seam', 'taught'), 'locked',
-        ('act', 'out'), ('text', 'four dots have become eight'), ('noact', 'serve'), ('shot', 'web-out'), 'locked',
-        ('act', 'out'), ('act', 'serve'), ('text', 'at least six'), ('text', 'a quarter of four'), ('shot', 'web-kills', 'last'), ('shot', 'web-served', 'full'),
-        ('act', 'go'), ('text', 'Why four, and not two?'), 'next', 'next', ('text', 'This is the piece stage 1 was missing'), 'next',
-        # 4 · the pair: either choice of head meets the other answer; then the numbers, then ten years
-        'locked', ('noact', 'num'), ('act', 'head', 2), ('text', 'Answer 1 says so'), ('seam', 'head'), ('act', 'head', 0), ('text', 'Answer 4 allows it'), ('shot', 'pair-head'), 'locked',
-        ('act', 'num'), ('text', 'keeps on going up numerically'), 'locked', ('act', 'years'), ('text', 'one year of the ten'), ('shot', 'pair-years', 'last'), ('shot', 'pair-done', 'full'), 'next',
+        ('act', 'qa', 2), ('text', 'Look at the bar'), ('noact', 'qb'), 'locked', ('act', 'qa', 0), ('text', 'half a kill each'),
+        ('act', 'qb', 3), ('text', 'one of them says it'), 'locked', ('act', 'qb', 1), ('seam', 'four'), ('shot', 'pack-done', 'full'), 'next',
+        # 2 · the count: the three numbers over the chart, then how long a wolf lives, shown beside its own button
+        'locked', ('noact', 'life'), ('act', 'start'), ('text', '14 wolves in 1995'), ('act', 'peak'), ('text', '174, in 2003'), 'locked',
+        ('act', 'band'), ('text', '80 to 124 since 2009'), ('text', 'That is 17 years'), ('shot', 'count-three'), 'locked',
+        ('notext', 'none of them is left'), ('act', 'life'), ('text', 'twelve and a half'), ('text', 'none of them is left'),
+        ('seam', 'fear'), ('shot', 'count-life', 'full'), 'next',
+        # 3 · the food web: the wolves out and back; ten kills that are tapped, one given back and taken again; who taught them;
+        #     and the way back to the card of stage 1
+        'locked', ('noact', 'kill'), ('shot', 'web-start'), ('act', 'out'), ('text', 'four dots became eight'), ('noact', 'kill'), ('shot', 'web-out'), 'locked',
+        ('act', 'out'), ('noact', 'met'), ('kills', 0, 10), ('act', 'kill', 0), ('act', 'kill', 2), ('act', 'kill', 3), ('kills', 3, 7), ('text', 'tap 3 more'), 'locked', ('noact', 'met'),
+        ('act', 'kill', 3), ('kills', 2, 8), ('text', 'tap 4 more'), ('act', 'kill', 3),
+        ('act', 'kill', 5), ('act', 'kill', 7), 'locked', ('noact', 'met'), ('act', 'kill', 8), ('kills', 6, 4), ('text', 'That is more than half'),
+        ('text', '2.5 kills each'), ('text', '1 kill each'), 'locked', ('act', 'kill', 9), ('text', '0.75 kills each'), ('act', 'kill', 9), ('shot', 'web-kills', 'full'),
+        ('act', 'met', 0), ('text', 'Fewer than that'), 'locked', ('act', 'met', 2), ('text', 'Only 2.'), ('seam', 'taught'), ('shot', 'web-done', 'full'),
+        ('act', 'go'), ('text', 'Why four, and not two?'), 'next', 'next', ('text', 'A kill is only worth what the pack can keep'), 'next',
+        # 4 · the pair: either choice of head meets the other answer; then two questions, each with its picture beside it
+        'locked', ('noact', 'last'), ('act', 'head', 2), ('text', 'Answer 1 agrees'), ('seam', 'head'), ('act', 'head', 0), ('text', 'Answer 4 agrees'), ('shot', 'pair-head'), 'locked',
+        ('noact', 'only'), ('line', False), ('act', 'last', 1), ('text', 'Count on from the pair'), ('line', False), 'locked',
+        ('act', 'last', 2), ('line', True), ('text', 'the line runs on to 8'), 'locked',
+        ('years', False), ('act', 'only', 3), ('text', '90% of ten years'), ('years', False), 'locked',
+        ('act', 'only', 2), ('years', True), ('text', 'here, year 7'), ('shot', 'pair-done', 'full'), 'next',
         # 5 · males and females: the rule tried on 26 collared wolves, the scales, the two notebooks
         'locked', ('noact', 'weigh'), ('shot', 'sex-blank'), ('act', 'coat1'), ('text', 'thirteen grey males, thirteen black females'), ('shot', 'sex-sheet'), 'locked',
         ('act', 'coat2'), ('text', 'The rule fits 10 of the 26'), ('seam', 'coat'), ('shot', 'sex-real'), 'locked',
-        ('act', 'weigh'), ('text', '22% heavier'), 'locked', ('act', 'def'), ('text', 'It matches'), 'locked',
-        ('act', 'hunt'), ('text', 'It does not match'), ('seam', 'hunt'), ('shot', 'sex-done', 'full'), 'next',
+        ('act', 'weigh'), ('text', '22% heavier'), 'locked', ('act', 'def'), ('text', 'it matches'), 'locked',
+        ('act', 'hunt'), ('text', 'it does not match'), ('seam', 'hunt'), ('shot', 'sex-done', 'full'), 'next',
     ],
     # the second sheet of answers (15-18): five long answers that came with headings, lists and links; the trail stage is in AFTER_CHECK
     'hiv': [
@@ -267,12 +284,13 @@ WALKS = {
 # What comes between the part-by-part stage and the report, where a station file puts a stage of its own there.
 # Modules are tapped by their place in the list of the map: 2 Molecular genetics, 3 Division & inheritance,
 # 5 Evolution & ecology, 6 Microbes & body systems, 9 Thinking like a scientist.
+# The second edition of the wolves trainer does not ask for a module per answer: it is one guess (how many of the
+# five answers stay in the home unit), then the five answers, each with the unit it leans on and a goal of the map there.
 AFTER_CHECK = {
     'wolves': [
-        'locked', ('noact', 'tagain'), ('act', 'tmod', 5), ('act', 'tmod', 6), ('act', 'tmod', 5), 'locked', ('act', 'tmod', 3), ('act', 'tmod', 2),
-        ('shot', 'trail-picked', 'full'), ('act', 'tsel', 0), ('act', 'tmod', 9), ('act', 'tcmp'), ('text', 'SAME AS YOURS'),
-        ('text', 'You put 4 of your five answers outside Evolution & ecology; the builder, 4.'), ('goals',), ('seam', 'trail'),
-        ('shot', 'trail-done', 'full'), 'next',
+        'locked', ('notext', 'The builder’s reading'), ('shot', 'map-start', 'full'), ('act', 'stay', 1),
+        ('text', '1 of 5 stays in this unit'), ('text', 'One topic, five units'), ('units',), ('goals',), ('seam', 'trail'),
+        ('shot', 'map-done', 'full'), 'next',
     ],
     # 0 Biomolecules & enzymes, 1 Cells & membranes. Answer 2 is given to Division & inheritance, which its last lines lean on:
     # a different module from the builder's, and the page says so without calling it wrong.
@@ -335,13 +353,19 @@ def lichen_extras(pg, sid, stages):
 def answers_extras(pg, sid, sheet, stages):
     """What only a sheet of answered questions has. Called on the report stage of a page that was started over."""
     out = pg.locator('#sheetOut').input_value().splitlines()
-    check(out[0] == f"ANSWERS CHECK — {sheet['title']} ({sid})" and out[1] == f"The trainer was built from the answers to {len(sheet['qa'])} questions, exactly as written.",
-          f'{sid}: the hand-in says in its first two lines what the page was built from')
+    ed = EDITION.get(sid)
+    check(out[0] == f"ANSWERS CHECK — {sheet['title']} ({sid})"
+          and out[1] == f"The trainer was built from the answers to {len(sheet['qa'])} questions, exactly as written." + (f' Edition {ed} of the trainer.' if ed else ''),
+          f"{sid}: the hand-in says in its first two lines what the page was built from{', and which edition of the trainer it was made on' if ed else ''}")
     marks = [ln for ln in out if ln.startswith(' - "')]
     check(len(marks) == len(VERDICTS[sid]) and all('me: not marked; builder: ' + v in ln for ln, v in zip(marks, VERDICTS[sid])),
           f'{sid}: an unmarked hand-in lists all {len(VERDICTS[sid])} checked parts with the builder’s verdict on each')
-    check('WHAT I CHOSE ON THE WAY' in out and sum(1 for ln in out if ' — the builder: ' in ln) == len(sheet['qa']),
-          f'{sid}: the hand-in carries the choices made on the way, one line per answer for the modules')
+    if sid in FRESH_CHOICES:
+        chose = out[out.index('WHAT I CHOSE ON THE WAY') + 1:] if 'WHAT I CHOSE ON THE WAY' in out else []
+        check(chose == FRESH_CHOICES[sid], f'{sid}: the hand-in of a fresh page lists the {len(FRESH_CHOICES[sid])} choices of the way, none of them made yet ({chose})')
+    else:
+        check('WHAT I CHOSE ON THE WAY' in out and sum(1 for ln in out if ' — the builder: ' in ln) == len(sheet['qa']),
+              f'{sid}: the hand-in carries the choices made on the way, one line per answer for the modules')
     # the stage before the report is locked until its own task is done, and the part-by-part stage keeps its place among the others
     last = len(stages) - 1
     pg.evaluate('n => window.__T.go(n)', last - 1)
@@ -457,19 +481,65 @@ def run(only=None):
             if sheet.get('is_answers'):
                 check(data['kind'] == 'answers' and [(x['n'], x['q'], x['a']) for x in data['qa']] == [(x['n'], x['q'], x['a']) for x in sheet['qa']]
                       and data['intro'] == sheet['intro'], f"{sid}: the page carries the {len(sheet['qa'])} questions and answers exactly as stored")
+                # where the sheet stands: on the first stage, or, on a light page, in a drop-down at the foot of the page
+                light = pg.evaluate('!!DEF.light')
+                root = '#sheetFoot' if light else '#stageHost'
+                where = 'the drop-down at the foot' if light else 'the sheet stage'
                 # an answer that came with formatting is shown paragraph by paragraph, folded under its question; any other, whole
-                shown = pg.evaluate("""() => [...document.querySelectorAll('ol.qas > li')].map(li => {
+                shown = pg.evaluate("""root => [...document.querySelectorAll(root + ' ol.qas > li')].map(li => {
                     const box = li.querySelector('details.ans'), paras = box ? [...box.querySelectorAll('.ansbody .vt')] : [];
                     const kind = e => e.tagName === 'H5' ? 'h' : e.parentElement.tagName !== 'LI' ? 'p'
                       : e.parentElement.parentElement.tagName === 'OL' ? 'oli' + e.parentElement.value : 'li';
                     return [li.querySelector('h4 .vt').textContent,
                             box ? paras.map(e => e.textContent).join('\\n\\n') : li.querySelector('.sq .vt').textContent,
-                            box ? paras.map(kind) : null]; })""")
-                check([x[:2] for x in shown] == [[f"{x['n']}. {x['q']}", x['a']] for x in sheet['qa']], f'{sid}: the sheet stage shows every question and every answer whole, character for character')
+                            box ? paras.map(kind) : null]; })""", root)
+                check([x[:2] for x in shown] == [[f"{x['n']}. {x['q']}", x['a']] for x in sheet['qa']], f'{sid}: {where} shows every question and every answer whole, character for character')
                 laid = [[b['k'] + (str(b['n']) if b['k'] == 'oli' else '') for b in x['blocks']] if 'blocks' in x else None for x in sheet['qa']]
                 check([x[2] for x in shown] == laid and [x.get('blocks') for x in data['qa']] == [x.get('blocks') for x in sheet['qa']],
                       f"{sid}: {sum(1 for x in laid if x)} of the answers came with formatting and are laid out as their author laid them out (paragraphs, headings, lists, numbers)")
                 check(all('\n\n'.join(b['t'] for b in x['blocks']) == x['a'] for x in sheet['qa'] if 'blocks' in x), f'{sid}: the stored paragraphs of an answer are its stored words')
+                if light:
+                    # a light page keeps the sheet in a drop-down at its foot, in small print, and prints none of it on a stage
+                    check(pg.evaluate("document.querySelector('#sheetFoot details > .sq .vt').textContent") == sheet['intro'],
+                          f'{sid}: the drop-down at the foot begins as the sheet begins, character for character')
+                    fold = pg.evaluate("""() => { const d = document.querySelector('#sheetFoot details');
+                        return [d.open, d.querySelector('summary').textContent, document.querySelectorAll('#stageHost ol.qas, #stageHost .sq').length,
+                                parseFloat(getComputedStyle(document.querySelector('#sheetFoot')).fontSize) < parseFloat(getComputedStyle(document.querySelector('#stageHost')).fontSize),
+                                document.querySelector('#sheetFoot ol.qas').checkVisibility()]; }""")
+                    check(fold == [False, 'The student’s sheet content', 0, True, False],
+                          f'{sid}: it is closed when the page opens, named "The student’s sheet content", in smaller print than the stage, and the first stage prints nothing of the sheet ({fold})')
+                    pg.click('#sheetFoot summary')
+                    check(pg.evaluate("document.querySelector('#sheetFoot ol.qas').checkVisibility()") and pg.locator('#sheetFoot ol.qas li').first.is_visible(),
+                          f'{sid}: a tap on its name opens the sheet')
+                    pg.click('#sheetFoot summary')
+                else:
+                    foot = pg.evaluate("(() => { const f = document.querySelector('#sheetFoot'); return [f.hidden, f.innerHTML.trim(), f.checkVisibility()]; })()")
+                    check(foot == [True, '', False], f'{sid}: not a light page: the sheet is on its first stage and nothing stands at the foot ({foot[0]}, {len(foot[1])} chars)')
+                # the two-sentence opening goes with a light page, the paragraph with any other (two switches that must agree: see build.py)
+                lede = pg.locator('p.lede').first.inner_text()
+                check(lede.startswith('Built from a student’s answers to') == light and ('was given a set of questions to explore' in lede) != light,
+                      f"{sid}: the page opens with {'two sentences' if light else 'the paragraph that says what a sheet of answers is'}")
+                if data.get('first'):
+                    # the first edition of the trainer: a working link at the foot, to a page that is the stored one and says what it is
+                    first = REPO / 'tools/stations/first-versions' / f"{sheet['trainer']}.html"
+                    link = pg.evaluate("(() => { const a = document.querySelector('#sheetFoot .firstv a'); return a ? [a.getAttribute('href'), a.textContent] : null; })()")
+                    v1 = REPO / (link[0].rsplit('/', 1)[-1] if link else 'missing')
+                    check(bool(link) and link[1] == 'The first version of this trainer' and v1.exists() and first.exists() and v1.name != page_file.name,
+                          f'{sid}: the foot links to the first version of the trainer, and that page is on the site ({link})')
+                    if v1.exists() and first.exists():
+                        old, kept = first.read_text(encoding='utf-8'), v1.read_text(encoding='utf-8')
+                        i = kept.index('<div class="wrap">\n') + len('<div class="wrap">\n')
+                        j = kept.index('</p>\n', i) + len('</p>\n')
+                        check(kept[:i].replace(' (first version) &middot;', ' &middot;', 1) + kept[j:] == old and 'first version' in kept[i:j]
+                              and f'href="{data["first"]["href"].rsplit("/", 1)[0]}/{sheet["trainer"]}.html"' in kept[i:j],
+                              f'{sid}: the first version is the page as it was published, with one line on top that says so and leads to the current one')
+                        check(all(json.dumps(x['a'], ensure_ascii=False)[1:-1].replace('</', '<\\/') in old for x in sheet['qa']) and 'const SAVE_KEY' in old and "'-e'" not in old,
+                              f'{sid}: the first version carries the sheet whole and keeps its saved state under its own name')
+                else:
+                    check(pg.locator('#sheetFoot .firstv').count() == 0, f'{sid}: the page names no earlier version of itself')
+                ed = EDITION.get(sid)
+                check(data.get('edition') == ed and pg.evaluate('SAVE_KEY') == f'meridian-station-{sid}' + (f'-e{ed}' if ed else ''),
+                      f"{sid}: {f'this is edition {ed} of the trainer, with saved state of its own' if ed else 'the first edition of the trainer, and its saved state is under the plain name'}")
                 check(data['modules'] == MAP_MODULES and len(MAP_MODULES) == 10, f'{sid}: the modules a player can choose are the ten of the map, in its order')
             elif sheet.get('is_trail'):
                 shown = [st['module'] for st in sheet['stations']]
@@ -562,6 +632,29 @@ def run(only=None):
                         shots.append(f)
                         if len(op) > 2 and op[2] == 'full':
                             pg.locator('#stageHost').screenshot(path=str(SHOTS / f"{sid}-{op[1]}-full.png"))
+                    elif kind == 'kills':
+                        # the ten kills are buttons, and the page counts what the player gave to the bear
+                        got = pg.evaluate("() => [...document.querySelectorAll('#stageBody button.kill')].map(b => b.classList.contains('bear'))")
+                        said = pg.locator('#stageBody .kills + .cap').inner_text()
+                        check(len(got) == 10 and sum(got) == op[1] and f'Bear: {op[1]} · Wolves: {op[2]}.' in said,
+                              f'{sid}: ten kills to tap, {op[1]} with the bear and {op[2]} with the wolves ("{said[:40]}")')
+                    elif kind == 'line':
+                        # the pack of eight stands right under its question: the pair are 1 and 2, the rest numbered only once the answer is right
+                        got = pg.evaluate("() => [...document.querySelectorAll('#stageBody .packbox.line .pk b')].map(b => b.textContent)")
+                        check(got == (['1', '2', '3', '4', '5', '6', '7', '8'] if op[1] else ['1', '2'] + ['?'] * 6),
+                              f"{sid}: the line of the pack is {'numbered 1 to 8' if op[1] else 'not numbered yet'} ({got})")
+                    elif kind == 'years':
+                        # ten years under their question: empty until the answer is right, then nine years with one litter and one with two
+                        got = pg.evaluate("() => [...document.querySelectorAll('#stageBody .years .yr')].map(y => y.querySelector('.yp').textContent.trim())")
+                        want = ['🐾' if i != 6 else '🐾🐾' for i in range(10)] if op[1] else ['?'] * 10
+                        check(got == want, f"{sid}: the ten years are {'filled in: nine with one litter, one with two' if op[1] else 'empty'} ({got[:3]}…)")
+                    elif kind == 'units':
+                        # the five answers and the unit each leans on: every unit is one of the map, one answer stays at home
+                        rows = pg.evaluate("() => [...document.querySelectorAll('#stageBody ol.trailrows li')].map(li => [li.querySelector('.tq').textContent, li.querySelector('.tu').textContent])")
+                        strip = pg.evaluate("() => [...document.querySelectorAll('#stageBody .unitstrip span')].map(e => e.className)")
+                        check(len(rows) == len(sheet['qa']) and all(u in MAP_MODULES for _, u in rows) and len({u for _, u in rows}) == len(rows)
+                              and strip.count('home') == 1 and strip.count('away') == len(rows) - 1,
+                              f'{sid}: five answers, five different units of the map, one of them the home unit ({[u for _, u in rows]})')
                     elif kind == 'goals':
                         # the goals of the map that the page points to: each link carries the goal's code and its name on the map
                         links = pg.evaluate("() => [...document.querySelectorAll('#stageBody ol.trailrows a')].map(a => [a.getAttribute('href').split('#')[1], a.textContent])")

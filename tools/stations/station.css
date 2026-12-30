@@ -368,3 +368,99 @@ ol.placed .psay { grid-column: 2; font-size: 13px; color: var(--fg-dim); }
 .zone.lit, .hot .zone.lit { fill: rgba(255, 226, 120, .32); stroke: var(--amber); stroke-width: 2; stroke-dasharray: none; }
 .zone.miss, .hot .zone.miss { fill: rgba(214, 69, 69, .12); stroke: var(--pink-deep); stroke-width: 2; stroke-dasharray: none; }
 .nowhere { margin-top: 8px; }
+
+/* ---------- a light page: folded notes, tappable kills, the sheet at the foot ---------- */
+
+details.fold { margin: 12px 0 4px; max-width: 80ch; }
+details.fold > summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0;
+  font-size: 12.5px; font-weight: 700; color: var(--fg-dim);
+}
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: '▸'; font-size: 11px; transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary:hover { color: var(--violet); }
+details.fold > summary:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 4px; }
+/* a builder's note, folded: its heading stays in sight, the note opens on a tap */
+details.guess.fold { padding: 1px 11px; font-size: 13.5px; }
+details.guess.fold:not([open]) { display: inline-block; max-width: 100%; }
+details.guess.fold > summary { color: var(--violet); }
+details.guess.fold > p { margin: 2px 0 8px; }
+
+.kills { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin: 12px 0 4px; max-width: 760px; }
+.kill {
+  cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 7px 2px 6px;
+  border-radius: 10px; border: 2px solid #0B8A75; background: #CBF7ED; color: #064F43; font: 700 11px/1.2 var(--ui);
+}
+.kill .kn { font-size: 10px; opacity: .7; }
+.kill .ke { font-size: 22px; line-height: 1.15; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.kill .kw { font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; }
+.kill.bear { border-color: #B05684; background: #FBEFF5; color: #8A3A63; }
+.kill:hover { box-shadow: 0 0 0 3px rgba(119, 51, 255, .25); }
+.kill:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.bars.wide .bar { grid-template-columns: 118px minmax(0, 1fr) 132px; }
+ol.trailrows li .tu { display: inline-block; margin-left: 6px; vertical-align: 1px; }
+ul.seamlist li.slim { padding: 8px 0; }
+ul.seamlist li.slim .ghost.sm { margin: 0 0 0 6px; }
+ul.seamlist li.slim .mymove { margin-top: 4px; }
+/* who is still alive: two stretches of years side by side, in the proportion of the years */
+.lifebar { display: grid; grid-template-columns: 45fr 55fr; gap: 3px; margin: 12px 0 4px; max-width: 760px; }
+.lifebar span { padding: 8px 10px; border-radius: 8px; font: 700 11.5px/1.35 var(--ui); }
+.lifebar .a { background: #F1EAFF; color: #5B21B6; }
+.lifebar .b { background: var(--leaf-soft); color: #3D6B14; }
+/* five answers as five boxes: the one that stays in the home unit, and the four that do not */
+/* (one flat bar cut in five: it is read, not tapped, so it must not look like a row of buttons) */
+.unitstrip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; max-width: 420px; margin: 14px 0 2px; border-radius: 6px; overflow: hidden; }
+.unitstrip span { text-align: center; padding: 5px 0; font: 800 11px/1 var(--ui); }
+.unitstrip .home { background: var(--mint-deep); color: #fff; }
+.unitstrip .away { background: #B79CFF; color: #fff; }
+.stripnote { margin: 4px 0 10px; font-size: 13px; color: var(--fg-dim); }
+/* the pair and the line of a pack: plain boxes, readable on a phone */
+.packbox { margin-top: 12px; padding: 12px 14px 14px; border: 1px solid var(--line); border-radius: 12px; background: #F7F5FC; max-width: 760px; }
+.packbox.line { display: flex; flex-wrap: wrap; gap: 12px 30px; }
+.pkh { display: block; font: 700 10.5px/1.4 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); margin-bottom: 8px; }
+.pkrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.pk { display: grid; justify-items: center; gap: 8px; min-width: 52px; }
+.pk b { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fff; border: 2.2px solid var(--violet); color: #5B21B6; font: 800 15px/1 var(--ui); }
+.pk i { font: 700 10px/1.2 var(--ui); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
+.pk em, .pkeq { font: 800 10px/1.2 var(--ui); font-style: normal; letter-spacing: .05em; text-transform: uppercase; color: var(--amber-ink); }
+.pk.head b { box-shadow: 0 0 0 3px #F7F5FC, 0 0 0 6px var(--amber); }
+.packbox.both .pkrow { display: inline-flex; padding: 8px 14px 4px; border: 3px solid var(--amber); border-radius: 40px; }
+.pkeq { display: block; margin-top: 6px; }
+.pk.plain { min-width: 0; gap: 3px; }
+.pk.plain b { width: 38px; height: 38px; border-color: #9AA3B5; color: var(--fg); font-size: 14px; }
+.packbox.line .pkrow { flex-wrap: nowrap; }
+.pk.plain.unk b { color: #C2C6D1; }
+.pkends { display: flex; justify-content: space-between; margin-top: 4px; font: 700 9.5px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
+.pkends i { font-style: normal; }
+/* ten years of one pack: boxes to read, not to tap */
+.years { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin: 12px 0 4px; max-width: 760px; }
+.yr { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 7px 2px 6px; border-radius: 6px; border: 1.5px solid transparent; background: #E4F6EF; text-align: center; }
+.yr .yp, .stripnote .yp { font: 400 17px/1.2 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.stripnote .yp { font-size: 13px; }
+.yr .yw { font: 700 9.5px/1.2 var(--ui); font-style: normal; color: #064F43; min-height: 2.4em; }
+.yr .yn { font: 600 9.5px/1.2 var(--ui); font-style: normal; color: #7A8699; }
+.yr.two { background: #FFE9A6; }
+.yr.two .yw { color: var(--amber-ink); }
+.yr.blank { border-style: dashed; border-color: #C2C6D1; background: #F7F5FC; }
+.yr.blank .yp { font: 800 15px/1.35 var(--ui); color: #C2C6D1; }
+/* a group's name may be long: on a narrow card it wraps and does not run out of the card */
+.chip.grp { white-space: normal; }
+
+.sheetfoot { margin: 22px 0 0; padding: 12px 4px 0; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--fg-dim); }
+.sheetfoot .firstv { margin: 0 0 2px; }
+.sheetfoot a { color: var(--violet); font-weight: 600; }
+.sheetfoot details.fold { max-width: none; margin: 2px 0 0; }
+.sheetfoot .foldnote { margin: 4px 0 8px; }
+.sheetfoot h3.sub { font-size: 10.5px; margin: 14px 0 6px; }
+.sheetfoot .vt { font-size: 12px; }
+.sheetfoot h4.qhead .vt { font-size: 12.5px; }
+.sheetfoot ol.qas li { margin-bottom: 12px; }
+@media (max-width: 640px) {
+  .steps.row { display: flex; }
+  .packbox.line .pkrow { gap: 6px; }
+  .pk.plain b { width: 34px; height: 34px; font-size: 13px; }
+  .years { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bars.wide .bar { grid-template-columns: 84px minmax(0, 1fr) 104px; }
+}

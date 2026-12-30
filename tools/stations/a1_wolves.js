@@ -12,18 +12,36 @@
 
    The sheet has no title. The page is called by the name of the file it came in.
 
+   THIS IS THE SECOND EDITION OF THE TRAINER (30 December 2026), built after the
+   teacher read the first one. The sheet is the same, word for word. Her notes,
+   and what was done about each:
+   - "there should not be so much plain text, it is overloading the page": the
+     page is light (see engine.js). No answer is printed whole on a stage: the
+     stages quote the few words they are built on. Every text here is shorter.
+   - "from 'How the sheet begins' make it a dropping list and name it 'The
+     student's sheet content'", at the bottom of the trainer in small print,
+     with a working link to the first version beside it: that is the foot of a
+     light page. The first edition stays at its own address, as it was.
+   - stage 3, the ten kills: "didn't get what is going on here and nothing is
+     clickable". The kills are now buttons: the player gives them to the bear,
+     and two bars show what is left for one wolf.
+   - stage 4, "Number the rest" and step 3: "didn't get". Each is now one
+     question with its own picture beside it: which number the last wolf of
+     the line gets, and in how many years of ten only the pair has pups.
+   - stage 7: "radically simplify, to transfer the idea that not 100% of the
+     topic can be concentrated in just one unit". One guess, then the five
+     answers each with the unit it leans on. No sorting, no counting.
+
    The eight amber cards, in five named groups (see `groups`): only `coat` is a
    slip.
-   - four    (pack)     "smaller numbers … a very large share", and yet the
-                        best-fed pack is four for elk, eight for bison, and the
-                        pack of two is the hunted, stressed one. What a third
-                        and a fourth wolf add, the sheet does not say. Half of
-                        it is in answer 3 (who else eats the kill), and stage 3
-                        sends the player back here.
+   - four    (pack)     "everybody gets a very large share" points to the pair,
+                        and yet the best-fed pack is four. What a third and a
+                        fourth wolf add, the sheet does not say. Half of it is
+                        in answer 3 (who else eats the kill), and stage 3 sends
+                        the player back here.
    - fear    (count)    The fear of people is put down to the hunted Canadian
                         population the founders came from; they have been dead
-                        for years. And one sentence pulls two ways ("so many
-                        humans … that the wolves don't get used to humans").
+                        for years.
    - taught  (web)      "only hunt what their parents taught them" — the wolves
                         came from Canada and hunt bison.
    - head    (pair)     Answer 1: the pair "are equal". Answer 4: "one of the
@@ -35,8 +53,11 @@
                         the other way.
    - sources (numbers)  No number on the sheet has a source, and for one the
                         builder found no count.
-   - trail   (trail)    Five answers under one heading are not yet a trail of
-                        stations across the map, and the sheet has no name.
+   - trail   (trail)    The sheet has no title of its own.
+
+   Left out of this edition, and still in the first one: the sentence of
+   answer 2 that pulls two ways ("so many humans … that the wolves don't get
+   used to humans"), and the request to list the stations of a trail.
 
    Every card has a typed start (`clue`).
 
@@ -109,6 +130,9 @@ const INK = '#161925', DIM = '#767191', LEAF = '#5B9E22', AMB = '#B8860B', AMBIN
 
 /* a line of text inside a picture */
 const tx = (x, y, s, o) => `<text x="${x}" y="${y}" ${o && o.anchor ? `text-anchor="${o.anchor}"` : ''} style="font:${(o && o.w) || 700} ${(o && o.size) || 10}px ${(o && o.mono) ? 'var(--mono)' : 'var(--ui)'};fill:${(o && o.fill) || DIM};letter-spacing:${(o && o.ls) || '.03em'}">${esc(s)}</text>`;
+/* a question with a few answers to tap: the right one turns green and locks the row, a wrong one turns pink */
+const ask3 = (act, opts, pick, right) => `<div class="steps row">${opts.map((t, i) =>
+  `<button type="button" class="pick${pick === i ? (i === right ? ' right' : ' wrong') : ''}" data-act="${act}" data-i="${i}" ${pick === right ? 'disabled' : ''}><b>${esc(String(t))}</b></button>`).join('')}</div>`;
 
 /* ======================= stage 1 · the pack ======================= */
 
@@ -161,7 +185,6 @@ const LOW = Math.min(...BAND), HIGH = Math.max(...BAND);
 const LAST = COUNTS[COUNTS.length - 1][0];
 const SHEET_YEARS = +exact(A2, 'for the last 19 years').match(/\d+/)[0];     /* 19 */
 const BAND_FROM = LAST + 1 - SHEET_YEARS;            /* the last 19 years, counted back from the newest count */
-
 function countScene(x) {
   const w = 640, h = 320, x0 = 44, x1 = 618, y0 = 34, y1 = 266;
   const X = yr => x0 + (yr - 1995) / (LAST - 1995) * (x1 - x0);
@@ -239,17 +262,11 @@ function arrow(x1, y1, x2, y2, label, o) {
   }
   return g;
 }
-
-function webScene(x) {
-  const w = 640, h = 340, out = x.out;
+/* the food web of the answer, with the verbs of the sheet on the arrows; nothing in the picture is tapped */
+function webScene(out) {
+  const w = 640, h = 340;
   let g = `<rect width="${w}" height="${h}" fill="#F9FBF4"/>`;
-  /* prey, on the left: tap them */
-  const prey = (k, y, name) => {
-    const seen = x.prey[k];
-    const inner = box(20, y, 112, 44, name, { stroke: seen ? LEAF : '#9AA3B5', fill: seen ? '#E2FDC7' : '#fff', sw: seen ? 2.4 : 1.8 });
-    return out ? box(20, y, 112, 44, name) : hot('prey', inner, `data-k="${k}"`, `${name.toLowerCase()}: who taught the wolves to hunt it?`);
-  };
-  g += prey('elk', 30, 'ELK') + prey('bison', 104, 'BISON');
+  g += box(20, 30, 112, 44, 'ELK') + box(20, 104, 112, 44, 'BISON');
   /* wolves, and what they kill */
   g += box(184, 56, 124, 56, out ? 'NO WOLVES' : 'WOLVES', { off: out, fill: '#F1EAFF', stroke: VIO, ink: '#5B21B6', size: 13, sw: 2.4 });
   g += box(356, 62, 92, 44, out ? 'NO KILLS' : 'THE KILL', { off: out, fill: '#FFF6DC', stroke: AMB, ink: AMBINK });
@@ -272,67 +289,64 @@ function webScene(x) {
   g += arrow(184, 246, 152, 276, 'eat', { dy: -10, dx: -12 });
   g += `<circle cx="366" cy="276" r="4" fill="#C2374B"/><circle cx="366" cy="296" r="4" fill="#E8590C"/>`;
   g += tx(378, 280, 'COYOTES, BY THE SHEET', { size: 9.5 }) + tx(378, 300, 'FOXES, BY THE BUILDER', { size: 9.5 });
-  g += tx(366, 324, out ? 'WITH NO WOLVES' : 'WITH WOLVES · TAP THE ELK AND THE BISON', { size: 9.5, fill: out ? '#B23A3A' : '#3D6B14' });
+  g += tx(366, 324, out ? 'WITH NO WOLVES' : 'WITH WOLVES', { size: 9.5, fill: out ? '#B23A3A' : '#3D6B14' });
   return svgWrap(w, h, g, out
     ? 'The food web with the wolves taken out: eight dots of coyotes, three of foxes, and no kills for the birds, the bears and the bugs.'
     : 'The food web of the answer: wolves hunt elk and bison and hunt coyotes; coyotes eat foxes; the kill is eaten by birds, stolen by bears and eaten by bugs.');
 }
 
-/* ten kills, by the sheet's own two numbers: bears take more than half */
-const BEAR_TAKES = [0, 2, 3, 5, 7, 8];                 /* six of the ten: the builder's choice of which */
-function killsScene(served) {
-  const w = 640, h = 132;
-  let g = `<rect width="${w}" height="${h}" fill="#fff"/>` + tx(20, 20, 'TEN KILLS', { size: 10 });
-  for (let i = 0; i < 10; i++) {
-    const cx = 50 + i * 60, bear = BEAR_TAKES.includes(i);
-    g += `<rect x="${cx - 24}" y="34" width="48" height="48" rx="10" fill="${!served ? '#FFF6DC' : bear ? '#FBEFF5' : '#CBF7ED'}" stroke="${!served ? AMB : bear ? '#B05684' : '#0B8A75'}" stroke-width="1.8"/>`;
-    g += `<text x="${cx}" y="63" text-anchor="middle" style="font:800 13px var(--ui);fill:${!served ? AMBINK : bear ? '#8A3A63' : '#064F43'}">${i + 1}</text>`;
-    if (served) {
-      g += `<text x="${cx}" y="100" text-anchor="middle" style="font:700 9.5px var(--ui);fill:${bear ? '#8A3A63' : '#064F43'};letter-spacing:.04em">${bear ? 'BEAR' : 'WOLVES'}</text>`;
-      g += `<text x="${cx}" y="113" text-anchor="middle" style="font:600 9px var(--ui);fill:${DIM}">${bear ? 'took it' : 'finished it'}</text>`;
-    }
-  }
-  return svgWrap(w, h, g, served ? 'Ten kills: a bear took six of them, the wolves finished four.' : 'Ten kills, not yet shared out.');
-}
+/* ten kills, each one a button: a tap gives it to the bear, another tap gives it back to the wolves */
+const KILLS = 10, PACK = 4;
+const MORE_THAN_HALF = Math.floor(KILLS / 2) + 1;      /* "more than 50%" of ten kills: six or more */
+const killsHtml = bear => `<div class="kills" role="group" aria-label="Ten kills">${Array.from({ length: KILLS }, (_, i) => {
+  const b = bear.includes(i);
+  return `<button type="button" class="kill${b ? ' bear' : ''}" data-act="kill" data-i="${i}" aria-pressed="${b}" aria-label="Kill ${i + 1}: ${b ? 'the bear takes it' : 'the wolves keep it'}">
+    <span class="kn">${i + 1}</span><span class="ke">${b ? '🐻' : '🐺'}</span><span class="kw">${b ? 'bear' : 'wolves'}</span></button>`;
+}).join('')}</div>`;
+/* what one wolf of a pack of four eats out of a number of kills, in plain words */
+const share = kept => {
+  const v = kept / PACK;
+  return v === 0 ? 'nothing' : `${v} kill${v === 1 ? '' : 's'}`;
+};
+/* how many of the wolves brought to the park had met a bison before: three answers, the last one right */
+const MET = ['All 41', 'About half', 'Only 2'], MET_RIGHT = 2;
 
 /* ======================= stage 4 · the pair and the rest ======================= */
 
-function pairScene(x) {
-  const w = 640, h = 232;
-  let g = `<rect width="${w}" height="${h}" fill="#F7F5FC"/>`;
-  const tok = (cx, cy, label, ring) =>
-    (ring ? `<circle cx="${cx}" cy="${cy}" r="29" fill="none" stroke="${AMB}" stroke-width="3"/>` : '') +
-    `<circle cx="${cx}" cy="${cy}" r="22" fill="#fff" stroke="${VIO}" stroke-width="2.2"/>
-     <text x="${cx}" y="${cy + 5}" text-anchor="middle" style="font:800 14px var(--ui);fill:#5B21B6">${label}</text>`;
-  g += tx(20, 22, 'THE BREEDING PAIR', { size: 10 });
-  g += tok(262, 62, 'M', x.head === 'm') + tok(378, 62, 'F', x.head === 'f');
-  g += tx(262, 104, 'MALE', { size: 9, anchor: 'middle' }) + tx(378, 104, 'FEMALE', { size: 9, anchor: 'middle' });
-  if (x.head === 'both') g += `<rect x="222" y="26" width="196" height="72" rx="36" fill="none" stroke="${AMB}" stroke-width="3"/>`;
-  if (x.head) g += tx(x.head === 'm' ? 262 : x.head === 'f' ? 378 : 320, 120, x.head === 'both' ? 'EQUAL' : 'HEAD OF THE PACK', { size: 9.5, fill: AMBINK, anchor: 'middle' });
-  g += tx(20, 150, 'EVERYBODY ELSE', { size: 10 });
-  g += `<path d="M96 186 H548" stroke="#C2C6D1" stroke-width="2"/>`;
-  for (let i = 0; i < 6; i++) {
-    const cx = 96 + i * 90.4;
-    g += `<circle cx="${cx}" cy="186" r="19" fill="#fff" stroke="#9AA3B5" stroke-width="2"/>
-      <text x="${cx}" y="191" text-anchor="middle" style="font:800 13px var(--ui);fill:${x.numbered ? INK : '#C2C6D1'}">${x.numbered ? i + 3 : '?'}</text>`;
-  }
-  if (x.numbered) g += tx(96 - 19, 222, 'OLDEST', { size: 9 }) + tx(548 + 19, 222, 'YOUNGEST', { size: 9, anchor: 'end' });
-  return svgWrap(w, h, g, 'A pack of eight: the breeding male and female above, six other wolves in a line below' +
-    (x.numbered ? ', numbered three to eight.' : '.'));
-}
+/* These three pictures are plain boxes of the page, not drawings, so that they stay readable on a phone. */
 
-const SECOND_LITTER = 6;                              /* the year in ten with a second litter: the builder's choice */
-function yearsScene() {
-  const w = 640, h = 112;
-  let g = `<rect width="${w}" height="${h}" fill="#fff"/>` + tx(20, 20, 'TEN YEARS OF ONE PACK · FEBRUARY: MATING · APRIL: PUPS', { size: 10 });
-  for (let i = 0; i < 10; i++) {
-    const cx = 50 + i * 60, two = i === SECOND_LITTER;
-    g += `<rect x="${cx - 24}" y="34" width="48" height="52" rx="10" fill="${two ? '#FFF3C4' : '#F1FBF7'}" stroke="${two ? AMB : '#8FD9C4'}" stroke-width="1.8"/>`;
-    g += `<text x="${cx}" y="56" text-anchor="middle" style="font:800 12px var(--ui);fill:${two ? AMBINK : '#064F43'}">${two ? '2' : '1'}</text>`;
-    g += `<text x="${cx}" y="72" text-anchor="middle" style="font:600 8.5px var(--ui);fill:${DIM}">${two ? 'litters' : 'litter'}</text>`;
-    g += `<text x="${cx}" y="102" text-anchor="middle" class="axis">year ${i + 1}</text>`;
-  }
-  return svgWrap(w, h, g, 'Ten years of one pack: one litter in nine of the years, two litters in one.');
+/* the breeding pair, and which of the two (or both) the player marked as the head */
+function headScene(head) {
+  const tok = (v, letter, name) => `<span class="pk${head === v ? ' head' : ''}"><b>${letter}</b><i>${name}</i>${head === v ? '<em>head of the pack</em>' : ''}</span>`;
+  return `<div class="packbox${head === 'both' ? ' both' : ''}" role="img" aria-label="The breeding pair, a male and a female${head ? ', with the head of the pack marked as the player chose' : ''}.">
+    <span class="pkh">The breeding pair</span>
+    <div class="pkrow">${tok('m', 'M', 'male')}${tok('f', 'F', 'female')}</div>
+    ${head === 'both' ? '<em class="pkeq">equal</em>' : ''}</div>`;
+}
+/* a pack of eight in the order of the sheet: the pair are 1 and 2, the rest stand in a line from the third on */
+const REST = 6;
+function lineScene(numbered) {
+  const rest = Array.from({ length: REST }, (_, i) => `<span class="pk plain${numbered ? '' : ' unk'}"><b>${numbered ? i + 3 : '?'}</b></span>`).join('');
+  return `<div class="packbox line" role="img" aria-label="A pack of eight: the breeding pair are numbers one and two; six other wolves stand in a line${numbered ? ', numbered three to eight' : ', not numbered yet'}.">
+    <div class="pkgroup"><span class="pkh">The breeding pair</span><div class="pkrow"><span class="pk"><b>1</b></span><span class="pk"><b>2</b></span></div></div>
+    <div class="pkgroup"><span class="pkh">Everybody else, in a line</span><div class="pkrow">${rest}</div>
+      <span class="pkends"><i>top of the rest</i><i>last</i></span></div></div>`;
+}
+const LAST_NUM = ['3', '6', '8'], LAST_RIGHT = 2;       /* which number the last wolf of the line gets */
+
+/* ten years of one pack: a paw for every litter born that spring */
+const YEARS = 10, SECOND_LITTER = 6;                    /* the year with a second litter: the builder's choice */
+const ONLY_PAIR = ['1', '5', '9', '10'], ONLY_RIGHT = 2;  /* in how many of ten years only the pair has pups */
+function yearsScene(shown) {
+  const box = i => {
+    const two = shown && i === SECOND_LITTER;
+    return `<span class="yr${!shown ? ' blank' : two ? ' two' : ''}">
+      <b class="yp">${!shown ? '?' : two ? '🐾🐾' : '🐾'}</b><i class="yw">${!shown ? '&nbsp;' : two ? 'the pair + 1 more' : 'the pair'}</i><i class="yn">year ${i + 1}</i></span>`;
+  };
+  return `<div class="years" role="img" aria-label="${shown
+      ? 'Ten years of one pack: in nine of them one litter, the pair’s; in one year two litters, the pair’s and one more.'
+      : 'Ten years of one pack, not filled in yet.'}">${Array.from({ length: YEARS }, (_, i) => box(i)).join('')}</div>` +
+    (shown ? `<p class="stripnote"><span class="yp">🐾</span> = one litter of pups, born in April</p>` : '');
 }
 
 /* ======================= stage 5 · males and females ======================= */
@@ -347,7 +361,6 @@ const bySheet = c => (sexOf(c) === 'M' ? 'g' : 'b');      /* the sheet's rule: m
 const TALLY = { Mb: 0, Mg: 0, Fb: 0, Fg: 0 };
 COLLARS.forEach(c => { TALLY[sexOf(c) + c[1]]++; });
 const FITS = COLLARS.filter(c => bySheet(c) === c[1]).length;
-
 function collarScene(coat) {
   const w = 640, h = 236, GREY = '#AEB6C2', BLACK = '#1F2430';
   let g = `<rect width="${w}" height="${h}" fill="#F7F5FC"/>`;
@@ -373,96 +386,82 @@ function collarScene(coat) {
     : 'Twenty-six collared wolves, thirteen males and thirteen females, not coloured yet.');
 }
 
-/* ======================= stage 7 · the trail ======================= */
+/* ======================= stage 7 · one topic, more than one unit ======================= */
 
 const MODS = SHEET.modules;
 const HOME = 'Evolution & ecology';
 const mod = name => { if (!MODS.includes(name)) throw new Error('not a module of the map: ' + name); return name; };
-/* the builder's reading: the module each answer leans on, the line that shows it, and a goal already on the map */
+/* the builder's reading: the unit each answer leans on, in a few words, and a goal already on the map there */
 const READING = [
-  { n: 1, mod: mod('Thinking like a scientist'), goal: ['U10.K2', 'Every study has a blind spot'],
-    line: exact(A1, 'the best nutritional life in packs of around four for elk hunting'),
-    why: 'Nobody can read a number like four off a wolf. Somebody watched known wolves hunt, hundreds of times, and counted which hunts ended in a kill. What kind of study is that &mdash; and what can it not show?' },
-  { n: 2, mod: mod('Microbes & body systems'), goal: ['U7.K2', "Your body's standing army"],
-    line: exact(A2, 'bouncing up and down'),
-    why: 'What makes it bounce? Twice the count fell by more than a quarter in a single year &mdash; 2005 and 2008 &mdash; and both times a virus was going through the park: canine distemper.' },
-  { n: 3, mod: mod(HOME), goal: ['U6.K4', "The planet's balance sheet"],
-    line: exact(A3, 'Wolves contribute to the food chain accidentally'),
-    why: 'Home. Who eats whom, and who lives off whose kill, is this module &mdash; and this trainer already stands in it.' },
-  { n: 4, mod: mod('Division & inheritance'), goal: ['U4.K1', 'Two kinds of you'],
-    line: exact(A4, 'The breeding pair is the only breeding pair in the pack'),
-    why: 'If only two wolves breed, only their germ cells reach the next generation, and the rest of the pack are brothers and sisters. What does that do to a population that started from 41 animals?' },
-  { n: 5, mod: mod('Molecular genetics'), goal: ['U3.K2', 'Typos, fixes and bookmarks'],
-    line: exact(A5, 'as black as the night'),
-    why: 'A black coat is three letters missing from one gene. Why would a mutation like that spread through half the wolves of a park? There is a thread from here to the virus of answer 2 &mdash; finding it is worth a station.' },
+  { n: 1, about: 'the pack', mod: mod('Thinking like a scientist'), goal: ['U10.K2', 'Every study has a blind spot'],
+    why: 'Somebody had to count hunts to find &ldquo;four&rdquo;. What can such a study show, and what not?' },
+  { n: 2, about: 'the count', mod: mod('Microbes & body systems'), goal: ['U7.K2', "Your body's standing army"],
+    why: 'In 2005 and 2008 the count fell by more than a quarter. Both years a virus was in the park: canine distemper.' },
+  { n: 3, about: 'the food web', mod: mod(HOME), goal: ['U6.K4', "The planet's balance sheet"],
+    why: 'Home: who eats whom, and who lives off whose kill.' },
+  { n: 4, about: 'the pair', mod: mod('Division & inheritance'), goal: ['U4.K1', 'Two kinds of you'],
+    why: 'If only two wolves breed, only their genes go on.' },
+  { n: 5, about: 'males and females', mod: mod('Molecular genetics'), goal: ['U3.K2', 'Typos, fixes and bookmarks'],
+    why: 'A black coat is one gene with three letters missing.' },
 ];
-/* the first words of a question, to tell the rows apart: cut at the first ? , ( — and at the first " and " if that is still long */
-const shortQ = n => {
-  const q = ASK(n);
-  let t = q.slice(0, q.search(/[?,(]|$/)).trim();
-  if (t.length > 60 && t.indexOf(' and ') > 12) t = t.slice(0, t.indexOf(' and '));
-  return t + (t.length < q.replace(/\?$/, '').length ? '…' : '');
-};
+const STAY = ['All five', 'Three', 'One'];               /* the player's guess: how many answers stay in the home unit */
+const AT_HOME = READING.filter(r => r.mod === HOME).length;
+if (AT_HOME !== 1) throw new Error('the page says one answer stays at home; the reading says ' + AT_HOME);
 
 /* ======================= the page ======================= */
 
 const NUM_VERDICT = { yes: ['matches the count', 'v-yes'], half: ['close', 'v-half'], no: ['does not match', 'v-no'] };
 
 boot({
+  light: true,
   fresh: () => ({ sizes: [], size: null, qa: null, qb: null,
                   start: false, peak: false, band: false, life: false,
-                  prey: { elk: false, bison: false }, out: false, wasOut: false, served: false,
-                  head: null, numbered: false, years: false,
+                  out: false, wasOut: false, bear: [], met: null,
+                  head: null, last: null, only: null,
                   coat: 0, weighed: false, def: false, hunt: false,
-                  cur: 1, mods: {}, tcmp: false }),
+                  stay: null }),
   sheetSeams: [],
-  sheetNote: `The sheet has no title: this page is called ${iq(SHEET.title)} after the name of the file it came in. And the answers explain &mdash; they do not say what a player should do. So every move in this trainer is the builder&rsquo;s, made out of your own numbers and sentences, and each stage says where the builder had to add something.`,
+  startNote: 'Five stages, one for each answer. Then the numbers, the map and the report.',
+  startHtml: () => `<p class="lead">This trainer was built from your answers about the wolves of Yellowstone. Each stage takes one answer and lets you try it out.</p>`,
+  sheetNote: `The sheet has no title: the page is called ${iq(SHEET.title)} after its file. And the answers explain, they do not say what a player should do. So every move here is the builder&rsquo;s, made from your own numbers and sentences.`,
 
-  groupsLede: 'Eight questions came up while your sheet was being built. They are not eight mistakes: <b>one</b> of them is a slip, and the rest are steps to add, a choice to make and numbers to set against the count. Answering one means changing a line <i>or</i> saying why it is right as it stands &mdash; both count the same.',
+  groupsLede: 'They are <b>not eight mistakes</b>: only <b>one</b> is a slip. To answer, change a line or say why it is right. Both count.',
   groups: [
-    { key: 'A', name: 'One real slip', cards: ['coat'],
-      note: 'A line that the wolves themselves contradict. Two minutes to fix, and the true story is better than the one on the sheet.' },
-    { key: 'B', name: 'Two of your lines disagree', cards: ['head'],
-      note: 'Not a biology mistake: two sentences of the sheet pull in different directions. Choose one, or say when each is true.' },
-    { key: 'C', name: 'A step is missing', cards: ['four', 'fear'],
-      note: 'What you wrote may well be right. The step that would make a reader believe it is not on the sheet yet.' },
-    { key: 'D', name: 'Good reasoning — set it against the count', cards: ['taught', 'hunt', 'sources'],
-      note: 'Your idea makes sense. People have been counting these wolves for thirty years, and the count has a say.' },
-    { key: 'E', name: 'This is what the project is for', cards: ['trail'],
-      note: 'Five answers want to become a trail across the map. That part is still yours to do.' },
+    { key: 'A', name: 'One real slip', cards: ['coat'], note: 'The wolves themselves say otherwise. Quick to fix.' },
+    { key: 'B', name: 'Two of your lines disagree', cards: ['head'], note: 'Choose one, or say when each is true.' },
+    { key: 'C', name: 'A step is missing', cards: ['four', 'fear'], note: 'Probably right. One step is not on the sheet yet.' },
+    { key: 'D', name: 'Set it against the count', cards: ['taught', 'hunt', 'sources'], note: 'Good reasoning, and thirty years of counting have a say.' },
+    { key: 'E', name: 'Yours to name', cards: ['trail'], note: 'The sheet has no title yet.' },
   ],
 
   stages: [
     /* ---------------- 1 · the pack ---------------- */
     {
       key: 'pack', label: 'The pack', title: 'Answer 1 — how big is a pack?',
-      ask: ASK(1), src: 'Answer 1, as handed in', line: A1,
-      note: 'The answer names four pack sizes and gives one rule about food. Set each size and watch what the rule does with it.',
+      ask: ASK(1),
+      note: 'Your answer names four pack sizes and one rule about food.',
       done: () => S.x.sizes.length === SIZES.length && S.x.qa === 0 && S.x.qb === 1,
       html() {
         const x = S.x, all = x.sizes.length === SIZES.length;
-        let out = `<p class="lead">Four pack sizes stand on your sheet. Tap each one.</p>
+        const n = x.size === null ? 1 : SIZES[x.size].n;
+        let out = `<p class="lead"><b>1.</b> Tap each pack size from your sheet.</p>
           <div class="steps">${SIZES.map((z, i) =>
             `<button type="button" class="pick${x.size === i ? ' on' : ''}${x.sizes.includes(i) ? ' seen' : ''}" data-act="size" data-i="${i}"><b>${z.n}</b><span class="vt">${esc(z.said)}</span></button>`).join('')}</div>`;
-        out += packScene(x.size === null ? 1 : SIZES[x.size].n);
+        out += packScene(n);
         out += `<div class="cap">${x.size === null
-          ? 'One wolf alone gets the whole kill. Now try the sizes of the sheet.'
-          : `Your rule: ${iq(exact(A1, 'when you have smaller numbers, when you kill something, everybody gets a very large share'))} &mdash; with ${SIZES[x.size].n} wolves, ${pct(SIZES[x.size].n)}% of a kill each.` +
-            (SIZES[x.size].n === 30 ? ` And your way out for a pack this size: ${iq(exact(A1, 'split up into smaller groups patrolling the territory'))}.` : '')}
-          &nbsp; <b>${x.sizes.length} / ${SIZES.length} tried.</b></div>`;
-        out += guess('The sheet gives no weights and no kilograms of meat. The bar divides one kill by the number of wolves and does nothing else: it draws your sentence about the share, and no more than that. The thirty are drawn in small groups because the last lines of the answer say that is how a large pack spends its time.');
+          ? 'One wolf alone gets the whole kill.'
+          : `Your rule: ${iq(exact(A1, 'everybody gets a very large share'))}. With ${n} wolves, ${pct(n)}% of a kill each.` +
+            (n === 30 ? ` Your way out: ${iq(exact(A1, 'split up into smaller groups'))}.` : '')}
+          <b>${x.sizes.length} / ${SIZES.length} tried.</b></div>`;
+        out += guess('The bar only divides one kill by the number of wolves. The sheet gives no kilograms.');
         if (!all) return out;
-        const opts = (act, pick, right) => `<div class="steps">${SIZES.map((z, i) =>
-          `<button type="button" class="pick${pick === i ? (i === right ? ' right' : ' wrong') : ''}" data-act="${act}" data-i="${i}" ${pick === right ? 'disabled' : ''}><b>${z.n}</b></button>`).join('')}</div>`;
-        out += `<p class="lead"><b>1.</b> On the bar, which of the four packs gives each wolf the biggest share?</p>` + opts('qa', x.qa, 0);
-        if (x.qa !== null) out += `<div class="cap ${x.qa === 0 ? 'good' : 'bad'}">${x.qa === 0 ? 'Yes: the pair. Half a kill each.' : 'Look at the bar again: a share is one kill divided by the number of wolves.'}</div>`;
+        out += `<p class="lead"><b>2.</b> On the bar, which pack gives each wolf the biggest share?</p>` + ask3('qa', SIZES.map(z => z.n), x.qa, 0);
+        if (x.qa !== null) out += `<div class="cap ${x.qa === 0 ? 'good' : 'bad'}">${x.qa === 0 ? 'Yes, the pair: half a kill each.' : 'Look at the bar: a share is one kill divided by the number of wolves.'}</div>`;
         if (x.qa === 0) {
-          out += `<p class="lead"><b>2.</b> And which pack does the sheet call the best fed, when the prey is elk?</p>` + opts('qb', x.qb, 1);
-          if (x.qb !== null) out += `<div class="cap ${x.qb === 1 ? 'good' : 'bad'}">${x.qb === 1 ? `Yes: ${iq(exact(A1, 'around four for elk hunting'))}.` : 'Read the third paragraph of the answer again.'}</div>`;
+          out += `<p class="lead"><b>3.</b> And which pack does your sheet call the best fed, when the prey is elk?</p>` + ask3('qb', SIZES.map(z => z.n), x.qb, 1);
+          if (x.qb !== null) out += `<div class="cap ${x.qb === 1 ? 'good' : 'bad'}">${x.qb === 1 ? `Yes: ${iq(exact(A1, 'around four for elk hunting'))}.` : 'Look at the four buttons above: one of them says it.'}</div>`;
         }
-        if (x.qa === 0 && x.qb === 1) {
-          out += `<div class="cap">By the bar, the best-fed pack is the pair. By the sheet, it is four. Something stands between the two, and the sheet does not say what.</div>` + seam('four');
-        }
+        if (x.qa === 0 && x.qb === 1) out += `<div class="cap">The bar says two. The sheet says four. Something is missing between them.</div>` + seam('four');
         return out;
       },
       on(act, el) {
@@ -477,31 +476,33 @@ boot({
     /* ---------------- 2 · the count ---------------- */
     {
       key: 'count', label: 'The count', title: 'Answer 2 — how many, and why afraid?',
-      ask: ASK(2), src: 'Answer 2, as handed in', line: A2,
-      note: 'The answer has three numbers and one reason. Lay the numbers over the count that has been kept since 1995, then look at the reason.',
+      ask: ASK(2),
+      note: 'Three numbers from your answer, next to the count kept since 1995.',
       done: () => S.x.start && S.x.peak && S.x.band && S.x.life,
       html() {
         const x = S.x, three = x.start && x.peak && x.band;
         const b = (act, on, head, said) => `<button type="button" class="pick${on ? ' seen' : ''}" data-act="${act}"><b>${head}</b><span class="vt">${esc(said)}</span></button>`;
-        let out = `<p class="lead">Tap each of your three numbers to lay it over the count.</p>
+        let out = `<p class="lead"><b>1.</b> Tap each number to lay it over the count.</p>
           <div class="steps">
-            ${b('start', x.start, 'Where it started', exact(A2, 'started out of two groups of 13'))}
+            ${b('start', x.start, 'The start', exact(A2, 'started out of two groups of 13'))}
             ${b('peak', x.peak, 'The peak', exact(A2, 'the peak was around 180'))}
-            ${b('band', x.band, 'The last 19 years', exact(A2, 'between 80 and 120'))}
-          </div>` + countScene(x);
+            ${b('band', x.band, 'Now', exact(A2, 'between 80 and 120'))}
+          </div>` + countScene({ start: x.start, peak: x.peak, band: x.band });
         let said = '';
-        if (x.start) said += `<li><b class="h">Where it started</b>The sheet: ${iq(exact(A2, 'started out of two groups of 13'))} &mdash; 26 wolves. <span class="cnt">The count:</span> 14 came in January 1995 and 17 in January 1996, all from Canada, and 10 more from Montana in 1997.</li>`;
-        if (x.peak) said += `<li><b class="h">The peak</b>The sheet: ${iq(exact(A2, 'the peak was around 180'))}. <span class="cnt">The count:</span> ${PEAK[1]}, at the end of ${PEAK[0]}.</li>`;
-        if (x.band) said += `<li><b class="h">The last 19 years</b>The sheet: ${iq(exact(A2, 'between 80 and 120'))}, ${iq(exact(A2, 'for the last 19 years'))}. <span class="cnt">The count:</span> ${LOW} at the lowest and ${HIGH} at the highest &mdash; from ${SINCE} on, which is ${LAST - SINCE + 1} years. Nineteen years back there were ${COUNTS.find(c => c[0] === BAND_FROM)[1]}.</li>`;
+        if (x.start) said += `<li><b class="h">The start</b><span class="cnt">The count:</span> 14 wolves in 1995 and 17 in 1996, from Canada. Then 10 from Montana.</li>`;
+        if (x.peak) said += `<li><b class="h">The peak</b><span class="cnt">The count:</span> ${PEAK[1]}, in ${PEAK[0]}.</li>`;
+        if (x.band) said += `<li><b class="h">Now</b><span class="cnt">The count:</span> ${LOW} to ${HIGH} since ${SINCE}. That is ${LAST - SINCE + 1} years; your sheet says ${iq(exact(A2, 'for the last 19 years'))}.</li>`;
         if (said) out += `<ul class="said">${said}</ul>`;
-        out += guess('The green line is not on your sheet. The builder drew it from the count the Yellowstone Wolf Project publishes at the end of every year, so that your numbers have something to stand next to. Up to 1999 (the dashed part) the reports counted the whole Yellowstone area; from 2000, the park.');
+        out += guess('The green line is not on your sheet. It is the count the Yellowstone Wolf Project publishes every year. The dashed part, to 1999, counted the whole Yellowstone area.');
         if (!three) return out;
-        out += `<div class="cap good">Three numbers, and all three land close to the count. Stage 6 goes through every number of the sheet in turn.</div>
-          <h3 class="sub">And the reason</h3>
-          ${sq(cut(A2, 'The wolf population in Yellowstone are scared of humans', 'outside of a few refuges.'), 'Answer 2')}
-          <div class="scenebtns"><button type="button" class="act" data-act="life" ${x.life ? 'disabled' : ''}>How long does a wolf from Canada last?</button></div>`;
+        out += `<div class="cap good">All three land close to the count.</div>
+          <p class="lead"><b>2.</b> Why are they afraid of people? Your sheet: ${iq(exact(A2, 'due to originally being transported from a Canadian population that’s constantly hunted'))}.</p>
+          <div class="scenebtns"><button type="button" class="act" data-act="life" ${x.life ? 'disabled' : ''}>How long does a wolf live?</button></div>`;
         if (x.life) {
-          out += `<div class="cap">A wolf in the park lives four or five years; the oldest one known lived twelve and a half. The last wolves from Canada arrived in January 1996 &mdash; so by 2008, at the very latest, every one of them was dead. To the right of the violet line there is no wolf left that ever lived in Canada: these wolves were born here.</div>` +
+          out += `<div class="lifebar" role="img" aria-label="From 1995 to 2008 wolves brought from Canada could still be alive; from 2009 on none of them is left.">
+              <span class="a">1995&ndash;2008<br>wolves from Canada could still be alive</span>
+              <span class="b">2009&ndash;${LAST}<br>none of them is left</span></div>
+            <div class="cap">Four or five years in the park; the oldest known, twelve and a half. The last wolves from Canada came in 1996, so no wolf alive today was brought from there.</div>` +
             guess('The lifetimes are from the National Park Service, not from your sheet.') + seam('fear');
         }
         return out;
@@ -517,40 +518,52 @@ boot({
     /* ---------------- 3 · the food web ---------------- */
     {
       key: 'web', label: 'The food web', title: 'Answer 3 — who eats whom, and who eats the kill',
-      ask: ASK(3), src: 'Answer 3, as handed in', line: A3,
-      note: 'The answer is a food web in words. Here it is drawn, with your own verbs on the arrows. Tap the prey, take the wolves out as the answer does, and then follow ten kills.',
-      done: () => S.x.prey.elk && S.x.prey.bison && S.x.wasOut && !S.x.out && S.x.served,
+      ask: ASK(3),
+      note: 'Your answer is a food web in words. Here it is drawn, with your own verbs on the arrows.',
+      done: () => S.x.wasOut && !S.x.out && S.x.bear.length >= MORE_THAN_HALF && S.x.met === MET_RIGHT,
       html() {
-        const x = S.x, both = x.prey.elk && x.prey.bison;
-        let out = webScene(x) +
+        const x = S.x, b = x.bear.length, kept = KILLS - b;
+        let out = `<p class="lead"><b>1.</b> Take the wolves out, as your answer does.</p>` + webScene(x.out) +
           `<div class="scenebtns"><button type="button" class="act${x.out ? ' alt' : ''}" data-act="out">${x.out ? 'Put the wolves back' : 'Take the wolves out'}</button></div>`;
         if (x.out) {
-          out += `<div class="cap bad">${iq(exact(A3, 'with no wolves, the coyote population doubles'))} &mdash; four dots have become eight. ${iq(exact(A3, 'So it makes the fox population go down'))}. And the kills are gone, with everything that ate from them: ${iq(exact(A3, 'Wolves contribute to the food chain accidentally'))}.</div>`;
-        } else if (x.prey.elk || x.prey.bison) {
-          out += `<div class="cap">On the menu: ${iq(exact(A3, 'the adult wolves specifically hunt bison and elk'))}. ${both ? '' : 'Tap the other one too.'}</div>`;
+          out += `<div class="cap bad">${iq(exact(A3, 'with no wolves, the coyote population doubles'))}: four dots became eight. ${iq(exact(A3, 'So it makes the fox population go down'))}. And no kills: nothing for the birds, the bears and the bugs. Now put the wolves back.</div>`;
         }
-        out += guess('How far the foxes go down the sheet does not say: the builder halved them to have something to draw. Every word on an arrow is a verb of your own.');
-        if (both) out += seam('taught');
-        if (x.wasOut && !x.out) {
-          out += `<h3 class="sub">Follow ten kills</h3>` + killsScene(x.served) +
-            `<div class="scenebtns"><button type="button" class="act" data-act="serve" ${x.served ? 'disabled' : ''}>Share out ten kills by the sheet</button></div>`;
-          if (x.served) {
-            out += `<div class="cap">By your numbers: ${iq(exact(A3, 'bears steal more than 50% of their kills'))} &mdash; of ten kills, at least six. That leaves four, and it fits your other line: ${iq(exact(A3, 'in less than 50% of cases actually get to finish their meals'))}. The birds were at all ten.</div>
-              <div class="cap">Now take the pack of four from stage 1. The bar there promised each wolf a quarter of every kill: over ten kills, two and a half kills&rsquo; worth. With six gone to the bears it is a quarter of four &mdash; <b>one</b>.</div>
-              <div class="cap good">This is the piece stage 1 was missing. Who else eats the kill decides what a share is worth, and a carcass is easier to hold with eight mouths than with two.
-                <button type="button" class="ghost sm" data-act="go" data-n="1">Back to &ldquo;Why four, and not two?&rdquo;</button></div>` +
-              guess('&ldquo;More than 50%&rdquo; of ten kills is six or more; the builder took six, and which six is the builder&rsquo;s choice.');
-          }
-        } else if (both && !x.wasOut) {
-          out += `<div class="cap">Now take the wolves out, as your answer does.</div>`;
+        out += guess('How far the foxes fall the sheet does not say. The builder halved them.');
+        if (!x.wasOut || x.out) return out;
+
+        out += `<p class="lead"><b>2.</b> Who gets the kill? Your sheet: ${iq(exact(A3, 'bears steal more than 50% of their kills'))}. Here are ten kills. <b>Tap the ones the bear takes.</b></p>` +
+          killsHtml(x.bear) +
+          `<div class="cap${b >= MORE_THAN_HALF ? ' good' : ''}">Bear: <b>${b}</b> &middot; Wolves: <b>${kept}</b>. ${b >= MORE_THAN_HALF
+            ? 'That is more than half.'
+            : `More than 50% of ten is at least ${MORE_THAN_HALF}: tap ${MORE_THAN_HALF - b} more.`}</div>`;
+        if (b < MORE_THAN_HALF && x.met === null) return out;
+        out += `<p class="lead">What that leaves for one wolf in a pack of four, over these ten kills:</p>
+          <div class="bars wide">
+            <div class="bar"><span class="bl">No bear</span><span class="bt"><i style="width:100%;background:#0B8A75"></i></span><span class="bv">${share(KILLS)} each</span></div>
+            <div class="bar"><span class="bl">Bear: ${b}</span><span class="bt"><i style="width:${kept * 10}%;background:#B05684"></i></span><span class="bv">${share(kept)} each</span></div>
+          </div>
+          <div class="cap">A kill is only worth what the pack can keep. That is a clue for &ldquo;Why four, and not two?&rdquo; in stage 1.
+            <button type="button" class="ghost sm" data-act="go" data-n="1">Back to that card</button></div>` +
+          guess('Which kills the bear takes is your pick. For the 50% itself the builder found no count: see stage 6.');
+
+        out += `<p class="lead"><b>3.</b> Who taught them? Your sheet: ${iq(exact(A3, 'they’ll only hunt what their parents taught them to hunt'))}, and ${iq(exact(A3, 'the adult wolves specifically hunt bison and elk'))}. Of the 41 wolves brought to the park, how many had ever met a bison?</p>` +
+          ask3('met', MET, x.met, MET_RIGHT);
+        if (x.met !== null) {
+          out += `<div class="cap ${x.met === MET_RIGHT ? 'good' : 'bad'}">${x.met === MET_RIGHT
+            ? 'Only 2. Nobody taught the other 39, and the wolves of Yellowstone hunt bison.'
+            : 'Fewer than that. Try again.'}</div>`;
         }
+        if (x.met === MET_RIGHT) out += seam('taught');
         return out;
       },
       on(act, el) {
         const x = S.x;
-        if (act === 'prey' && !x.out) { const k = el.dataset.k; if (x.prey[k]) return false; x.prey = Object.assign({}, x.prey, { [k]: true }); }
-        else if (act === 'out') { x.out = !x.out; if (x.out) x.wasOut = true; }
-        else if (act === 'serve' && x.wasOut && !x.out && !x.served) x.served = true;
+        if (act === 'out') { x.out = !x.out; if (x.out) x.wasOut = true; }
+        else if (act === 'kill' && x.wasOut && !x.out) {
+          const i = +el.dataset.i;
+          x.bear = x.bear.includes(i) ? x.bear.filter(k => k !== i) : x.bear.concat([i]);
+        }
+        else if (act === 'met' && x.met !== MET_RIGHT && (x.bear.length >= MORE_THAN_HALF || x.met !== null)) x.met = +el.dataset.i;
         else return false;
       },
     },
@@ -558,40 +571,45 @@ boot({
     /* ---------------- 4 · the pair and the rest ---------------- */
     {
       key: 'pair', label: 'The pair', title: 'Answer 4 — who breeds, and who is above whom',
-      ask: ASK(4), src: 'Answer 4, as handed in', line: A4,
-      note: 'The answer is a set of rules for a pack. Build a pack of eight by them: mark its head, number the rest, then run it for ten years.',
-      done: () => !!S.x.head && S.x.numbered && S.x.years,
+      ask: ASK(4),
+      note: 'Your answer is a set of rules for a pack. Three of them are tried here.',
+      done: () => !!S.x.head && S.x.last === LAST_RIGHT && S.x.only === ONLY_RIGHT,
       html() {
         const x = S.x;
         const hb = (v, t) => `<button type="button" class="pick${x.head === v ? ' on' : ''}" data-act="head" data-v="${v}"><b>${t}</b></button>`;
-        let out = `<p class="lead"><b>1.</b> Mark the head of the pack.</p>
-          <div class="steps">${hb('m', 'The breeding male')}${hb('f', 'The breeding female')}${hb('both', 'Both — they are equal')}</div>` + pairScene(x);
-        if (x.head) {
-          out += x.head === 'both'
-            ? `<div class="cap">Answer 1 says so: ${iq(exact(A1, 'a head breeding pair of a pack who are equal'))}. Answer 4 does not: ${iq(exact(A4, 'One of the two wolves in the breeding pair is the head pair.'))}</div>`
-            : `<div class="cap">Answer 4 allows it: ${iq(exact(A4, 'One of the two wolves in the breeding pair is the head pair.'))} ${iq(exact(A4, 'It’s regardless of sex.'))} So the builder could not tell which of the two to mark, and took your pick. Answer 1 does not allow it: there the pair are ${iq(exact(A1, 'equal'))}.</div>`;
-          out += seam('head');
-          out += `<p class="lead"><b>2.</b> Number the rest.</p>
-            <div class="scenebtns"><button type="button" class="act" data-act="num" ${x.numbered ? 'disabled' : ''}>Number everybody else</button></div>`;
+        let out = `<p class="lead"><b>1.</b> Who is the head of the pack?</p>
+          <div class="steps">${hb('m', 'The male')}${hb('f', 'The female')}${hb('both', 'Both, as equals')}</div>` + headScene(x.head);
+        if (!x.head) return out;
+        out += x.head === 'both'
+          ? `<div class="cap">Answer 1 agrees: ${iq(exact(A1, 'a head breeding pair of a pack who are equal'))}. Answer 4 does not: ${iq(exact(A4, 'One of the two wolves in the breeding pair is the head pair.'))}</div>`
+          : `<div class="cap">Answer 4 agrees: ${iq(exact(A4, 'One of the two wolves in the breeding pair is the head pair.'))} ${iq(exact(A4, 'It’s regardless of sex.'))} Answer 1 does not: there the pair are ${iq(exact(A1, 'equal'))}.</div>`;
+        out += seam('head');
+
+        out += `<p class="lead"><b>2.</b> The rest stand in a line. Your sheet: ${iq(exact(A4, 'Whoever’s the top of that group is third, and then it keeps on going up numerically.'))} In this pack of eight, which number does the last wolf get?</p>` +
+          lineScene(x.last === LAST_RIGHT) + ask3('last', LAST_NUM, x.last, LAST_RIGHT);
+        if (x.last !== null) {
+          out += `<div class="cap ${x.last === LAST_RIGHT ? 'good' : 'bad'}">${x.last === LAST_RIGHT
+            ? 'Yes. The pair are 1 and 2, the top of the rest is 3, and the line runs on to 8.'
+            : 'Count on from the pair: they are 1 and 2.'}</div>`;
         }
-        if (x.numbered) {
-          out += `<div class="cap">${iq(exact(A4, 'Whoever’s the top of that group is third, and then it keeps on going up numerically.'))}</div>` +
-            guess(`The sheet does not say what puts one wolf above another in the line. The builder ordered them by age, oldest first, because your answer 1 calls a pack a family &mdash; ${iq(exact(A1, 'These are usually family units'))} &mdash; and then numbers 3 to 8 are mostly the pair&rsquo;s own young of this year and the years before.`) +
-            `<p class="lead"><b>3.</b> Run the pack for ten years.</p>
-            <div class="scenebtns"><button type="button" class="act" data-act="years" ${x.years ? 'disabled' : ''}>Run ten years</button></div>`;
+        if (x.last !== LAST_RIGHT) return out;
+        out += guess(`The sheet does not say what puts one wolf above another. The builder drew them oldest first, because your answer 1 calls a pack a family: ${iq(exact(A1, 'These are usually family units'))}.`);
+
+        out += `<p class="lead"><b>3.</b> Your sheet: ${iq(exact(A4, 'The breeding pair is the only breeding pair in the pack. In 90% of years.'))} Follow one pack for ten years. In how many of them does only the pair have pups?</p>` +
+          yearsScene(x.only === ONLY_RIGHT) + ask3('only', ONLY_PAIR, x.only, ONLY_RIGHT);
+        if (x.only !== null) {
+          out += `<div class="cap ${x.only === ONLY_RIGHT ? 'good' : 'bad'}">${x.only === ONLY_RIGHT
+            ? `Nine. In one year of the ten (here, year ${SECOND_LITTER + 1}) a second female has pups too. And never more than one litter each: ${iq(exact(A4, 'Wolves also only breed once a year.'))}`
+            : '90% of ten years. Try again.'}</div>`;
         }
-        if (x.years) {
-          out += yearsScene() +
-            `<div class="cap">${iq(exact(A4, 'In 90% of years.'))} &mdash; nine years in ten the pair is the only one that breeds; in one year of the ten a second litter is born. ${iq(exact(A4, 'Wolves also only breed once a year.'))} &mdash; one season a year: in the park the wolves mate in February and the pups are born in April.</div>` +
-            guess('Which of the ten years gets the second litter is the builder&rsquo;s choice. What the park&rsquo;s own count says about second litters is in stage 6.');
-        }
+        if (x.only === ONLY_RIGHT) out += guess('Which of the ten years gets the second litter is the builder&rsquo;s pick. The park counts this by packs, not by years: see stage 6.');
         return out;
       },
       on(act, el) {
         const x = S.x;
         if (act === 'head') x.head = el.dataset.v;
-        else if (act === 'num' && x.head && !x.numbered) x.numbered = true;
-        else if (act === 'years' && x.numbered && !x.years) x.years = true;
+        else if (act === 'last' && x.head && x.last !== LAST_RIGHT) x.last = +el.dataset.i;
+        else if (act === 'only' && x.last === LAST_RIGHT && x.only !== ONLY_RIGHT) x.only = +el.dataset.i;
         else return false;
       },
     },
@@ -599,49 +617,44 @@ boot({
     /* ---------------- 5 · males and females ---------------- */
     {
       key: 'sexes', label: 'Males & females', title: 'Answer 5 — colour, size and jobs',
-      ask: ASK(5), src: 'Answer 5, as handed in', line: A5,
-      note: 'The answer makes three claims about males and females. Each one is tried here on wolves that were caught, weighed and watched.',
+      ask: ASK(5),
+      note: 'Three claims about males and females, each tried on real wolves.',
       done: () => S.x.coat === 2 && S.x.weighed && S.x.def && S.x.hunt,
       html() {
         const x = S.x;
-        let out = `<h3 class="sub">1 · The coat</h3>
-          ${sq(exact(A5, 'the gray wolf males are actually gray. Well, the females are as black as the night.'), 'Answer 5')}` +
+        let out = `<p class="lead"><b>1.</b> The coat. Your sheet: ${iq(exact(A5, 'the gray wolf males are actually gray. Well, the females are as black as the night.'))}</p>` +
           collarScene(x.coat) +
           `<div class="scenebtns">
             <button type="button" class="act" data-act="coat1" ${x.coat === 0 ? '' : 'disabled'}>Colour them by the sheet</button>
-            <button type="button" class="act alt" data-act="coat2" ${x.coat === 1 ? '' : 'disabled'}>Show the coats written down at capture</button>
+            <button type="button" class="act alt" data-act="coat2" ${x.coat === 1 ? '' : 'disabled'}>Show their real coats</button>
           </div>`;
-        if (x.coat === 1) out += `<div class="cap">By your rule: thirteen grey males, thirteen black females. Now look at the coats the people who caught them wrote down.</div>`;
+        if (x.coat === 1) out += `<div class="cap">By your rule: thirteen grey males, thirteen black females. Now show the real coats.</div>`;
         if (x.coat === 2) {
           out += `<table class="tally"><tr><th></th><th>black</th><th>grey</th></tr>
               <tr><th>13 males</th><td>${TALLY.Mb}</td><td>${TALLY.Mg}</td></tr>
               <tr><th>13 females</th><td>${TALLY.Fb}</td><td>${TALLY.Fg}</td></tr></table>
-            <div class="cap bad">The rule fits ${FITS} of the ${COLLARS.length}: the ${TALLY.Mg} grey males and the ${TALLY.Fb} black females.</div>`;
+            <div class="cap bad">The rule fits ${FITS} of the ${COLLARS.length} wolves.</div>`;
         }
-        out += guess('The 26 collars are not on your sheet. They are the wolves the Yellowstone Wolf Project caught and collared in 2017, with the number, the sex and the coat colour that its report for that year gives for each. The builder took one year&rsquo;s list so that the rule has real wolves to be tried on.');
-        if (x.coat === 2) {
-          out += seam('coat');
-          out += `<h3 class="sub">2 · The size</h3>
-            ${sq(exact(A5, 'The size difference is that the males are 20%  bigger than the females.'), 'Answer 5')}
-            <div class="scenebtns"><button type="button" class="act" data-act="weigh" ${x.weighed ? 'disabled' : ''}>Weigh them</button></div>`;
-        }
-        if (x.weighed) {
-          out += `<div class="bars">
-              <div class="bar"><span class="bl">Male</span><span class="bt"><i style="width:100%;background:#7733FF"></i></span><span class="bv">50 kg on average</span></div>
-              <div class="bar"><span class="bl">Female</span><span class="bt"><i style="width:82%;background:#B05684"></i></span><span class="bv">41 kg on average</span></div>
-            </div>
-            <div class="cap good">50 ÷ 41 = 1.22: the average male in the park is about 22% heavier than the average female. Your 20% holds.</div>
-            <h3 class="sub">3 · The jobs</h3>
-            ${sq(exact(A5, 'The males are better at defending because they’re bigger and stronger, but the females are much better at hunting because they’re a lot faster and less bulky.'), 'Answer 5')}
-            <p class="lead">Two claims in one sentence. People have watched both jobs for years and kept score. Open their notebooks.</p>
-            <div class="steps">
-              <button type="button" class="pick${x.def ? ' seen' : ''}" data-act="def"><b>Defending the pack</b></button>
-              <button type="button" class="pick${x.hunt ? ' seen' : ''}" data-act="hunt"><b>Hunting elk</b></button>
-            </div>`;
-          if (x.def) out += `<div class="cap good"><b>Defending.</b> It matches. Sixteen years of meetings between packs were watched, and the males were the ones who took the rivals on &mdash; a male will chase even when his own pack is outnumbered.</div>`;
-          if (x.hunt) out += `<div class="cap bad"><b>Hunting.</b> It does not match. 94 wolves, each known by sight, were scored while hunting elk: the males came out ahead in all three jobs that were scored &mdash; attacking, picking an elk out of the herd, and killing it.</div>`;
-          if (x.def && x.hunt) out += seam('hunt');
-        }
+        out += guess('The 26 are the wolves caught and collared in 2017, with the sex and coat the Yellowstone Wolf Project wrote down for each.');
+        if (x.coat !== 2) return out;
+        out += seam('coat');
+
+        out += `<p class="lead"><b>2.</b> The size. Your sheet: ${iq(exact(A5, 'the males are 20%  bigger than the females'))}.</p>
+          <div class="scenebtns"><button type="button" class="act" data-act="weigh" ${x.weighed ? 'disabled' : ''}>Weigh them</button></div>`;
+        if (!x.weighed) return out;
+        out += `<div class="bars">
+            <div class="bar"><span class="bl">Male</span><span class="bt"><i style="width:100%;background:#7733FF"></i></span><span class="bv">50 kg on average</span></div>
+            <div class="bar"><span class="bl">Female</span><span class="bt"><i style="width:82%;background:#B05684"></i></span><span class="bv">41 kg on average</span></div>
+          </div>
+          <div class="cap good">The average male is 22% heavier. Your 20% holds.</div>
+          <p class="lead"><b>3.</b> The jobs. Your sheet: ${iq(exact(A5, 'The males are better at defending because they’re bigger and stronger, but the females are much better at hunting because they’re a lot faster and less bulky.'))} Both jobs have been watched for years. Open the two notebooks.</p>
+          <div class="steps">
+            <button type="button" class="pick${x.def ? ' seen' : ''}" data-act="def"><b>Defending the pack</b></button>
+            <button type="button" class="pick${x.hunt ? ' seen' : ''}" data-act="hunt"><b>Hunting elk</b></button>
+          </div>`;
+        if (x.def) out += `<div class="cap good"><b>Defending: it matches.</b> In sixteen years of watching, the males were the ones who took rival packs on.</div>`;
+        if (x.hunt) out += `<div class="cap bad"><b>Hunting: it does not match.</b> 94 wolves were scored while hunting elk, and the males came out ahead.</div>`;
+        if (x.def && x.hunt) out += seam('hunt');
         return out;
       },
       on(act) {
@@ -657,48 +670,31 @@ boot({
     /* ---------------- 6 · the numbers: the part-by-part stage, here ---------------- */
     { builtin: 'check' },
 
-    /* ---------------- 7 · the trail ---------------- */
+    /* ---------------- 7 · one topic, more than one unit ---------------- */
     {
-      key: 'trail', label: 'The trail', title: 'From five answers to a trail across the map',
-      note: 'The project you were set asks for a trail of stations, each in the module it borrows from. Your five answers already lean on different parts of the map. Say which.',
-      done: () => S.x.tcmp,
+      key: 'trail', label: 'The map', title: 'One topic, more than one unit',
+      note: 'No topic fits into one unit of the map. Yours does not either.',
+      done: () => S.x.stay !== null,
       html() {
-        const x = S.x, all = READING.every(r => x.mods[r.n]);
-        const rows = READING.map(r => {
-          const mine = x.mods[r.n];
-          return `<li class="${!x.tcmp && x.cur === r.n ? 'cur' : ''}">
-            <button type="button" class="trow" data-act="tsel" data-n="${r.n}" ${x.tcmp ? 'disabled' : ''}>
-              <span class="tq">Answer ${r.n} · ${esc(shortQ(r.n))}</span><br>${iq(r.line)}<br>
-              <span class="tm chip ${mine ? 'grp g-B' : 'plain'}">${mine ? esc(mine) : 'no module yet'}</span>
-            </button>
-            ${x.tcmp ? `<span class="tb"><b>The builder: ${esc(r.mod)}</b> <span class="chip ${mine === r.mod ? 'v-yes' : 'plain'}">${mine === r.mod ? 'same as yours' : 'different from yours'}</span><br>${r.why}
-              <br>A goal already on the map where the trail could stop: <a href="${MAP}#${r.goal[0]}" target="_blank" rel="noopener">${esc(r.goal[1])}</a>.</span>` : ''}
-          </li>`;
-        }).join('');
-        let out = `<p class="lead">For each answer: which module of the map can it <b>not</b> be explained without? Tap an answer, then tap a module.</p>
-          <ol class="trailrows">${rows}</ol>`;
-        if (!x.tcmp) {
-          out += `<div class="mods">${MODS.map((m, i) => `<button type="button" class="opt${x.mods[x.cur] === m ? ' on' : ''}" data-act="tmod" data-i="${i}">${esc(m)}</button>`).join('')}</div>
-            <div class="scenebtns"><button type="button" class="act" data-act="tcmp" ${all ? '' : 'disabled'}>Compare with the builder</button></div>`;
-        } else {
-          const mineOut = READING.filter(r => x.mods[r.n] !== HOME).length, hisOut = READING.filter(r => r.mod !== HOME).length;
-          out += `<div class="cap">The project asks for at least three stations outside the trail&rsquo;s home module. You put <b>${mineOut}</b> of your five answers outside ${esc(HOME)}; the builder, <b>${hisOut}</b>.</div>
-            <div class="scenebtns"><button type="button" class="ghost" data-act="tagain">Choose again</button></div>` +
-            guess('Which module an answer leans on is the builder&rsquo;s reading, not something the sheet says, and the line picked out of each answer is the builder&rsquo;s pick too. A different module with a reason is as good an answer as the same one.') +
-            seam('trail');
-        }
+        const x = S.x;
+        let out = `<p class="lead">This station stands in the unit <b>${esc(HOME)}</b>. Guess: how many of your five answers can be explained inside that unit alone?</p>
+          <div class="steps row">${STAY.map((t, i) =>
+            `<button type="button" class="pick${x.stay === i ? ' on' : ''}" data-act="stay" data-i="${i}"><b>${t}</b></button>`).join('')}</div>`;
+        if (x.stay === null) return out;
+        out += `<div class="unitstrip" role="img" aria-label="Five answers: one stays in ${esc(HOME)}, four lean on other units.">${READING.map(r =>
+            `<span class="${r.mod === HOME ? 'home' : 'away'}">${r.n}</span>`).join('')}</div>
+          <p class="stripnote">The builder&rsquo;s reading: <b>1 of 5</b> stays in this unit. <b>4 of 5</b> lean on another one.</p>
+          <ol class="trailrows">${READING.map(r => `<li>
+            <span class="tq">Answer ${r.n} &middot; ${r.about}</span>
+            <span class="tu chip ${r.mod === HOME ? 'v-yes' : 'grp g-B'}">${esc(r.mod)}</span>
+            <span class="tb">${r.why} On the map: <a href="${MAP}#${r.goal[0]}" target="_blank" rel="noopener">${esc(r.goal[1])}</a></span></li>`).join('')}</ol>
+          <div class="cap good">One topic, five units. That is why a trail crosses the map and does not stay in one place.</div>` +
+          guess('Which unit an answer leans on is the builder&rsquo;s reading, not something the sheet says. Another unit with a reason is just as good.') +
+          seam('trail');
         return out;
       },
       on(act, el) {
-        const x = S.x;
-        if (act === 'tsel' && !x.tcmp) x.cur = +el.dataset.n;
-        else if (act === 'tmod' && !x.tcmp) {
-          x.mods = Object.assign({}, x.mods, { [x.cur]: MODS[+el.dataset.i] });
-          const next = READING.find(r => !x.mods[r.n]);
-          if (next) x.cur = next.n;
-        }
-        else if (act === 'tcmp' && READING.every(r => x.mods[r.n])) x.tcmp = true;
-        else if (act === 'tagain') x.tcmp = false;
+        if (act === 'stay') S.x.stay = +el.dataset.i;
         else return false;
       },
     },
@@ -709,83 +705,54 @@ boot({
   seams: {
     four: {
       kind: 'hole', stage: 'pack', title: 'Why four, and not two?',
-      body: () => `<p>Your sheet gives a rule for food:</p>
-        ${sq(exact(A1, 'when you have smaller numbers, when you kill something, everybody gets a very large share and doesn’t have to eat for several days'), 'Answer 1')}
-        <p>and it names the pack that is best fed:</p>
-        ${sq(exact(A1, 'wolves have the best nutritional life in packs of around four for elk hunting and eight for buffalo hunting'), 'Answer 1')}
-        <p>By the rule alone the best-fed pack would be the smallest one, the pair. And the pair is the pack your first paragraph describes as the worst off:</p>
-        ${sq(exact(A1, 'so wolves are very stressed and unable to actually stay anywhere for a long time, so they never get packs bigger than two'), 'Answer 1')}
-        <p>So something on top of the rule has to make four better than two, and eight better than four when the prey is a bison. The sheet does not say what it is. One half you can work out from the hunt itself. The other half is on your own sheet, in answer 3: look at who else eats the kill.</p>`,
-      ask: 'What do a third and a fourth wolf add that makes up for the smaller share — during the hunt, and at the carcass afterwards? And why would the number be bigger for a bison than for an elk?',
-      clue: 'Two wolves get a bigger share each, but \nFour is better than two for elk because \nFor a bison the number is bigger because ',
+      body: () => `<p>By ${iq(exact(A1, 'everybody gets a very large share'))} the best-fed pack would be the pair. But your sheet says ${iq(exact(A1, 'the best nutritional life in packs of around four for elk hunting'))}.</p>
+        <p>So a third and a fourth wolf must add something. A hint is in your own answer 3: look at who else eats the kill.</p>`,
+      ask: 'What do a third and a fourth wolf add, in the hunt and at the carcass?',
+      clue: 'Four is better than two because ',
     },
     fear: {
-      kind: 'hole', stage: 'count', title: 'Afraid of people — from where, and how afraid?',
-      body: () => `<p>Your answer gives one cause for the fear:</p>
-        ${sq(exact(A2, 'due to originally being transported from a Canadian population that’s constantly hunted'), 'Answer 2')}
-        <p>The wolves that were transported have been dead for years. For today&rsquo;s wolves to be afraid for that reason, the fear has to get from one generation to the next, and the sheet does not say how: in the genes, or taught by the parents? Your own answer 3 says wolves learn from their parents what to hunt.</p>
-        <p>Then one sentence pulls two ways:</p>
-        ${sq(exact(A2, 'there are so many humans in Yellowstone that the wolves don’t get used to humans, but they are not completely terrified'), 'Answer 2')}
-        <p>&ldquo;So many humans that&hellip;&rdquo; makes a reader expect that the wolves <i>do</i> get used to them, and your next sentence &mdash; a good chance of seeing one &mdash; says the same. Is ${iq(exact(A2, 'don’t'))} what you meant?</p>
-        <p>One more thing to weigh. Hunting is not only in the past and not only in Canada. A wolf that steps over the park line can be shot today: in the winter of 2021&ndash;22 hunters killed 25 wolves of the park&rsquo;s packs just outside it, about one in five.</p>`,
-      ask: 'How does the fear reach a wolf born in the park thirty years later — and which hunting matters more for it, the old one in Canada or the one at the park’s edge now? Then say in one sentence how afraid a Yellowstone wolf is of people, compared with a wolf outside.',
-      clue: 'A pup born in the park could get its fear of people from \nThe hunting that matters for today’s wolves is \nCompared with wolves outside the park, a Yellowstone wolf is ',
+      kind: 'hole', stage: 'count', title: 'Afraid of people: from where?',
+      body: () => `<p>The wolves that were ${iq(exact(A2, 'transported from a Canadian population that’s constantly hunted'))} have been dead for years. So the fear has to pass from one generation to the next, and the sheet does not say how.</p>
+        <p>One more thing to weigh: a wolf that steps over the park line can still be shot. In the winter of 2021&ndash;22, 25 wolves of the park&rsquo;s packs were.</p>`,
+      ask: 'How does the fear reach a pup born in the park: in the genes, or from the parents? And does the hunting at the park line matter?',
+      clue: 'A pup born in the park gets its fear of people from ',
     },
     taught: {
       kind: 'fact', stage: 'web', title: 'Who taught the first ones to hunt bison?',
-      body: () => `<p>Your rule about learning:</p>
-        ${sq(exact(A3, 'they’ll only hunt what their parents taught them to hunt'), 'Answer 3')}
-        <p>What they hunt in Yellowstone:</p>
-        ${sq(exact(A3, 'the adult wolves specifically hunt bison and elk'), 'Answer 3')}
-        <p>And where they came from, in your answer 1:</p>
-        ${sq(exact(A1, 'These two groups came from Canada'), 'Answer 1')}
-        <p>The biologists who moved the wolves put it on record: of the 41 wolves brought to the park, only 2 had ever met a bison before. Nobody&rsquo;s parents had taught the other 39 &mdash; and the wolves of Yellowstone hunt bison. So either the rule has an exception, or ${iq(exact(A3, 'only'))} is too strong a word.</p>`,
-      ask: 'Find out how long it took the new wolves to kill their first bison, and decide what your sentence should say: what does a pup learn from its parents, and what can a wolf work out for itself?',
-      clue: 'The first bison was killed about \nSo wolves do not only hunt what their parents taught them: they can also \nWhat the parents do teach is ',
+      body: () => `<p>Your sheet: ${iq(exact(A3, 'they’ll only hunt what their parents taught them to hunt'))}. But 39 of the 41 had never met a bison, and their young hunt bison today. So ${iq(exact(A3, 'only'))} may be too strong a word.</p>`,
+      ask: 'What does a pup learn from its parents, and what can a wolf work out for itself?',
+      clue: 'Wolves do not only hunt what their parents taught them. They can also ',
     },
     head: {
-      kind: 'disagree', stage: 'pair', title: 'Equal — or one of the two?',
-      body: () => `<p>Answer 1:</p>
-        ${sq(exact(A1, 'Their structure starts out with a head breeding pair of a pack who are equal, and everybody else is under them.'), 'Answer 1')}
-        <p>Answer 4:</p>
-        ${sq(exact(A4, 'One of the two wolves in the breeding pair is the head pair. Of the pack. It’s regardless of sex.'), 'Answer 4')}
-        <p>Both cannot stand as they are: in the first the pair lead together, in the second one of them does. Either can be defended. People who have watched wild packs for decades describe the two as parents who share the leading and divide the work between them &mdash; which is closer to your first answer. But the sheet has to choose, or say when each is true.</p>`,
-      ask: 'Which is it: two equal leaders, or one head who can be of either sex? If it depends on what the pack is doing — travelling, hunting, guarding pups — say who leads what.',
-      clue: 'The two breeders are \nWhen the pack travels or hunts, the one in front is usually \nWhen there are pups to guard, ',
+      kind: 'disagree', stage: 'pair', title: 'Equal, or one of the two?',
+      body: () => `<p>Answer 1: the pair ${iq(exact(A1, 'are equal'))}. Answer 4: ${iq(exact(A4, 'One of the two wolves in the breeding pair is the head pair.'))} Both cannot stand as they are.</p>
+        <p>People who have watched wild packs for decades describe two parents who share the leading and divide the work.</p>`,
+      ask: 'Which is it? If it depends on what the pack is doing, say who leads what.',
+      clue: 'The two breeders are ',
     },
     coat: {
       kind: 'fact', stage: 'sexes', title: 'Grey males, black females?',
-      body: () => `<p>The sheet:</p>
-        ${sq(exact(A5, 'the gray wolf males are actually gray. Well, the females are as black as the night.'), 'Answer 5')}
-        <p>The list above is real, and it says otherwise: ten of the thirteen males are black, and six of the thirteen females are grey. Coat colour does not go with sex.</p>
-        <p>It goes with one gene. A wolf that carries a single copy of the black version is black, whichever sex it is, and a little under half the wolves of the park are. Here is a guess at where your idea came from: most breeding pairs in Yellowstone are one grey wolf and one black one. But the black one is the male about as often as the female.</p>`,
-      ask: 'Write the first line of answer 5 again so that it is true. Then find out what a black coat is inherited with — which gene, and where the wolves got it from. It is a better story than the one on the sheet.',
-      clue: 'In wolves, coat colour does not depend on \nA wolf is black if \nThe black version of the gene came into wolves from ',
+      body: () => `<p>On the list above, ${TALLY.Mb} of the 13 males are black and ${TALLY.Fg} of the 13 females are grey. Coat colour does not go with sex. It goes with one gene: a wolf with one copy of the black version is black.</p>`,
+      ask: 'Write the line again so that it is true. Then find out which gene it is, and where wolves got it from.',
+      clue: 'In wolves, coat colour does not depend on \nA wolf is black if ',
     },
     hunt: {
       kind: 'fact', stage: 'sexes', title: 'Faster, so better hunters?',
-      body: () => `<p>Your reasoning:</p>
-        ${sq(exact(A5, 'the females are much better at hunting because they’re a lot faster and less bulky'), 'Answer 5')}
-        <p>It is a real idea, and the people who watch the wolves had it too: a heavier wolf should be the stronger one at the kill and the slower one in the chase. They tested it on those 94 wolves. A bigger wolf did turn out better at pulling an elk down &mdash; and no better at picking one out of a running herd, once it weighed more than about 39 kilograms. So weight does stop helping at some point, just as you thought. But when the sexes were compared, the males were ahead in every job that was scored.</p>
-        <p>The first half of your sentence stands. The second half is a good hypothesis that the count did not bear out.</p>`,
-      ask: 'Keep your idea and make it exact: in which part of a hunt does being lighter help, and what did the count show about females and males? Then write the sentence again.',
-      clue: 'Being lighter helps most when \nBut in the count of 94 wolves, \nSo my sentence should say ',
+      body: () => `<p>${iq(exact(A5, 'the females are much better at hunting because they’re a lot faster and less bulky'))} is a real hypothesis, and it was tested on those 94 wolves. Heavier wolves were better at pulling an elk down, and the males were ahead overall. The first half of your sentence, the defending, stands.</p>`,
+      ask: 'Keep the idea and make it exact: where in a hunt could being lighter help?',
+      clue: 'Being lighter could help when ',
     },
     sources: {
       kind: 'hole', stage: 'numbers', title: 'Where did the numbers come from?',
-      body: () => `<p>Most of your numbers stand up to the counts, which means you read good things. But the sheet names none of them. A number without a source cannot be checked by the next reader &mdash; and for one of yours the builder looked and found no count at all:</p>
-        ${sq(exact(A3, 'bears steal more than 50% of their kills'), 'Answer 3')}
-        <p>That does not make it wrong. It makes it yours to prove.</p>`,
-      ask: 'Pick the three numbers you would least like to lose and write where you got each one: a page, a film, a book, a person. Then say which of the numbers marked “close” or “does not match” you will change, and to what.',
-      clue: 'The 50% for the bears comes from \nMy other sources: \nI will change ',
+      body: () => `<p>Most of your numbers stand up to the counts: you read good things. But the sheet names no source, and for ${iq(exact(A3, 'bears steal more than 50% of their kills'))} the builder found no count at all. That does not make it wrong. It makes it yours to prove.</p>`,
+      ask: 'Where does the 50% come from? Name the sources of the three numbers you care about most.',
+      clue: 'The 50% for the bears comes from \nMy other sources: ',
     },
     trail: {
-      kind: 'hole', stage: 'trail', title: 'Five answers are not yet a trail',
-      body: () => `<p>The project you were set asks for a trail: four to six stations, each in the module it borrows from, at least three of them outside the trail&rsquo;s home module, and one station that becomes a trainer. Your sheet has five good answers instead, and all five stand under one heading: wolves.</p>
-        <p>The answers already reach into other parts of the map; the list above shows where the builder thinks they do. And a station does not have to be a new dot on the map. It can be a stop at a goal that is already there, with one sentence of yours saying what the wolves borrow from it.</p>
-        <p>The sheet has no name either: the page is called ${iq(SHEET.title)} after its file.</p>`,
-      ask: 'Name the trail. Then list its stations — four to six, each with its module — and say which one this trainer should grow out of.',
-      clue: 'My trail is called \nIts stations, and the module of each: \n1. \n2. \n3. \n4. \nThe station that becomes the trainer is ',
+      kind: 'hole', stage: 'trail', title: 'What is your name for it?',
+      body: () => `<p>Your sheet has no title. The builder called this page ${iq(SHEET.title)} after the file it came in.</p>`,
+      ask: 'What would you call it yourself?',
+      clue: 'I would call it ',
     },
   },
 
@@ -793,8 +760,8 @@ boot({
 
   check: {
     key: 'numbers', label: 'The numbers', title: 'Your numbers, next to the counts',
-    note: 'These wolves have been counted, collared and followed since 1995. Here is every number of the sheet. First mark each one yourself &mdash; would you keep it as it is, or check it? Then compare.',
-    lead: 'The numbers of the sheet, in the order they stand in it. For each one: would you <b>keep</b> it as it is, or <b>check</b> it?',
+    note: 'Every number on your sheet. These wolves have been counted since 1995.',
+    lead: 'For each number: would you <b>keep</b> it as it is, or <b>check</b> it? Mark all twelve, then compare.',
     yes: 'Keep it', no: 'Check it', mineYes: 'I would keep it', mineNo: 'I would check it',
     compare: 'Compare with the counts', again: 'Mark them again',
     verdict: NUM_VERDICT, file: 'THE NUMBERS, ONE BY ONE',
@@ -802,73 +769,70 @@ boot({
   },
   cover: [
     { t: exact(A1, 'two groups of around 13'), from: A1, src: 'Answer 1', shown: 'half',
-      why: 'Fourteen wolves came in January 1995 and seventeen in January 1996, all from Canada; ten more came from Montana in 1997. Forty-one in all.' },
+      why: '14 came in 1995 and 17 in 1996, from Canada. Then 10 from Montana: 41 in all.' },
     { t: exact(A1, 'each of around two'), from: A1, src: 'Answer 1', shown: 'no',
-      why: 'The 31 wolves from Canada were held in seven pens, as groups of 6, 3 and 5 in 1995 and 4, 5, 2 and 6 in 1996 &mdash; most of them parents with their pups. One group of the seven was a pair.' },
+      why: 'They came as seven groups of 2 to 6 wolves, mostly parents with pups. One group was a pair.' },
     { t: exact(A1, 'packs as large as 30 wolves'), from: A1, src: 'Answer 1', shown: 'yes',
-      why: 'And more: the Druid Peak pack reached 37 in 2001, the largest pack recorded in the park.' },
+      why: 'And more: the Druid Peak pack reached 37 in 2001.' },
     { t: exact(A1, 'around four for elk hunting'), from: A1, src: 'Answer 1', shown: 'yes',
-      why: 'This is what was measured: the chance that a hunt ends with an elk caught stops rising beyond four wolves. Note what was counted, though &mdash; kills, not meat per wolf.' },
+      why: 'Measured: the chance of catching an elk stops rising beyond four wolves.' },
     { t: exact(A1, 'eight for buffalo hunting'), from: A1, src: 'Answer 1', shown: 'half',
-      why: 'For bison the same count levels off higher, at 9 to 13 wolves. A bison is about three times as hard to catch as an elk.' },
+      why: 'For bison it levels off higher, at 9 to 13 wolves.' },
     { t: exact(A2, 'the peak was around 180'), from: A2, src: 'Answer 2', shown: 'yes',
       why: `${PEAK[1]} at the end of ${PEAK[0]}.` },
     { t: exact(A2, 'for the last 19 years'), from: A2, src: 'Answer 2', shown: 'half',
-      why: `The count has stayed in your band since ${SINCE}: ${LAST - SINCE + 1} years to the end of ${LAST}. Nineteen years back, in ${BAND_FROM}, there were ${COUNTS.find(c => c[0] === BAND_FROM)[1]}.` },
+      why: `In your band since ${SINCE}: ${LAST - SINCE + 1} years. In ${BAND_FROM} there were ${COUNTS.find(c => c[0] === BAND_FROM)[1]}.` },
     { t: exact(A2, 'between 80 and 120'), from: A2, src: 'Answer 2', shown: 'yes',
-      why: `${LOW} at the lowest (2018) and ${HIGH} at the highest (2023).` },
+      why: `${LOW} at the lowest (2018), ${HIGH} at the highest (2023).` },
     { t: exact(A3, 'the coyote population doubles'), from: A3, src: 'Answer 3', shown: 'yes',
-      why: 'The same thing was counted the other way round: when the wolves came back, coyotes in the north of the park fell by as much as half. In one valley they have risen again since.' },
+      why: 'Counted the other way round: when the wolves came back, coyotes fell by as much as half.' },
     { t: exact(A3, 'bears steal more than 50% of their kills'), from: A3, src: 'Answer 3', shown: 'no', verdict: ['no count found', 'v-half'],
-      why: 'Bears do take wolf kills over, mostly in summer, and where they do the wolves kill less often, not more. The builder could not find how large a share of the kills it is.' },
+      why: 'Bears do take wolf kills, mostly in summer. How large a share, the builder could not find.' },
     { t: exact(A4, 'In 90% of years'), from: A4, src: 'Answer 4', shown: 'half',
-      why: 'The park&rsquo;s figure is counted by packs, not years: about a quarter of the packs have more than one breeding pair. In 2020 one pack raised four litters.' },
+      why: 'The park counts by packs, not years: about a quarter of the packs have more than one breeding pair.' },
     { t: exact(A5, 'the males are 20%  bigger'), from: A5, src: 'Answer 5', shown: 'yes',
-      why: 'An average male in the park weighs 50 kg and an average female 41 kg: 22% more.' },
+      why: '50 kg against 41 kg: 22% more.' },
   ],
-  coverNote: 'Six of the twelve stand exactly as you wrote them, and four more are one word or one digit away. For a sheet written out of reading and memory that is a lot. One does not match, and for one the builder found no count. Every count here is from the Yellowstone Wolf Project&rsquo;s yearly reports, the National Park Service or the studies of the wolves; your teacher has the list.',
+  coverNote: 'Six stand as you wrote them, and four more are close. For a sheet written from reading and memory that is a lot. The counts are from the Yellowstone Wolf Project, the National Park Service and studies of these wolves; your teacher has the list.',
   coverSeams: ['sources'],
 
   /* ---------------- the report ---------------- */
 
   fits: [
-    `The story at the top is right: wolves were gone from the park because people killed them &mdash; the last pack in 1926 &mdash; and they were brought back from Canada, starting in ${iq(exact(SHEET.intro, '1995'))}.`,
-    `${iq(exact(A1, 'around four for elk hunting'))} is exactly what was measured in Yellowstone, and you saw the trade-off the researchers argue about: bigger packs for defence, smaller ones for the share.`,
-    `${iq(exact(A1, 'These are usually family units, as they start out with one male and one female separating from two packs'))} &mdash; that is how a pack begins.`,
-    `Your three population numbers land on the count: a peak near 180, and a band of 80 to 120 that the wolves have stayed in for years.`,
-    `The wolves brought from Canada really were afraid of people. The report of the first two years says that at the pens they never got used to anyone coming near. And ${iq(exact(A2, 'You actually have a pretty good chance of seeing one'))} is true: Yellowstone is one of the best places in the world to see a wild wolf.`,
-    `${iq(exact(A3, 'with no wolves, the coyote population doubles'))} matches what was counted when the wolves came back, and so does the direction for the foxes.`,
-    `${iq(exact(A3, 'just looking at common wolf kill sites'))} &mdash; this is the newest science on the sheet. In March 2026 a study that tracked 69 of the birds and 20 wolves showed exactly that: the birds do not follow the wolves, they keep going back to the places where kills are common. One word to change: the birds at the kills are ravens, a different and bigger species than crows.`,
-    `${iq(exact(A4, 'Wolves also only breed once a year.'))} True: mating in February, pups in April.`,
-    `${iq(exact(A5, 'the males are 20%  bigger'))} holds, and so does the first half of your last sentence: the males are the ones who defend.`,
+    `The story at the top is right: people wiped the wolves out, and they were brought back from Canada, starting in ${iq(exact(SHEET.intro, '1995'))}.`,
+    `${iq(exact(A1, 'around four for elk hunting'))} is exactly what was measured in Yellowstone.`,
+    `Your three population numbers land on the count.`,
+    `${iq(exact(A3, 'with no wolves, the coyote population doubles'))} matches what was counted when the wolves came back.`,
+    `${iq(exact(A3, 'just looking at common wolf kill sites'))} is the newest science on the sheet: a study of 2026 tracked 69 of the birds and 20 wolves and found exactly that. One word to change: they are ravens, not crows.`,
+    `${iq(exact(A5, 'the males are 20%  bigger'))} holds, and so does the first half of your last sentence: the males defend.`,
   ],
   answerUse: [
-    { use: 'yes', note: 'Stage 1: the four pack sizes and the rule about the share.' },
-    { use: 'yes', note: 'Stage 2: the three numbers laid over the count, and the reason for the fear.' },
-    { use: 'yes', note: 'Stage 3: the web with your verbs on the arrows, the wolves taken out, and ten kills shared out by your two numbers.' },
-    { use: 'yes', note: 'Stage 4: a pack of eight built by your rules and run for ten years.' },
-    { use: 'yes', note: 'Stage 5: the coat, the size and the two jobs, each tried on real wolves.' },
+    { use: 'yes', note: 'Stage 1: four pack sizes and the rule about the share.' },
+    { use: 'yes', note: 'Stage 2: three numbers over the count, and the reason for the fear.' },
+    { use: 'yes', note: 'Stage 3: the food web, ten kills, and who taught them.' },
+    { use: 'yes', note: 'Stage 4: the head, the line, and ten years of litters.' },
+    { use: 'yes', note: 'Stage 5: the coat, the size and the two jobs.' },
   ],
   gaps: [
     { text: exact(ASK(1), 'How they keep their territory?'), src: 'Question 1',
-      why: `The answer says ${iq(exact(A1, 'patrolling the territory'))} and stops there. It is worth a paragraph of its own: inside the park the commonest way for a wolf to die is to be killed by other wolves.` },
+      why: `Your answer stops at ${iq(exact(A1, 'patrolling the territory'))}. It is worth a paragraph: inside the park, the commonest way for a wolf to die is to be killed by other wolves.` },
   ],
   leftover: [
     { text: exact(A4, 'like most mammals are'), src: 'Answer 4',
-      why: 'A large claim in four words, and the trainer did not test it. Do most kinds of mammal live in ranked groups at all?' },
+      why: 'A large claim in four words. Do most kinds of mammal live in ranked groups at all?' },
     { text: exact(A3, 'The wolves are. carnivores, so they’ll eat basically any dead things they find.'), src: 'Answer 3',
-      why: 'The trainer drew the hunting and left the scavenging out. It matters, though: finding a dead animal and killing a live one are different arrows in a food web.' },
+      why: 'The trainer drew the hunting and left the scavenging out. They are different arrows in a food web.' },
     { text: exact(A2, 'unlike in other parts of North America where you have a practically 0% chance of ever seeing one just by wandering around'), src: 'Answer 2',
-      why: 'Not used, and hard to check as it stands. It would be worth a number: how many wolves are there outside the park, and over how much land?' },
+      why: 'Hard to check as it stands. It would be worth a number: how many wolves live outside the park?' },
   ],
 
   exportExtra: () => {
     const x = S.x;
-    const head = { m: 'the breeding male', f: 'the breeding female', both: 'both — they are equal' }[x.head] || 'not chosen';
+    const head = { m: 'the male', f: 'the female', both: 'both, as equals' }[x.head] || 'not chosen';
     return ['', 'WHAT I CHOSE ON THE WAY',
+      ` - kills I gave to the bear (stage 3): ${x.bear.length} of ${KILLS}`,
       ` - the head of the pack (stage 4): ${head}`,
-      ' - the module each answer leans on (stage 7):'].concat(
-      READING.map(r => `     answer ${r.n}: ${x.mods[r.n] || 'not chosen'} — the builder: ${r.mod}`));
+      ` - answers that stay in the home unit, my guess (stage 7): ${x.stay === null ? 'not chosen' : STAY[x.stay].toLowerCase()} — the builder: one`];
   },
 });
 })();
